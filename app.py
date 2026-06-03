@@ -899,6 +899,12 @@ def admin_stats():
 # ================================================================
 # START
 # ================================================================
-if __name__ == '__main__':
+# Auto-create database tables on startup
+try:
     init_db()
+    logger.info("Database ready")
+except Exception as e:
+    logger.error(f"DB init failed: {e}")
+
+if __name__ == '__main__':
     app.run(debug=False, port=5000)
