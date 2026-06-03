@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}EarnPK Pro{% endblock %}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+{% block content %}{% endblock %}
+
+<!-- TOAST -->
+<div id="toast" class="toast-container hidden">
+    <div class="toast-inner">
+        <div class="toast-icon-wrap" id="toastIconWrap">
+            <i id="toastIcon" class="fas fa-check-circle"></i>
+        </div>
+        <div class="toast-body">
+            <span class="toast-title" id="toastTitle">Success</span>
+            <span class="toast-msg"   id="toastMsg">Done</span>
+        </div>
+        <button class="toast-close" onclick="hideToast()">
+            <i class="fas fa-times"></i>
+        </button>
+    </div>
+</div>
+
+<!-- PAGE LOADER -->
+<div id="pageLoader" class="page-loader hidden">
+    <div class="loader-ring"></div>
+</div>
+
+<script>
+// ── Toast ────────────────────────────────────────────────────────
+let _toastTimer;
+function showToast(msg, type, title) {
+    type  = type  || 'success';
+    title = title || '';
+    clearTimeout(_toastTimer);
+    var cfg = {
+        success: { icon: 'fa-check-circle',        cls: 'toast-success', def: 'Success'  },
+        error:   { icon: 'fa-times-circle',         cls: 'toast-error',   def: 'Error'    },
+        info:    { icon: 'fa-info-circle',           cls: 'toast-info',    def: 'Info'     },
+        warning: { icon: 'fa-exclamation-triangle',  cls: 'toast-warning', def: 'Warning'  }
+    }[type] || { icon: 'fa-check-circle', cls: 'toast-success', def: '' };
+
+    document.getElementById('toastMsg').textContent   = msg;
+    document.getElementById('toastTitle').textContent = title || cfg.def;
+    document.getElementById('toastIcon').className    = 'fas ' + cfg.icon;
+    document.getElementById('toastIconWrap').className= 'toast-icon-wrap ' + cfg.cls;
+    document.getElementById('toast').className        = 'toast-container ' + cfg.cls;
+    _toastTimer = setTimeout(hideToast, 4000);
+}
+function hideToast() {
+    document.getElementById('toast').classList.add('hidden');
+}
+
+// ── Button loader ────────────────────────────────────────────────
+function setBtn(id, loading, txt) {
+    txt = txt || 'Please wait...';
+    var b = document.getElementById(id);
+    if (!b) return;
+    if (loading) {
+        b.dataset.orig = b.innerHTML;
+        b.innerHTML    = '<i class="fas fa-spinner fa-spin"></i> ' + txt;
+        b.disabled     = true;
+    } else {
+        b.innerHTML = b.dataset.orig || b.innerHTML;
+        b.disabled  = false;
+    }
+}
+
+function showLoader() { document.getElementById('pageLoader').classList.remove('hidden'); }
+function hideLoader() { document.getElementById('pageLoader').classList.add('hidden'); }
+</script>
+
+{% block scripts %}{% endblock %}
+</body>
+</html>

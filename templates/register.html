@@ -1,0 +1,441 @@
+{% extends 'base.html' %}
+{% block title %}Create Account — EarnPK Pro{% endblock %}
+{% block content %}
+
+<div class="auth-page">
+
+    <!-- LEFT -->
+    <div class="auth-left">
+        <div class="auth-left-inner">
+            <div class="auth-logo">
+                <div class="logo-icon"><i class="fas fa-bolt"></i></div>
+                <span class="logo-text">EarnPK<span class="logo-pro">Pro</span></span>
+            </div>
+            <div class="auth-hero">
+                <h1>Start Earning<br>
+                    <span class="gradient-text">Today for Free</span>
+                </h1>
+                <p>No investment needed. Create your account and
+                   start earning immediately.</p>
+            </div>
+            <div class="how-it-works">
+                <h3>How It Works</h3>
+                <div class="hiw-steps">
+                    <div class="hiw-step">
+                        <div class="hiw-num">1</div>
+                        <div class="hiw-desc">
+                            <strong>Create Account</strong>
+                            <span>Free registration in 30 seconds</span>
+                        </div>
+                    </div>
+                    <div class="hiw-step">
+                        <div class="hiw-num">2</div>
+                        <div class="hiw-desc">
+                            <strong>Complete Tasks</strong>
+                            <span>Simple steps to follow</span>
+                        </div>
+                    </div>
+                    <div class="hiw-step">
+                        <div class="hiw-num">3</div>
+                        <div class="hiw-desc">
+                            <strong>Earn ₹20</strong>
+                            <span>Per task instantly</span>
+                        </div>
+                    </div>
+                    <div class="hiw-step">
+                        <div class="hiw-num">4</div>
+                        <div class="hiw-desc">
+                            <strong>Withdraw</strong>
+                            <span>UPI or Bank transfer</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- RIGHT -->
+    <div class="auth-right">
+        <div class="auth-form-wrap">
+            <div class="auth-form-header">
+                <h2>Create Free Account 🚀</h2>
+                <p>Join thousands earning money daily</p>
+            </div>
+
+            <form id="registerForm" autocomplete="off">
+                <div class="field-group">
+                    <label class="field-label">Username</label>
+                    <div class="field-wrap">
+                        <i class="fas fa-user field-icon"></i>
+                        <input type="text" id="regUsername"
+                               class="field-input"
+                               placeholder="Choose a username"
+                               required minlength="3">
+                    </div>
+                    <span class="field-hint" id="usernameHint"></span>
+                </div>
+
+                <div class="field-group">
+                    <label class="field-label">Email Address</label>
+                    <div class="field-wrap">
+                        <i class="fas fa-envelope field-icon"></i>
+                        <input type="email" id="regEmail"
+                               class="field-input"
+                               placeholder="you@example.com"
+                               required>
+                    </div>
+                </div>
+
+                <div class="field-group">
+                    <label class="field-label">Password</label>
+                    <div class="field-wrap">
+                        <i class="fas fa-lock field-icon"></i>
+                        <input type="password" id="regPassword"
+                               class="field-input"
+                               placeholder="Min 6 characters"
+                               required minlength="6">
+                        <button type="button" class="field-eye"
+                                onclick="toggleEye('regPassword', this)">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                    </div>
+                    <div class="strength-bar">
+                        <div class="strength-fill" id="sFill"></div>
+                    </div>
+                    <span class="strength-label" id="sLabel"></span>
+                </div>
+
+                <div class="terms-row">
+                    <input type="checkbox" id="terms" required>
+                    <label for="terms">
+                        I agree to the
+                        <a href="#">Terms of Service</a> and
+                        <a href="#">Privacy Policy</a>
+                    </label>
+                </div>
+
+                <button type="submit" class="btn-main green" id="registerBtn">
+                    <i class="fas fa-rocket"></i> Create My Account
+                </button>
+            </form>
+
+            <div class="auth-form-footer">
+                <p>Already have an account?
+                   <a href="{{ url_for('login') }}">Sign In</a>
+                </p>
+            </div>
+            <div class="auth-trust">
+                <i class="fas fa-shield-alt"></i>
+                <span>100% secure and private</span>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+{% endblock %}
+{% block scripts %}
+<script>
+function toggleEye(id, btn) {
+    var inp = document.getElementById(id);
+    var ic  = btn.querySelector('i');
+    inp.type    = inp.type === 'password' ? 'text' : 'password';
+    ic.className= inp.type === 'password' ? 'fas fa-eye' : 'fas fa-eye-slash';
+}
+
+document.getElementById('regPassword').addEventListener('input', function() {
+    var v = this.value;
+    var s = 0;
+    if (v.length >= 6)          s++;
+    if (/[A-Z]/.test(v))        s++;
+    if (/[0-9]/.test(v))        s++;
+    if (/[^A-Za-z0-9]/.test(v)) s++;
+    var map = [
+        { w: '0%',   c: '',       t: '' },
+        { w: '25%',  c: 'weak',   t: '😟 Weak' },
+        { w: '50%',  c: 'fair',   t: '😐 Fair' },
+        { w: '75%',  c: 'good',   t: '🙂 Good' },
+        { w: '100%', c: 'strong', t: '💪 Strong' }
+    ];
+    document.getElementById('sFill').style.width    = map[s].w;
+    document.getElementById('sFill').className      = 'strength-fill ' + map[s].c;
+    document.getElementById('sLabel').textContent   = map[s].t;
+    document.getElementById('sLabel').className     = 'strength-label ' + map[s].c;
+});
+
+document.getElementById('regUsername').addEventListener('input', function() {
+    var h = document.getElementById('usernameHint');
+    if (this.value.length < 3) {
+        h.textContent = 'Min 3 characters required';
+        h.className   = 'field-hint error';
+    } else if (!/^[a-zA-Z0-9_]+$/.test(this.value)) {
+        h.textContent = 'Only letters, numbers, underscore';
+        h.className   = 'field-hint error';
+    } else {
+        h.textContent = '✓ Username looks good!';
+        h.className   = 'field-hint success';
+    }
+});
+
+document.getElementById('registerForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    var username = document.getElementById('regUsername').value.trim();
+    var email    = document.getElementById('regEmail').value.trim();
+    var password = document.getElementById('regPassword').value.trim();
+
+    if (!username || !email || !password) {
+        showToast('Please fill all fields', 'error'); return;
+    }
+    if (username.length < 3) {
+        showToast('Username min 3 characters', 'error'); return;
+    }
+    if (password.length < 6) {
+        showToast('Password min 6 characters', 'error'); return;
+    }
+
+    setBtn('registerBtn', true, 'Creating account...');
+    try {
+        var res  = await fetch('/register_user', {
+            method:  'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body:    JSON.stringify({
+                username: username,
+                email:    email,
+                password: password
+            })
+        });
+        var data = await res.json();
+        if (data.success) {
+            showToast('Account created! Redirecting...', 'success', '🎉 Welcome!');
+            setTimeout(function() { window.location.href = '/'; }, 1200);
+        } else {
+            showToast(data.message || 'Registration failed', 'error');
+            setBtn('registerBtn', false);
+        }
+    } catch(err) {
+        showToast('Connection error. Please try again.', 'error');
+        setBtn('registerBtn', false);
+    }
+});
+</script>
+{% endblock %}{% extends 'base.html' %}
+{% block title %}Create Account — EarnPK Pro{% endblock %}
+{% block content %}
+
+<div class="auth-page">
+
+    <!-- LEFT -->
+    <div class="auth-left">
+        <div class="auth-left-inner">
+            <div class="auth-logo">
+                <div class="logo-icon"><i class="fas fa-bolt"></i></div>
+                <span class="logo-text">EarnPK<span class="logo-pro">Pro</span></span>
+            </div>
+            <div class="auth-hero">
+                <h1>Start Earning<br>
+                    <span class="gradient-text">Today for Free</span>
+                </h1>
+                <p>No investment needed. Create your account and
+                   start earning immediately.</p>
+            </div>
+            <div class="how-it-works">
+                <h3>How It Works</h3>
+                <div class="hiw-steps">
+                    <div class="hiw-step">
+                        <div class="hiw-num">1</div>
+                        <div class="hiw-desc">
+                            <strong>Create Account</strong>
+                            <span>Free registration in 30 seconds</span>
+                        </div>
+                    </div>
+                    <div class="hiw-step">
+                        <div class="hiw-num">2</div>
+                        <div class="hiw-desc">
+                            <strong>Complete Tasks</strong>
+                            <span>Simple steps to follow</span>
+                        </div>
+                    </div>
+                    <div class="hiw-step">
+                        <div class="hiw-num">3</div>
+                        <div class="hiw-desc">
+                            <strong>Earn ₹20</strong>
+                            <span>Per task instantly</span>
+                        </div>
+                    </div>
+                    <div class="hiw-step">
+                        <div class="hiw-num">4</div>
+                        <div class="hiw-desc">
+                            <strong>Withdraw</strong>
+                            <span>UPI or Bank transfer</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- RIGHT -->
+    <div class="auth-right">
+        <div class="auth-form-wrap">
+            <div class="auth-form-header">
+                <h2>Create Free Account 🚀</h2>
+                <p>Join thousands earning money daily</p>
+            </div>
+
+            <form id="registerForm" autocomplete="off">
+                <div class="field-group">
+                    <label class="field-label">Username</label>
+                    <div class="field-wrap">
+                        <i class="fas fa-user field-icon"></i>
+                        <input type="text" id="regUsername"
+                               class="field-input"
+                               placeholder="Choose a username"
+                               required minlength="3">
+                    </div>
+                    <span class="field-hint" id="usernameHint"></span>
+                </div>
+
+                <div class="field-group">
+                    <label class="field-label">Email Address</label>
+                    <div class="field-wrap">
+                        <i class="fas fa-envelope field-icon"></i>
+                        <input type="email" id="regEmail"
+                               class="field-input"
+                               placeholder="you@example.com"
+                               required>
+                    </div>
+                </div>
+
+                <div class="field-group">
+                    <label class="field-label">Password</label>
+                    <div class="field-wrap">
+                        <i class="fas fa-lock field-icon"></i>
+                        <input type="password" id="regPassword"
+                               class="field-input"
+                               placeholder="Min 6 characters"
+                               required minlength="6">
+                        <button type="button" class="field-eye"
+                                onclick="toggleEye('regPassword', this)">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                    </div>
+                    <div class="strength-bar">
+                        <div class="strength-fill" id="sFill"></div>
+                    </div>
+                    <span class="strength-label" id="sLabel"></span>
+                </div>
+
+                <div class="terms-row">
+                    <input type="checkbox" id="terms" required>
+                    <label for="terms">
+                        I agree to the
+                        <a href="#">Terms of Service</a> and
+                        <a href="#">Privacy Policy</a>
+                    </label>
+                </div>
+
+                <button type="submit" class="btn-main green" id="registerBtn">
+                    <i class="fas fa-rocket"></i> Create My Account
+                </button>
+            </form>
+
+            <div class="auth-form-footer">
+                <p>Already have an account?
+                   <a href="{{ url_for('login') }}">Sign In</a>
+                </p>
+            </div>
+            <div class="auth-trust">
+                <i class="fas fa-shield-alt"></i>
+                <span>100% secure and private</span>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+{% endblock %}
+{% block scripts %}
+<script>
+function toggleEye(id, btn) {
+    var inp = document.getElementById(id);
+    var ic  = btn.querySelector('i');
+    inp.type    = inp.type === 'password' ? 'text' : 'password';
+    ic.className= inp.type === 'password' ? 'fas fa-eye' : 'fas fa-eye-slash';
+}
+
+document.getElementById('regPassword').addEventListener('input', function() {
+    var v = this.value;
+    var s = 0;
+    if (v.length >= 6)          s++;
+    if (/[A-Z]/.test(v))        s++;
+    if (/[0-9]/.test(v))        s++;
+    if (/[^A-Za-z0-9]/.test(v)) s++;
+    var map = [
+        { w: '0%',   c: '',       t: '' },
+        { w: '25%',  c: 'weak',   t: '😟 Weak' },
+        { w: '50%',  c: 'fair',   t: '😐 Fair' },
+        { w: '75%',  c: 'good',   t: '🙂 Good' },
+        { w: '100%', c: 'strong', t: '💪 Strong' }
+    ];
+    document.getElementById('sFill').style.width    = map[s].w;
+    document.getElementById('sFill').className      = 'strength-fill ' + map[s].c;
+    document.getElementById('sLabel').textContent   = map[s].t;
+    document.getElementById('sLabel').className     = 'strength-label ' + map[s].c;
+});
+
+document.getElementById('regUsername').addEventListener('input', function() {
+    var h = document.getElementById('usernameHint');
+    if (this.value.length < 3) {
+        h.textContent = 'Min 3 characters required';
+        h.className   = 'field-hint error';
+    } else if (!/^[a-zA-Z0-9_]+$/.test(this.value)) {
+        h.textContent = 'Only letters, numbers, underscore';
+        h.className   = 'field-hint error';
+    } else {
+        h.textContent = '✓ Username looks good!';
+        h.className   = 'field-hint success';
+    }
+});
+
+document.getElementById('registerForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    var username = document.getElementById('regUsername').value.trim();
+    var email    = document.getElementById('regEmail').value.trim();
+    var password = document.getElementById('regPassword').value.trim();
+
+    if (!username || !email || !password) {
+        showToast('Please fill all fields', 'error'); return;
+    }
+    if (username.length < 3) {
+        showToast('Username min 3 characters', 'error'); return;
+    }
+    if (password.length < 6) {
+        showToast('Password min 6 characters', 'error'); return;
+    }
+
+    setBtn('registerBtn', true, 'Creating account...');
+    try {
+        var res  = await fetch('/register_user', {
+            method:  'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body:    JSON.stringify({
+                username: username,
+                email:    email,
+                password: password
+            })
+        });
+        var data = await res.json();
+        if (data.success) {
+            showToast('Account created! Redirecting...', 'success', '🎉 Welcome!');
+            setTimeout(function() { window.location.href = '/'; }, 1200);
+        } else {
+            showToast(data.message || 'Registration failed', 'error');
+            setBtn('registerBtn', false);
+        }
+    } catch(err) {
+        showToast('Connection error. Please try again.', 'error');
+        setBtn('registerBtn', false);
+    }
+});
+</script>
+{% endblock %}
