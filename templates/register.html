@@ -1,0 +1,459 @@
+{% extends 'base.html' %}
+{% block title %}Create Account — EarnPK Pro{% endblock %}
+{% block content %}
+
+<div class="auth-page">
+
+    <div class="auth-left">
+        <div class="auth-left-inner">
+            <div class="auth-logo">
+                <div class="logo-icon"><i class="fas fa-bolt"></i></div>
+                <span class="logo-text">EarnPK<span class="logo-pro">Pro</span></span>
+            </div>
+            <div class="auth-hero">
+                <h1>Start Earning<br>
+                    <span class="gradient-text">Today for Free</span>
+                </h1>
+                <p>No investment needed. Create your account and
+                   start earning immediately.</p>
+            </div>
+            <div class="how-it-works">
+                <h3>How It Works</h3>
+                <div class="hiw-steps">
+                    <div class="hiw-step">
+                        <div class="hiw-num">1</div>
+                        <div class="hiw-desc">
+                            <strong>Create Account</strong>
+                            <span>Free registration in 30 seconds</span>
+                        </div>
+                    </div>
+                    <div class="hiw-step">
+                        <div class="hiw-num">2</div>
+                        <div class="hiw-desc">
+                            <strong>Complete Tasks</strong>
+                            <span>Simple steps to follow</span>
+                        </div>
+                    </div>
+                    <div class="hiw-step">
+                        <div class="hiw-num">3</div>
+                        <div class="hiw-desc">
+                            <strong>Earn ₹20</strong>
+                            <span>Per task instantly</span>
+                        </div>
+                    </div>
+                    <div class="hiw-step">
+                        <div class="hiw-num">4</div>
+                        <div class="hiw-desc">
+                            <strong>Withdraw</strong>
+                            <span>UPI or Bank transfer</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- REFERRAL BONUS BANNER -->
+            <div class="ref-bonus-banner" id="refBonusBanner" style="display:none;">
+                <div class="rbb-icon"><i class="fas fa-gift"></i></div>
+                <div class="rbb-text">
+                    <strong>🎉 Referral Bonus!</strong>
+                    <span>You'll get ₹10 free on signup</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="auth-right">
+        <div class="auth-form-wrap">
+            <div class="auth-form-header">
+                <h2>Create Free Account 🚀</h2>
+                <p>Join thousands earning money daily</p>
+            </div>
+
+            <form id="registerForm" autocomplete="off">
+                <div class="field-group">
+                    <label class="field-label">Username</label>
+                    <div class="field-wrap">
+                        <i class="fas fa-user field-icon"></i>
+                        <input type="text" id="regUsername"
+                               class="field-input"
+                               placeholder="Choose a username"
+                               required minlength="3">
+                    </div>
+                    <span class="field-hint" id="usernameHint"></span>
+                </div>
+
+                <div class="field-group">
+                    <label class="field-label">Email Address</label>
+                    <div class="field-wrap">
+                        <i class="fas fa-envelope field-icon"></i>
+                        <input type="email" id="regEmail"
+                               class="field-input"
+                               placeholder="you@example.com"
+                               required>
+                    </div>
+                </div>
+
+                <div class="field-group">
+                    <label class="field-label">Password</label>
+                    <div class="field-wrap">
+                        <i class="fas fa-lock field-icon"></i>
+                        <input type="password" id="regPassword"
+                               class="field-input"
+                               placeholder="Min 6 characters"
+                               required minlength="6">
+                        <button type="button" class="field-eye"
+                                onclick="toggleEye('regPassword', this)">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                    </div>
+                    <div class="strength-bar">
+                        <div class="strength-fill" id="sFill"></div>
+                    </div>
+                    <span class="strength-label" id="sLabel"></span>
+                </div>
+
+                <!-- REFERRAL CODE FIELD -->
+                <div class="field-group" id="refCodeGroup">
+                    <label class="field-label">
+                        Referral Code
+                        <span class="ref-optional-tag">Optional</span>
+                    </label>
+                    <div class="field-wrap">
+                        <i class="fas fa-ticket-alt field-icon"></i>
+                        <input type="text" id="refCode"
+                               class="field-input"
+                               placeholder="e.g. EPK-AB12CD"
+                               oninput="this.value=this.value.toUpperCase()">
+                    </div>
+                    <span class="field-hint" id="refCodeHint"></span>
+                </div>
+
+                <div class="terms-row">
+                    <input type="checkbox" id="terms" required>
+                    <label for="terms">
+                        I agree to the
+                        <a href="#">Terms of Service</a> and
+                        <a href="#">Privacy Policy</a>
+                    </label>
+                </div>
+
+                <button type="submit" class="btn-main green" id="registerBtn">
+                    <i class="fas fa-rocket"></i> Create My Account
+                </button>
+            </form>
+
+            <div class="auth-form-footer">
+                <p>Already have an account?
+                   <a href="{{ url_for('login') }}">Sign In</a>
+                </p>
+            </div>
+            <div class="auth-trust">
+                <i class="fas fa-shield-alt"></i>
+                <span>100% secure and private</span>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- REFERRAL BONUS POPUP -->
+<div id="refBonusPopup" class="ref-bonus-overlay hidden">
+    <div class="ref-bonus-box">
+        <div class="rbp-confetti">🎉</div>
+        <div class="rbp-icon"><i class="fas fa-gift"></i></div>
+        <h3>Referral Bonus Received!</h3>
+        <p>You got <strong class="rbp-amount">₹10</strong> free
+           added to your wallet!</p>
+        <p class="rbp-sub">Keep earning more by completing tasks.</p>
+        <button class="rbp-btn" onclick="closeRefPopup()">
+            <i class="fas fa-arrow-right"></i> Go to Dashboard
+        </button>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+// ── Pre-fill referral code from URL ─────────────────────────────
+var REF_CODE_FROM_URL = '{{ ref_code | default("") }}';
+
+document.addEventListener('DOMContentLoaded', function() {
+    if (REF_CODE_FROM_URL) {
+        var inp = document.getElementById('refCode');
+        if (inp) {
+            inp.value = REF_CODE_FROM_URL.toUpperCase();
+            showRefBanner(true);
+            showRefHint('✓ Referral code applied — you\'ll get ₹10 bonus!', 'success');
+        }
+    }
+});
+
+function showRefBanner(show) {
+    var banner = document.getElementById('refBonusBanner');
+    if (banner) banner.style.display = show ? 'flex' : 'none';
+}
+
+function showRefHint(msg, type) {
+    var hint = document.getElementById('refCodeHint');
+    if (!hint) return;
+    hint.textContent = msg;
+    hint.className = 'field-hint ' + (type || '');
+}
+
+// ── Referral code input live validation ─────────────────────────
+document.getElementById('refCode').addEventListener('input', function() {
+    var val = this.value.trim();
+    if (!val) {
+        showRefHint('', '');
+        showRefBanner(false);
+        return;
+    }
+    // EPK-XXXXXX format
+    var pattern = /^EPK-[A-Z0-9]{6}$/;
+    if (pattern.test(val)) {
+        showRefHint('✓ Code looks valid!', 'success');
+        showRefBanner(true);
+    } else if (val.length >= 3) {
+        showRefHint('Format: EPK-AB12CD', 'error');
+        showRefBanner(false);
+    }
+});
+
+// ── Toggle password eye ──────────────────────────────────────────
+function toggleEye(id, btn) {
+    var inp = document.getElementById(id);
+    var ic  = btn.querySelector('i');
+    inp.type     = inp.type === 'password' ? 'text' : 'password';
+    ic.className = inp.type === 'password'
+        ? 'fas fa-eye' : 'fas fa-eye-slash';
+}
+
+// ── Password strength ────────────────────────────────────────────
+document.getElementById('regPassword').addEventListener('input', function() {
+    var v = this.value;
+    var s = 0;
+    if (v.length >= 6)          s++;
+    if (/[A-Z]/.test(v))        s++;
+    if (/[0-9]/.test(v))        s++;
+    if (/[^A-Za-z0-9]/.test(v)) s++;
+    var map = [
+        { w: '0%',   c: '',       t: '' },
+        { w: '25%',  c: 'weak',   t: '😟 Weak' },
+        { w: '50%',  c: 'fair',   t: '😐 Fair' },
+        { w: '75%',  c: 'good',   t: '🙂 Good' },
+        { w: '100%', c: 'strong', t: '💪 Strong' }
+    ];
+    document.getElementById('sFill').style.width  = map[s].w;
+    document.getElementById('sFill').className    = 'strength-fill ' + map[s].c;
+    document.getElementById('sLabel').textContent = map[s].t;
+    document.getElementById('sLabel').className   = 'strength-label ' + map[s].c;
+});
+
+// ── Username hint ────────────────────────────────────────────────
+document.getElementById('regUsername').addEventListener('input', function() {
+    var h = document.getElementById('usernameHint');
+    if (this.value.length < 3) {
+        h.textContent = 'Min 3 characters required';
+        h.className   = 'field-hint error';
+    } else if (!/^[a-zA-Z0-9_]+$/.test(this.value)) {
+        h.textContent = 'Only letters, numbers, underscore';
+        h.className   = 'field-hint error';
+    } else {
+        h.textContent = '✓ Username looks good!';
+        h.className   = 'field-hint success';
+    }
+});
+
+// ── Referral bonus popup ─────────────────────────────────────────
+var _bonusAmount = '10';
+
+function showRefPopup(amount) {
+    _bonusAmount = amount || '10';
+    var amEl = document.querySelector('.rbp-amount');
+    if (amEl) amEl.textContent = '₹' + _bonusAmount;
+    document.getElementById('refBonusPopup').classList.remove('hidden');
+}
+
+function closeRefPopup() {
+    document.getElementById('refBonusPopup').classList.add('hidden');
+    window.location.href = '/';
+}
+
+// ── Register form submit ─────────────────────────────────────────
+document.getElementById('registerForm').addEventListener('submit',
+async function(e) {
+    e.preventDefault();
+    var username     = document.getElementById('regUsername').value.trim();
+    var email        = document.getElementById('regEmail').value.trim();
+    var password     = document.getElementById('regPassword').value.trim();
+    var referralCode = document.getElementById('refCode').value.trim().toUpperCase();
+
+    if (!username || !email || !password) {
+        showToast('Please fill all fields', 'error'); return;
+    }
+    if (username.length < 3) {
+        showToast('Username min 3 characters', 'error'); return;
+    }
+    if (password.length < 6) {
+        showToast('Password min 6 characters', 'error'); return;
+    }
+
+    setBtn('registerBtn', true, 'Creating account...');
+    try {
+        var res  = await fetch('/register_user', {
+            method:  'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body:    JSON.stringify({
+                username:      username,
+                email:         email,
+                password:      password,
+                referral_code: referralCode
+            })
+        });
+        var data = await res.json();
+
+        if (data.success) {
+            if (data.referral_bonus) {
+                // Show referral bonus popup before redirecting
+                showToast('Account created! Referral bonus added!',
+                          'success', '🎉 Welcome!');
+                setTimeout(function() {
+                    showRefPopup(data.bonus_amount || '10');
+                }, 800);
+            } else {
+                showToast('Account created! Redirecting...',
+                          'success', '🎉 Welcome!');
+                setTimeout(function() {
+                    window.location.href = '/';
+                }, 1200);
+            }
+        } else {
+            showToast(data.message || 'Registration failed', 'error');
+            setBtn('registerBtn', false);
+        }
+    } catch(err) {
+        showToast('Connection error. Please try again.', 'error');
+        setBtn('registerBtn', false);
+    }
+});
+</script>
+
+<style>
+/* ── Referral bonus banner (left panel) ──────────────────────── */
+.ref-bonus-banner{
+    display:flex;align-items:center;gap:12px;
+    background:linear-gradient(135deg,
+        rgba(16,185,129,0.2),rgba(99,102,241,0.15));
+    border:1px solid rgba(16,185,129,0.35);
+    border-radius:12px;padding:14px 18px;margin-top:24px;
+    animation:refPulse 2s ease-in-out infinite;
+}
+@keyframes refPulse{
+    0%,100%{box-shadow:0 0 0 0 rgba(16,185,129,0.2)}
+    50%{box-shadow:0 0 0 8px rgba(16,185,129,0)}
+}
+.rbb-icon{
+    width:40px;height:40px;
+    background:rgba(16,185,129,0.2);
+    border-radius:50%;display:flex;align-items:center;
+    justify-content:center;font-size:18px;color:#10b981;flex-shrink:0;
+}
+.rbb-text{display:flex;flex-direction:column;gap:2px}
+.rbb-text strong{font-size:14px;font-weight:700;color:#f1f5f9}
+.rbb-text span{font-size:13px;color:#94a3b8}
+
+/* ── Referral code field optional tag ────────────────────────── */
+.ref-optional-tag{
+    background:rgba(99,102,241,0.15);
+    color:#6366f1;font-size:10px;font-weight:700;
+    padding:2px 8px;border-radius:10px;
+    text-transform:uppercase;letter-spacing:0.5px;
+    margin-left:8px;vertical-align:middle;
+}
+
+/* ── Referral bonus popup ────────────────────────────────────── */
+.ref-bonus-overlay{
+    position:fixed;inset:0;
+    background:rgba(0,0,0,0.8);
+    z-index:9000;
+    display:flex;align-items:center;justify-content:center;
+    padding:20px;backdrop-filter:blur(6px);
+    animation:fadeIn 0.3s ease;
+}
+.ref-bonus-box{
+    background:#141d2e;
+    border:2px solid rgba(16,185,129,0.4);
+    border-radius:20px;padding:40px 36px;
+    text-align:center;max-width:380px;width:100%;
+    box-shadow:0 8px 48px rgba(0,0,0,0.6);
+    animation:popIn 0.4s cubic-bezier(0.34,1.56,0.64,1);
+    position:relative;overflow:hidden;
+}
+.ref-bonus-box::before{
+    content:'';position:absolute;inset:0;
+    background:radial-gradient(circle at 50% 0%,
+        rgba(16,185,129,0.12),transparent 70%);
+    pointer-events:none;
+}
+.rbp-confetti{
+    font-size:48px;margin-bottom:8px;
+    animation:bounce 1s ease-in-out infinite alternate;
+    display:block;
+}
+@keyframes bounce{
+    from{transform:translateY(0)}
+    to{transform:translateY(-10px)}
+}
+.rbp-icon{
+    width:80px;height:80px;
+    background:linear-gradient(135deg,
+        rgba(16,185,129,0.2),rgba(99,102,241,0.2));
+    border:2px solid rgba(16,185,129,0.4);
+    border-radius:50%;display:flex;align-items:center;
+    justify-content:center;font-size:34px;color:#10b981;
+    margin:0 auto 20px;
+    box-shadow:0 0 30px rgba(16,185,129,0.3);
+}
+.ref-bonus-box h3{
+    font-size:24px;font-weight:800;
+    color:#f1f5f9;margin-bottom:12px;
+}
+.ref-bonus-box p{
+    font-size:15px;color:#94a3b8;
+    line-height:1.6;margin-bottom:8px;
+}
+.rbp-amount{
+    font-size:28px;font-weight:900;
+    color:#10b981;
+    background:linear-gradient(135deg,#10b981,#6366f1);
+    -webkit-background-clip:text;
+    -webkit-text-fill-color:transparent;
+    background-clip:text;
+}
+.rbp-sub{
+    font-size:13px!important;
+    color:#64748b!important;
+    margin-top:4px!important;
+}
+.rbp-btn{
+    display:flex;align-items:center;justify-content:center;
+    gap:8px;width:100%;
+    background:linear-gradient(135deg,#10b981,#059669);
+    border:none;border-radius:12px;color:#fff;
+    font-size:15px;font-weight:700;padding:14px 24px;
+    margin-top:24px;transition:all 0.25s;
+    font-family:inherit;cursor:pointer;
+    box-shadow:0 4px 20px rgba(16,185,129,0.4);
+}
+.rbp-btn:hover{
+    transform:translateY(-2px);
+    box-shadow:0 8px 28px rgba(16,185,129,0.5);
+}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes popIn{
+    from{transform:scale(0.8);opacity:0}
+    to{transform:scale(1);opacity:1}
+}
+</style>
+{% endblock %}
