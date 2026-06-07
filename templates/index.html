@@ -1,0 +1,3034 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard — EarnPK Pro{% endblock %}
+{% block content %}
+
+{% if settings.announcement %}
+<div class="announcement-bar" id="annBar">
+    <i class="fas fa-bullhorn"></i>
+    <span>{{ settings.announcement }}</span>
+    <button onclick="document.getElementById('annBar').remove()"><i class="fas fa-times"></i></button>
+</div>
+{% endif %}
+
+<div class="app-layout">
+
+    <aside class="sidebar" id="sidebar">
+        <div class="sb-top">
+            <div class="logo-icon sm"><i class="fas fa-bolt"></i></div>
+            <span class="logo-text">EarnPK<span class="logo-pro">Pro</span></span>
+            <button class="sb-close-btn" onclick="closeSidebar()"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="sb-user-card">
+            <div class="sb-avatar">{{ user.username[0].upper() }}</div>
+            <div class="sb-user-info">
+                <span class="sb-username">{{ user.username }}</span>
+                <span class="sb-status"><i class="fas fa-circle"></i> Active Member</span>
+            </div>
+        </div>
+        <div class="sb-balance-card">
+            <div class="sb-bal-label"><i class="fas fa-wallet"></i> Balance</div>
+            <div class="sb-bal-amount">₹<span id="sbBalance">{{ "%.2f"|format(user.balance) }}</span></div>
+            <button class="sb-withdraw-btn" onclick="goToSection('withdraw')">
+                <i class="fas fa-paper-plane"></i> Withdraw Now
+            </button>
+        </div>
+        <nav class="sb-nav">
+            <button class="sb-nav-item active" id="nav-home" onclick="goToSection('home')">
+                <i class="fas fa-home"></i><span>Home</span>
+            </button>
+            <button class="sb-nav-item" id="nav-earn" onclick="goToSection('earn')">
+                <i class="fas fa-tasks"></i><span>Earn</span>
+                <span class="nav-badge">₹{{ settings.task_reward }}</span>
+            </button>
+            <button class="sb-nav-item" id="nav-withdraw" onclick="goToSection('withdraw')">
+                <i class="fas fa-wallet"></i><span>Withdraw</span>
+            </button>
+            <button class="sb-nav-item" id="nav-referral" onclick="goToSection('referral')">
+                <i class="fas fa-users"></i><span>Referral</span>
+                {% if user.total_referrals > 0 %}
+                <span class="nav-count">{{ user.total_referrals }}</span>
+                {% endif %}
+            </button>
+            <button class="sb-nav-item" id="nav-history" onclick="goToSection('history')">
+                <i class="fas fa-history"></i><span>History</span>
+                <span class="nav-count" id="taskCount">{{ user.tasks_completed }}</span>
+            </button>
+        </nav>
+        <div class="sb-footer">
+            <a href="{{ settings.support_telegram }}" target="_blank" class="sb-support-btn">
+                <i class="fab fa-telegram"></i> Customer Support
+            </a>
+            <a href="{{ url_for('logout') }}" class="sb-logout">
+                <i class="fas fa-sign-out-alt"></i> Logout
+            </a>
+        </div>
+    </aside>
+
+    <div class="sb-overlay hidden" id="sbOverlay" onclick="closeSidebar()"></div>
+
+    <div class="main-wrap">
+
+        <header class="topbar">
+            <button class="topbar-menu" onclick="openSidebar()"><i class="fas fa-bars"></i></button>
+            <div class="topbar-brand">
+                <div class="logo-icon xs"><i class="fas fa-bolt"></i></div>
+                <span id="topbarTitle">Dashboard</span>
+            </div>
+            <div class="topbar-right">
+                <button class="topbar-refresh" onclick="refreshAll()">
+                    <i class="fas fa-sync-alt" id="refreshIcon"></i>
+                </button>
+                <div class="topbar-balance-pill">
+                    <i class="fas fa-rupee-sign"></i>
+                    <span id="topBalance">{{ "%.2f"|format(user.balance) }}</span>
+                </div>
+                <div class="topbar-avatar">{{ user.username[0].upper() }}</div>
+            </div>
+        </header>
+
+        <!-- ═══════════════════════════════════════════════════════
+             HOME
+        ════════════════════════════════════════════════════════ -->
+        <section class="page-section active" id="sec-home">
+            <div class="page-content">
+                <div class="greeting-bar">
+                    <div>
+                        <h1 class="greeting-title" id="greetingText">Hello!</h1>
+                        <p class="greeting-sub">Welcome back, <strong>{{ user.username }}</strong></p>
+                    </div>
+                    <div class="greeting-date" id="currentDate"></div>
+                </div>
+
+                <!-- HERO BALANCE CARD -->
+                <div class="hero-balance-card">
+                    <div class="hbc-left">
+                        <div class="hbc-label">💰 Total Balance</div>
+                        <div class="hbc-amount">₹<span id="heroBalance">{{ "%.2f"|format(user.balance) }}</span></div>
+                        <div class="hbc-sub">Available for withdrawal</div>
+                        <div class="hbc-actions">
+                            <button class="hbc-btn primary" onclick="goToSection('earn')">
+                                <i class="fas fa-plus"></i> Earn More
+                            </button>
+                            <button class="hbc-btn secondary" onclick="goToSection('withdraw')">
+                                <i class="fas fa-arrow-up"></i> Withdraw
+                            </button>
+                        </div>
+                    </div>
+                    <div class="hbc-right">
+                        <div class="hbc-ring-wrap">
+                            <svg class="hbc-ring" viewBox="0 0 120 120">
+                                <circle cx="60" cy="60" r="50" fill="none"
+                                        stroke="rgba(255,255,255,0.1)" stroke-width="10"/>
+                                <circle cx="60" cy="60" r="50" fill="none"
+                                        stroke="rgba(255,255,255,0.8)" stroke-width="10"
+                                        stroke-linecap="round" stroke-dasharray="314"
+                                        stroke-dashoffset="80" transform="rotate(-90 60 60)"/>
+                            </svg>
+                            <div class="hbc-ring-inner"><i class="fas fa-rupee-sign"></i></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- DAILY CLAIM CARD -->
+                {% if settings.daily_reward_enabled == 'true' and user.tasks_completed > 0 %}
+                <div class="daily-claim-card" id="dailyClaimCard">
+                    <div class="dc-left">
+                        <div class="dc-icon-wrap">
+                            <i class="fas fa-coins"></i>
+                        </div>
+                        <div class="dc-info">
+                            <div class="dc-title">💰 Daily Passive Income</div>
+                            <div class="dc-desc">
+                                <span id="dcNumbers">{{ user.tasks_completed }}</span> numbers
+                                × ₹<span id="dcRate">{{ settings.daily_reward_rate }}</span>/day
+                            </div>
+                            <div class="dc-amount-row">
+                                <span class="dc-amount">₹<span id="dcAmount">{{ "%.2f"|format(user.tasks_completed * settings.daily_reward_rate|float) }}</span></span>
+                                <span class="dc-per-day">per day</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="dc-right">
+                        {% if daily_info.can_claim %}
+                        <button class="dc-claim-btn ready" id="claimDailyBtn" onclick="doClaimDaily()">
+                            <i class="fas fa-hand-holding-usd"></i>
+                            <span>Claim ₹{{ "%.2f"|format(daily_info.claimable) }}</span>
+                        </button>
+                        {% else %}
+                        <div class="dc-timer-wrap">
+                            <div class="dc-timer-label">Next claim in</div>
+                            <div class="dc-timer" id="dcTimer">--:--:--</div>
+                            <button class="dc-claim-btn waiting" disabled>
+                                <i class="fas fa-clock"></i>
+                                <span>Claim ₹{{ "%.2f"|format(daily_info.claimable) }}</span>
+                            </button>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- REFERRAL QUICK CARD ON HOME -->
+                {% if settings.referral_enabled == 'true' %}
+                <div class="home-referral-card">
+                    <div class="hrc-left">
+                        <div class="hrc-icon"><i class="fas fa-users"></i></div>
+                        <div class="hrc-info">
+                            <div class="hrc-title">🎁 Your Referral Code</div>
+                            <div class="hrc-code" id="homeRefCode">
+                                {{ user.referral_code or 'Loading...' }}
+                            </div>
+                            <div class="hrc-stats">
+                                <span class="hrc-stat">
+                                    <i class="fas fa-user-friends"></i>
+                                    <strong id="homeRefCount">{{ user.total_referrals or 0 }}</strong> friends
+                                </span>
+                                <span class="hrc-stat-div">•</span>
+                                <span class="hrc-stat">
+                                    <i class="fas fa-rupee-sign"></i>
+                                    Earned <strong id="homeRefEarn">₹{{ "%.2f"|format(user.referral_earnings or 0) }}</strong>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="hrc-right">
+                        <button class="hrc-copy-btn" onclick="copyRefCodeHome()">
+                            <i class="fas fa-copy"></i> Copy
+                        </button>
+                        <button class="hrc-share-btn" onclick="shareRefLink()">
+                            <i class="fas fa-share-alt"></i> Share
+                        </button>
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- STATS ROW -->
+                <div class="stats-row">
+                    <div class="stat-card sc-green">
+                        <div class="sc-icon"><i class="fas fa-rupee-sign"></i></div>
+                        <div class="sc-body">
+                            <span class="sc-val">₹<span id="scTotalEarned">{{ "%.2f"|format(user.total_earned) }}</span></span>
+                            <span class="sc-label">Total Earned</span>
+                        </div>
+                    </div>
+                    <div class="stat-card sc-blue">
+                        <div class="sc-icon"><i class="fas fa-tasks"></i></div>
+                        <div class="sc-body">
+                            <span class="sc-val"><span id="scTasks">{{ user.tasks_completed }}</span></span>
+                            <span class="sc-label">Tasks Done</span>
+                        </div>
+                    </div>
+                    <div class="stat-card sc-purple">
+                        <div class="sc-icon"><i class="fas fa-users"></i></div>
+                        <div class="sc-body">
+                            <span class="sc-val"><span id="scReferrals">{{ user.total_referrals or 0 }}</span></span>
+                            <span class="sc-label">Referrals</span>
+                        </div>
+                    </div>
+                    <div class="stat-card sc-orange">
+                        <div class="sc-icon"><i class="fas fa-coins"></i></div>
+                        <div class="sc-body">
+                            <span class="sc-val">₹<span id="scDailyEarn">{{ "%.2f"|format(user.tasks_completed * settings.daily_reward_rate|float) }}</span></span>
+                            <span class="sc-label">Daily Income</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PROGRESS CARD -->
+                <div class="progress-card">
+                    <div class="pc-header">
+                        <div class="pc-title">
+                            <i class="fas fa-bullseye"></i> Progress to Withdrawal
+                        </div>
+                        <span class="pc-amount" id="pcAmount">
+                            ₹{{ "%.2f"|format(user.balance) }} / ₹{{ settings.min_withdrawal }}
+                        </span>
+                    </div>
+                    <div class="progress-bar-wrap">
+                        {% set pct = (user.balance / settings.min_withdrawal|float * 100) %}
+                        {% if pct > 100 %}{% set pct = 100 %}{% endif %}
+                        <div class="progress-bar-fill" id="progressFill"
+                             style="width:{{ pct }}%"></div>
+                    </div>
+                    <div class="pc-footer">
+                        <span id="pcMsg">
+                            {% if user.balance >= settings.min_withdrawal|float %}
+                                🎉 You can withdraw now!
+                            {% else %}
+                                Keep completing tasks to reach ₹{{ settings.min_withdrawal }}
+                            {% endif %}
+                        </span>
+                        {% if user.balance >= settings.min_withdrawal|float %}
+                        <button class="pc-btn" onclick="goToSection('withdraw')">
+                            Withdraw Now
+                        </button>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- QUICK ACTIONS -->
+                <div class="section-title-row">
+                    <h3><i class="fas fa-bolt"></i> Quick Actions</h3>
+                </div>
+                <div class="quick-grid">
+                    <button class="qb-card" onclick="goToSection('earn')">
+                        <div class="qb-icon green"><i class="fas fa-play-circle"></i></div>
+                        <span class="qb-label">Start Task</span>
+                        <span class="qb-sub">Earn ₹{{ settings.task_reward }}</span>
+                    </button>
+                    <button class="qb-card" onclick="goToSection('withdraw')">
+                        <div class="qb-icon blue"><i class="fas fa-money-bill-wave"></i></div>
+                        <span class="qb-label">Withdraw</span>
+                        <span class="qb-sub">Transfer funds</span>
+                    </button>
+                    <button class="qb-card" onclick="goToSection('referral')">
+                        <div class="qb-icon purple"><i class="fas fa-users"></i></div>
+                        <span class="qb-label">Refer & Earn</span>
+                        <span class="qb-sub">₹{{ settings.referral_signup_bonus }} bonus</span>
+                    </button>
+                    <button class="qb-card" onclick="window.open('{{ settings.support_telegram }}','_blank')">
+                        <div class="qb-icon orange"><i class="fab fa-telegram"></i></div>
+                        <span class="qb-label">Support</span>
+                        <span class="qb-sub">Get help</span>
+                    </button>
+                </div>
+
+                <!-- RECENT ACTIVITY -->
+                <div class="section-title-row">
+                    <h3><i class="fas fa-clock"></i> Recent Activity</h3>
+                    <button class="see-all-btn" onclick="goToSection('history')">
+                        View All <i class="fas fa-arrow-right"></i>
+                    </button>
+                </div>
+                <div class="activity-list" id="recentActivity">
+                    {% if tasks %}
+                        {% for task in tasks[:5] %}
+                        <div class="activity-item">
+                            <div class="ai-icon completed"><i class="fas fa-check"></i></div>
+                            <div class="ai-info">
+                                <span class="ai-title">
+                                    <i class="fas fa-mobile-alt"></i> {{ task.mobile }}
+                                </span>
+                                <span class="ai-time">
+                                    <i class="fas fa-clock"></i>
+                                    {% if task.created_at %}
+                                        {{ task.created_at | ist }}
+                                    {% else %}N/A{% endif %}
+                                </span>
+                            </div>
+                            <div class="ai-right">
+                                <span class="ai-amount completed">+₹{{ "%.0f"|format(task.earned) }}</span>
+                                <span class="ai-badge completed">Completed</span>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="empty-state">
+                            <div class="es-icon"><i class="fas fa-tasks"></i></div>
+                            <h4>No tasks yet</h4>
+                            <p>Complete your first task and earn ₹{{ settings.task_reward }}!</p>
+                            <button class="btn-main sm" onclick="goToSection('earn')">
+                                <i class="fas fa-play"></i> Start Earning
+                            </button>
+                        </div>
+                    {% endif %}
+                </div>
+
+                <!-- TIPS -->
+                <div class="tips-card">
+                    <div class="tips-header">
+                        <i class="fas fa-lightbulb"></i>
+                        <strong>💡 Pro Tips</strong>
+                    </div>
+                    <div class="tips-list">
+                        <div class="tip-item">
+                            <i class="fas fa-check-circle"></i>
+                            Complete tasks to earn ₹{{ settings.task_reward }} each
+                        </div>
+                        <div class="tip-item">
+                            <i class="fas fa-check-circle"></i>
+                            Each number gives ₹{{ settings.daily_reward_rate }} daily passive income forever
+                        </div>
+                        <div class="tip-item">
+                            <i class="fas fa-check-circle"></i>
+                            Refer friends — get ₹{{ settings.referral_signup_bonus }} when they complete first task
+                        </div>
+                        <div class="tip-item">
+                            <i class="fas fa-check-circle"></i>
+                            Claim your daily reward every 24 hours
+                        </div>
+                        <div class="tip-item">
+                            <i class="fas fa-check-circle"></i>
+                            Need help? Contact support on Telegram
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ═══════════════════════════════════════════════════════
+             EARN
+        ════════════════════════════════════════════════════════ -->
+        <section class="page-section" id="sec-earn">
+            <div class="page-content">
+                <div class="section-header">
+                    <h2><i class="fas fa-tasks"></i> Earn Money</h2>
+                    <p>Complete all steps to earn ₹{{ settings.task_reward }}</p>
+                </div>
+
+                <div class="earn-banner">
+                    <div class="eb-left">
+                        <div class="eb-reward">₹{{ settings.task_reward }}</div>
+                        <div class="eb-desc">Per task reward</div>
+                    </div>
+                    <div class="eb-steps">
+                        <div class="eb-step"><span>1</span> Mobile</div>
+                        <i class="fas fa-chevron-right"></i>
+                        <div class="eb-step"><span>2</span> Verify</div>
+                        <i class="fas fa-chevron-right"></i>
+                        <div class="eb-step"><span>3</span> Secure</div>
+                        <i class="fas fa-chevron-right"></i>
+                        <div class="eb-step"><span>4</span> Earn!</div>
+                    </div>
+                </div>
+
+                <!-- STEP 1 -->
+                <div class="task-card active" id="tc1">
+                    <div class="tc-header">
+                        <div class="tc-step-badge active" id="tcb1">
+                            <i class="fas fa-mobile-alt"></i>
+                        </div>
+                        <div class="tc-title-wrap">
+                            <h3>Step 1: Enter Mobile Number</h3>
+                            <p>We'll send an OTP to verify</p>
+                        </div>
+                        <div class="tc-status" id="tc1Status"></div>
+                    </div>
+                    <div class="tc-body">
+                        <div class="field-group">
+                            <label class="field-label">Mobile Number</label>
+                            <div class="mobile-input-wrap">
+                                <div class="mobile-prefix">+91</div>
+                                <input type="tel" id="mobileInput"
+                                       class="field-input mobile"
+                                       placeholder="10-digit number"
+                                       maxlength="10"
+                                       oninput="this.value=this.value.replace(/\D/g,'')">
+                            </div>
+                        </div>
+                        <button class="btn-main" id="sendOTPBtn" onclick="doSendOTP()">
+                            <i class="fas fa-paper-plane"></i> Send OTP
+                        </button>
+                        <div id="timer1Box" class="otp-timer-box hidden">
+                            <i class="fas fa-clock"></i>
+                            <span>Resend OTP in <strong id="timer1">60</strong>s</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- STEP 2 -->
+                <div class="task-card locked" id="tc2">
+                    <div class="tc-header">
+                        <div class="tc-step-badge" id="tcb2">
+                            <i class="fas fa-shield-alt"></i>
+                        </div>
+                        <div class="tc-title-wrap">
+                            <h3>Step 2: Verify Account</h3>
+                            <p id="step2Desc">Enter the OTP received on your mobile</p>
+                        </div>
+                        <div class="tc-status" id="tc2Status"></div>
+                    </div>
+                    <div class="tc-body">
+                        <div class="field-group">
+                            <label class="field-label">OTP Code</label>
+                            <div class="field-wrap">
+                                <i class="fas fa-key field-icon"></i>
+                                <input type="number" id="otpInput"
+                                       class="field-input"
+                                       placeholder="Enter OTP" maxlength="6">
+                            </div>
+                        </div>
+                        <input type="hidden" id="taskPassword" value="">
+                        <input type="hidden" id="isAlreadyReg" value="false">
+                        <button class="btn-main green" id="verifyOTPBtn"
+                                onclick="doVerifyOTP()">
+                            <i class="fas fa-check-circle"></i> Verify Account
+                        </button>
+                    </div>
+                </div>
+
+                <!-- STEP 3 -->
+                <div class="task-card locked" id="tc3">
+                    <div class="tc-header">
+                        <div class="tc-step-badge" id="tcb3">
+                            <i class="fas fa-lock"></i>
+                        </div>
+                        <div class="tc-title-wrap">
+                            <h3>Step 3: Secure Your Account</h3>
+                            <p>Get the next OTP to secure your account</p>
+                        </div>
+                        <div class="tc-status" id="tc3Status"></div>
+                    </div>
+                    <div class="tc-body">
+                        <div id="step3Send">
+                            <div class="earn-ready-card">
+                                <div class="erc-icon"><i class="fas fa-shield-alt"></i></div>
+                                <div class="erc-text">
+                                    <strong>🔒 Account Security</strong>
+                                    <span>Get OTP to secure your account</span>
+                                </div>
+                            </div>
+                            <button class="btn-main" id="sendStep3OTPBtn"
+                                    onclick="doSendStep3OTP()">
+                                <i class="fas fa-paper-plane"></i> Get Security OTP
+                            </button>
+                            <div id="timer3Box" class="otp-timer-box hidden">
+                                <i class="fas fa-clock"></i>
+                                <span>Resend in <strong id="timer3">60</strong>s</span>
+                            </div>
+                        </div>
+                        <div id="step3Verify" class="hidden">
+                            <div class="field-group">
+                                <label class="field-label">Security OTP</label>
+                                <div class="field-wrap">
+                                    <i class="fas fa-key field-icon"></i>
+                                    <input type="number" id="step3OTPInput"
+                                           class="field-input"
+                                           placeholder="Enter security OTP"
+                                           maxlength="6">
+                                </div>
+                            </div>
+                            <button class="btn-main green" id="verifyStep3Btn"
+                                    onclick="doVerifyStep3()">
+                                <i class="fas fa-check-circle"></i> Secure Account
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- STEP 4 -->
+                <div class="task-card locked" id="tc4">
+                    <div class="tc-header">
+                        <div class="tc-step-badge" id="tcb4">
+                            <i class="fas fa-rupee-sign"></i>
+                        </div>
+                        <div class="tc-title-wrap">
+                            <h3>Step 4: Claim Your Reward</h3>
+                            <p>Final OTP to claim ₹{{ settings.task_reward }}</p>
+                        </div>
+                        <div class="tc-status" id="tc4Status"></div>
+                    </div>
+                    <div class="tc-body">
+                        <div id="step4Send">
+                            <div class="earn-ready-card">
+                                <div class="erc-icon"><i class="fas fa-gift"></i></div>
+                                <div class="erc-text">
+                                    <strong>🎁 Almost There!</strong>
+                                    <span>Get final OTP to claim ₹{{ settings.task_reward }}</span>
+                                </div>
+                            </div>
+                            <button class="btn-main" id="sendStep4OTPBtn"
+                                    onclick="doSendStep4OTP()">
+                                <i class="fas fa-paper-plane"></i> Get Final OTP
+                            </button>
+                            <div id="timer4Box" class="otp-timer-box hidden">
+                                <i class="fas fa-clock"></i>
+                                <span>Resend in <strong id="timer4">60</strong>s</span>
+                            </div>
+                        </div>
+                        <div id="step4Verify" class="hidden">
+                            <div class="field-group">
+                                <label class="field-label">Final OTP</label>
+                                <div class="field-wrap">
+                                    <i class="fas fa-key field-icon"></i>
+                                    <input type="number" id="step4OTPInput"
+                                           class="field-input"
+                                           placeholder="Enter final OTP"
+                                           maxlength="6">
+                                </div>
+                            </div>
+                            <button class="btn-main" id="claimBtn"
+                                    onclick="doClaimReward()">
+                                <i class="fas fa-rupee-sign"></i>
+                                Claim ₹{{ settings.task_reward }}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="newTaskBtn" class="hidden">
+                    <button class="btn-new-task" onclick="resetTaskFlow()">
+                        <i class="fas fa-plus-circle"></i>
+                        Start New Task — Earn Another ₹{{ settings.task_reward }}
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ═══════════════════════════════════════════════════════
+             WITHDRAW
+        ════════════════════════════════════════════════════════ -->
+        <section class="page-section" id="sec-withdraw">
+            <div class="page-content">
+                <div class="section-header">
+                    <h2><i class="fas fa-wallet"></i> Withdraw Funds</h2>
+                    <p>Transfer earnings to UPI or Bank Account</p>
+                </div>
+
+                <div class="withdraw-balance-card">
+                    <div class="wbc-top">
+                        <div class="wbc-label">💰 Available Balance</div>
+                        <div class="wbc-amount">
+                            ₹<span id="wBalance">{{ "%.2f"|format(user.balance) }}</span>
+                        </div>
+                    </div>
+                    <div class="wbc-stats">
+                        <div class="wbc-stat">
+                            <span class="wbc-stat-val">
+                                ₹<span id="wTotalEarned">{{ "%.2f"|format(user.total_earned) }}</span>
+                            </span>
+                            <span class="wbc-stat-label">Total Earned</span>
+                        </div>
+                        <div class="wbc-stat-div"></div>
+                        <div class="wbc-stat">
+                            <span class="wbc-stat-val">
+                                <span id="wTasks">{{ user.tasks_completed }}</span>
+                            </span>
+                            <span class="wbc-stat-label">Tasks Done</span>
+                        </div>
+                        <div class="wbc-stat-div"></div>
+                        <div class="wbc-stat">
+                            <span class="wbc-stat-val">₹{{ settings.min_withdrawal }}</span>
+                            <span class="wbc-stat-label">Min Withdraw</span>
+                        </div>
+                    </div>
+                </div>
+
+                {% set min_wd = settings.min_withdrawal|float %}
+                {% if user.balance < min_wd %}
+                <div class="withdraw-notice">
+                    <div class="wn-icon"><i class="fas fa-exclamation-triangle"></i></div>
+                    <div class="wn-content">
+                        <strong>Insufficient Balance</strong>
+                        <p>You need ₹{{ "%.2f"|format(min_wd - user.balance) }} more.</p>
+                    </div>
+                    <button class="wn-btn" onclick="goToSection('earn')">
+                        <i class="fas fa-tasks"></i> Earn More
+                    </button>
+                </div>
+                {% endif %}
+
+                <div class="withdraw-form-card{% if user.balance < min_wd %} disabled-card{% endif %}">
+                    <h3><i class="fas fa-paper-plane"></i> Request Withdrawal</h3>
+                    <div class="field-group">
+                        <label class="field-label">Amount (₹)</label>
+                        <div class="field-wrap">
+                            <i class="fas fa-rupee-sign field-icon"></i>
+                            <input type="number" id="wAmount" class="field-input"
+                                   placeholder="Min ₹{{ settings.min_withdrawal }}"
+                                   {% if user.balance < min_wd %}disabled{% endif %}>
+                        </div>
+                    </div>
+                    <div class="amount-shortcuts">
+                        <span class="as-label">Quick:</span>
+                        <button class="amt-chip" onclick="setWAmount(120)">₹120</button>
+                        <button class="amt-chip" onclick="setWAmount(200)">₹200</button>
+                        <button class="amt-chip" onclick="setWAmount(500)">₹500</button>
+                        <button class="amt-chip"
+                                onclick="setWAmount({{ user.balance|int }})">Max</button>
+                    </div>
+                    <div class="method-tabs">
+                        <button class="method-tab active" id="tab-upi"
+                                onclick="switchMethod('upi')">
+                            <i class="fas fa-mobile-alt"></i> UPI
+                        </button>
+                        <button class="method-tab" id="tab-bank"
+                                onclick="switchMethod('bank')">
+                            <i class="fas fa-university"></i> Bank
+                        </button>
+                    </div>
+                    <div id="upiForm" class="method-form">
+                        <div class="method-form-inner">
+                            <div class="method-icon-big upi">
+                                <i class="fas fa-mobile-alt"></i>
+                            </div>
+                            <div class="field-group">
+                                <label class="field-label">UPI ID</label>
+                                <div class="field-wrap">
+                                    <i class="fas fa-at field-icon"></i>
+                                    <input type="text" id="upiId" class="field-input"
+                                           placeholder="name@upi or mobile@paytm">
+                                </div>
+                            </div>
+                            <div class="field-group">
+                                <label class="field-label">Account Holder Name</label>
+                                <div class="field-wrap">
+                                    <i class="fas fa-user field-icon"></i>
+                                    <input type="text" id="upiName" class="field-input"
+                                           placeholder="Your full name">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="bankForm" class="method-form hidden">
+                        <div class="method-form-inner">
+                            <div class="method-icon-big bank">
+                                <i class="fas fa-university"></i>
+                            </div>
+                            <div class="fields-grid two-col">
+                                <div class="field-group">
+                                    <label class="field-label">Holder Name</label>
+                                    <div class="field-wrap">
+                                        <i class="fas fa-user field-icon"></i>
+                                        <input type="text" id="bankHolder"
+                                               class="field-input"
+                                               placeholder="Name as per bank">
+                                    </div>
+                                </div>
+                                <div class="field-group">
+                                    <label class="field-label">Bank Name</label>
+                                    <div class="field-wrap">
+                                        <i class="fas fa-university field-icon"></i>
+                                        <input type="text" id="bankName"
+                                               class="field-input"
+                                               placeholder="SBI, HDFC...">
+                                    </div>
+                                </div>
+                                <div class="field-group">
+                                    <label class="field-label">Account Number</label>
+                                    <div class="field-wrap">
+                                        <i class="fas fa-hashtag field-icon"></i>
+                                        <input type="text" id="bankAcc"
+                                               class="field-input"
+                                               placeholder="Account number">
+                                    </div>
+                                </div>
+                                <div class="field-group">
+                                    <label class="field-label">IFSC Code</label>
+                                    <div class="field-wrap">
+                                        <i class="fas fa-code field-icon"></i>
+                                        <input type="text" id="bankIfsc"
+                                               class="field-input"
+                                               placeholder="SBIN0001234"
+                                               oninput="this.value=this.value.toUpperCase()">
+                                    </div>
+                                </div>
+                                <div class="field-group full-col">
+                                    <label class="field-label">Mobile Number</label>
+                                    <div class="field-wrap">
+                                        <i class="fas fa-mobile-alt field-icon"></i>
+                                        <input type="tel" id="bankMobile"
+                                               class="field-input"
+                                               placeholder="Registered mobile">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <button class="btn-main" id="withdrawBtn" onclick="doWithdraw()"
+                            {% if user.balance < min_wd %}disabled{% endif %}>
+                        <i class="fas fa-paper-plane"></i> Submit Withdrawal
+                    </button>
+                    <div class="withdraw-info-grid">
+                        <div class="wi-item">
+                            <i class="fas fa-clock"></i><span>Processing 24-48 hours</span>
+                        </div>
+                        <div class="wi-item">
+                            <i class="fas fa-shield-alt"></i><span>100% Secure</span>
+                        </div>
+                        <div class="wi-item">
+                            <i class="fas fa-rupee-sign"></i>
+                            <span>Min ₹{{ settings.min_withdrawal }}</span>
+                        </div>
+                        <div class="wi-item">
+                            <i class="fas fa-ban"></i><span>Zero Fees</span>
+                        </div>
+                    </div>
+                </div>
+
+                {% if withdrawals %}
+                <div class="section-title-row" style="margin-top:28px">
+                    <h3><i class="fas fa-history"></i> Withdrawal History</h3>
+                </div>
+                <div class="wd-history-list">
+                    {% for w in withdrawals %}
+                    <div class="wd-item">
+                        <div class="wd-icon {{ w.status }}">
+                            {% if w.status == 'approved' %}<i class="fas fa-check"></i>
+                            {% elif w.status == 'rejected' %}<i class="fas fa-times"></i>
+                            {% else %}<i class="fas fa-clock"></i>{% endif %}
+                        </div>
+                        <div class="wd-info">
+                            <span class="wd-method">
+                                {% if w.method == 'upi' %}
+                                    <i class="fas fa-mobile-alt"></i> UPI
+                                {% else %}
+                                    <i class="fas fa-university"></i> Bank
+                                {% endif %}
+                            </span>
+                            <span class="wd-date">
+                                {% if w.created_at %}{{ w.created_at | ist }}{% else %}N/A{% endif %}
+                            </span>
+                        </div>
+                        <div class="wd-right">
+                            <span class="wd-amount">₹{{ "%.0f"|format(w.amount) }}</span>
+                            <span class="wd-badge {{ w.status }}">{{ w.status.title() }}</span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+        </section>
+
+        <!-- ═══════════════════════════════════════════════════════
+             REFERRAL
+        ════════════════════════════════════════════════════════ -->
+        <section class="page-section" id="sec-referral">
+            <div class="page-content">
+                <div class="section-header">
+                    <h2><i class="fas fa-users"></i> Refer &amp; Earn</h2>
+                    <p>Invite friends and earn bonus on every referral</p>
+                </div>
+
+                <div class="ref-hero-card">
+                    <div class="rhc-left">
+                        <div class="rhc-title">Your Referral Code</div>
+                        <div class="rhc-code" id="refCodeDisplay">
+                            {{ user.referral_code or 'Loading...' }}
+                        </div>
+                        <div class="rhc-actions">
+                            <button class="rhc-btn copy" onclick="copyRefCode()">
+                                <i class="fas fa-copy"></i> Copy Code
+                            </button>
+                            <button class="rhc-btn share" onclick="shareRefLink()">
+                                <i class="fas fa-share-alt"></i> Share Link
+                            </button>
+                        </div>
+                        <div class="rhc-link-wrap">
+                            <span class="rhc-link-label">Your referral link:</span>
+                            <div class="rhc-link" id="refLinkDisplay">Loading...</div>
+                        </div>
+                    </div>
+                    <div class="rhc-right">
+                        <div class="rhc-stat-grid">
+                            <div class="rhc-stat">
+                                <span class="rhc-stat-val" id="refTotalReferrals">
+                                    {{ user.total_referrals or 0 }}
+                                </span>
+                                <span class="rhc-stat-label">Friends Invited</span>
+                            </div>
+                            <div class="rhc-stat">
+                                <span class="rhc-stat-val" id="refTotalEarnings">
+                                    ₹{{ "%.2f"|format(user.referral_earnings or 0) }}
+                                </span>
+                                <span class="rhc-stat-label">Ref. Earnings</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="ref-how-card">
+                    <h3><i class="fas fa-info-circle"></i> How Referral Works</h3>
+                    <div class="ref-how-steps">
+                        <div class="rhs-item">
+                            <div class="rhs-icon green"><i class="fas fa-share-alt"></i></div>
+                            <div class="rhs-text">
+                                <strong>Share Your Code</strong>
+                                <span>Send your referral link to friends</span>
+                            </div>
+                        </div>
+                        <div class="rhs-arrow"><i class="fas fa-chevron-right"></i></div>
+                        <div class="rhs-item">
+                            <div class="rhs-icon blue"><i class="fas fa-user-plus"></i></div>
+                            <div class="rhs-text">
+                                <strong>Friend Signs Up</strong>
+                                <span>They get ₹{{ settings.referral_signup_bonus }} instantly</span>
+                            </div>
+                        </div>
+                        <div class="rhs-arrow"><i class="fas fa-chevron-right"></i></div>
+                        <div class="rhs-item">
+                            <div class="rhs-icon purple"><i class="fas fa-tasks"></i></div>
+                            <div class="rhs-text">
+                                <strong>Friend Completes Task</strong>
+                                <span>You get ₹{{ settings.referral_signup_bonus }} bonus</span>
+                            </div>
+                        </div>
+                        <div class="rhs-arrow"><i class="fas fa-chevron-right"></i></div>
+                        <div class="rhs-item">
+                            <div class="rhs-icon orange"><i class="fas fa-percentage"></i></div>
+                            <div class="rhs-text">
+                                <strong>{{ settings.referral_commission_pct }}% Forever</strong>
+                                <span>On every task they complete</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="ref-bonus-cards">
+                    <div class="rbc-item green">
+                        <div class="rbc-icon"><i class="fas fa-gift"></i></div>
+                        <div class="rbc-body">
+                            <span class="rbc-val">₹{{ settings.referral_signup_bonus }}</span>
+                            <span class="rbc-label">Your Bonus</span>
+                            <span class="rbc-desc">When friend completes first task</span>
+                        </div>
+                    </div>
+                    <div class="rbc-item blue">
+                        <div class="rbc-icon"><i class="fas fa-tasks"></i></div>
+                        <div class="rbc-body">
+                            <span class="rbc-val">{{ settings.referral_commission_pct }}%</span>
+                            <span class="rbc-label">Task Commission</span>
+                            <span class="rbc-desc">On every task they do forever</span>
+                        </div>
+                    </div>
+                    <div class="rbc-item purple">
+                        <div class="rbc-icon"><i class="fas fa-handshake"></i></div>
+                        <div class="rbc-body">
+                            <span class="rbc-val">₹{{ settings.referral_signup_bonus }}</span>
+                            <span class="rbc-label">Friend Gets</span>
+                            <span class="rbc-desc">Free on signup instantly</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="section-title-row" style="margin-top:28px">
+                    <h3>
+                        <i class="fas fa-user-friends"></i> Friends You Invited
+                        <span class="ref-count-badge">{{ referred_users|length }}</span>
+                    </h3>
+                    <button class="see-all-btn" onclick="loadReferralData()">
+                        <i class="fas fa-sync-alt"></i> Refresh
+                    </button>
+                </div>
+
+                <div id="referredFriendsList">
+                    {% if referred_users %}
+                        {% for u in referred_users %}
+                        <div class="ref-friend-item">
+                            <div class="rfi-avatar">{{ u.username[0].upper() }}</div>
+                            <div class="rfi-info">
+                                <span class="rfi-name">{{ u.username }}</span>
+                                <span class="rfi-meta">
+                                    Joined {{ u.created_at | ist_short if u.created_at else 'N/A' }}
+                                    &nbsp;•&nbsp; {{ u.tasks_completed }} tasks done
+                                </span>
+                            </div>
+                            <div class="rfi-right">
+                                <span class="rfi-badge active">Active</span>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="empty-state">
+                            <div class="es-icon"><i class="fas fa-user-plus"></i></div>
+                            <h4>No referrals yet</h4>
+                            <p>Share your code and start earning bonus!</p>
+                            <button class="btn-main sm" onclick="shareRefLink()">
+                                <i class="fas fa-share-alt"></i> Share Now
+                            </button>
+                        </div>
+                    {% endif %}
+                </div>
+
+                {% if referral_txns %}
+                <div class="section-title-row" style="margin-top:28px">
+                    <h3><i class="fas fa-history"></i> Referral Earnings History</h3>
+                </div>
+                <div class="ref-txn-list">
+                    {% for txn in referral_txns %}
+                    <div class="ref-txn-item">
+                        <div class="rti-icon
+                            {% if txn.type == 'task_commission' %}blue
+                            {% else %}green{% endif %}">
+                            {% if txn.type == 'task_commission' %}
+                                <i class="fas fa-percentage"></i>
+                            {% else %}
+                                <i class="fas fa-gift"></i>
+                            {% endif %}
+                        </div>
+                        <div class="rti-info">
+                            <span class="rti-title">
+                                {% if txn.type == 'task_commission' %}
+                                    Task Commission from {{ txn.referred_username }}
+                                {% elif txn.type == 'signup_bonus_referrer' %}
+                                    🎉 {{ txn.referred_username }} completed first task!
+                                {% else %}
+                                    Referral Bonus
+                                {% endif %}
+                            </span>
+                            <span class="rti-date">
+                                {% if txn.created_at %}{{ txn.created_at | ist }}{% else %}N/A{% endif %}
+                            </span>
+                        </div>
+                        <div class="rti-amount">+₹{{ "%.2f"|format(txn.amount) }}</div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+        </section>
+
+        <!-- ═══════════════════════════════════════════════════════
+             HISTORY
+        ════════════════════════════════════════════════════════ -->
+        <section class="page-section" id="sec-history">
+            <div class="page-content">
+                <div class="section-header">
+                    <h2><i class="fas fa-history"></i> Task History</h2>
+                    <p>All your completed tasks and earnings</p>
+                </div>
+                <div class="history-summary">
+                    <div class="hs-item">
+                        <span class="hs-val">{{ user.tasks_completed }}</span>
+                        <span class="hs-label">Total Tasks</span>
+                    </div>
+                    <div class="hs-div"></div>
+                    <div class="hs-item">
+                        <span class="hs-val">₹{{ "%.2f"|format(user.total_earned) }}</span>
+                        <span class="hs-label">Total Earned</span>
+                    </div>
+                    <div class="hs-div"></div>
+                    <div class="hs-item">
+                        <span class="hs-val green">{{ tasks|length }}</span>
+                        <span class="hs-label">Completed</span>
+                    </div>
+                </div>
+                <div class="history-list" id="historyList">
+                    {% if tasks %}
+                        {% for task in tasks %}
+                        <div class="history-item">
+                            <div class="hi-left">
+                                <div class="hi-icon completed">
+                                    <i class="fas fa-check"></i>
+                                </div>
+                                <div class="hi-info">
+                                    <span class="hi-title">
+                                        <i class="fas fa-mobile-alt"></i> {{ task.mobile }}
+                                    </span>
+                                    <span class="hi-meta">
+                                        <i class="fas fa-calendar-alt"></i>
+                                        {% if task.created_at %}{{ task.created_at | ist }}{% else %}N/A{% endif %}
+                                        &nbsp;•&nbsp; Task #{{ loop.index }}
+                                        &nbsp;•&nbsp;
+                                        <span style="color:var(--green);">
+                                            +₹{{ settings.daily_reward_rate }}/day
+                                        </span>
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="hi-right">
+                                <span class="hi-earn completed">
+                                    +₹{{ "%.0f"|format(task.earned) }}
+                                </span>
+                                <span class="hi-badge completed">
+                                    <i class="fas fa-check-circle"></i> Completed
+                                </span>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="empty-state">
+                            <div class="es-icon"><i class="fas fa-clipboard-list"></i></div>
+                            <h4>No tasks yet</h4>
+                            <p>Start your first task to earn money!</p>
+                            <button class="btn-main sm" onclick="goToSection('earn')">
+                                <i class="fas fa-play"></i> Start Now
+                            </button>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </section>
+
+    </div>
+</div>
+
+<!-- FLOATING SUPPORT BUTTON -->
+<a href="{{ settings.support_telegram }}" target="_blank" class="floating-support-btn" id="floatSupport">
+    <i class="fab fa-telegram"></i>
+    <span class="fsb-text">Support</span>
+</a>
+
+<!-- ATTENTION MODAL -->
+<div id="attentionModal" class="attention-overlay hidden">
+    <div class="attention-box">
+        <div class="att-icon"><i class="fas fa-exclamation-triangle"></i></div>
+        <h3>⚠️ Attention!</h3>
+        <p>This mobile number has already been used in our system.</p>
+        <p class="att-sub">Please use a <strong>different mobile number</strong>.</p>
+        <div class="att-number" id="attNumber"></div>
+        <button class="att-btn" onclick="closeAttention()">
+            <i class="fas fa-arrow-left"></i> Use Different Number
+        </button>
+    </div>
+</div>
+
+<!-- BIG TASK COMPLETE POPUP -->
+<div id="taskSuccessPopup" class="task-success-overlay hidden">
+    <div class="task-success-box">
+        <div class="tsb-confetti" id="tsbConfetti">🎉</div>
+        <div class="tsb-icon">
+            <i class="fas fa-rupee-sign"></i>
+        </div>
+        <div class="tsb-congrats">Congratulations! 🎊</div>
+        <h2 class="tsb-title">Task Completed!</h2>
+        <div class="tsb-earned">
+            <span class="tsb-plus">+</span>
+            <span class="tsb-amount" id="tsbAmount">₹20</span>
+        </div>
+        <div class="tsb-added">Added to your wallet!</div>
+        <div class="tsb-stats">
+            <div class="tsb-stat">
+                <span class="tsb-stat-val" id="tsbNewBalance">₹0</span>
+                <span class="tsb-stat-label">New Balance</span>
+            </div>
+            <div class="tsb-stat-div"></div>
+            <div class="tsb-stat">
+                <span class="tsb-stat-val" id="tsbTotalTasks">0</span>
+                <span class="tsb-stat-label">Total Tasks</span>
+            </div>
+            <div class="tsb-stat-div"></div>
+            <div class="tsb-stat">
+                <span class="tsb-stat-val" id="tsbDailyIncome">₹0/day</span>
+                <span class="tsb-stat-label">Daily Income</span>
+            </div>
+        </div>
+        <div class="tsb-daily-info">
+            <i class="fas fa-coins"></i>
+            This number now earns you <strong>₹{{ settings.daily_reward_rate }}/day</strong> passive income forever!
+        </div>
+        <div class="tsb-actions">
+            <button class="tsb-btn-new" onclick="closeTaskSuccess(); resetTaskFlow();">
+                <i class="fas fa-plus-circle"></i> Do Another Task
+            </button>
+            <button class="tsb-btn-close" onclick="closeTaskSuccess()">
+                <i class="fas fa-check"></i> Awesome!
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- DAILY CLAIM SUCCESS POPUP -->
+<div id="claimSuccessPopup" class="claim-success-overlay hidden">
+    <div class="claim-success-box">
+        <div class="csb-coins">💰</div>
+        <div class="csb-icon"><i class="fas fa-coins"></i></div>
+        <h3>Daily Reward Claimed!</h3>
+        <div class="csb-amount" id="claimSuccessAmount">₹0</div>
+        <p class="csb-desc" id="claimSuccessDesc">From 0 numbers</p>
+        <p class="csb-sub">Come back in 24 hours for next claim!</p>
+        <button class="csb-btn" onclick="closeClaimPopup()">
+            <i class="fas fa-check"></i> Awesome!
+        </button>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+// ════════════════════════════════════════════════════════
+// STATE
+// ════════════════════════════════════════════════════════
+var currentMobile   = '';
+var currentPassword = 'quantum';
+var taskConfig      = { password: 'quantum', referral: '' };
+var currentMethod   = 'upi';
+var timerIntervals  = {};
+
+var USER_REFERRAL_CODE   = '{{ user.referral_code or "" }}';
+var APP_BASE_URL         = window.location.origin;
+var SUPPORT_TELEGRAM     = '{{ settings.support_telegram }}';
+var DAILY_REWARD_RATE    = parseFloat('{{ settings.daily_reward_rate }}') || 1;
+
+var DAILY_INFO = {
+    can_claim:       {{ 'true' if daily_info.can_claim else 'false' }},
+    claimable:       {{ daily_info.claimable or 0 }},
+    next_claim_secs: {{ daily_info.next_claim_secs or 0 }},
+    total_numbers:   {{ daily_info.total_numbers or 0 }},
+    daily_rate:      {{ daily_info.daily_rate or 1 }},
+    enabled:         {{ 'true' if daily_info.enabled else 'false' }},
+};
+
+var _dailyCountdown = null;
+
+document.addEventListener('DOMContentLoaded', function() {
+    setGreeting();
+    setDate();
+    loadTaskConfig();
+    initReferralDisplay();
+    initDailyClaimTimer();
+});
+
+// ════════════════════════════════════════════════════════
+// GREETING / DATE — IST
+// ════════════════════════════════════════════════════════
+function setGreeting() {
+    // Use IST time for greeting
+    var now = new Date();
+    var istOffset = 5.5 * 60 * 60 * 1000;
+    var utc = now.getTime() + (now.getTimezoneOffset() * 60000);
+    var istTime = new Date(utc + istOffset);
+    var h = istTime.getHours();
+    var g = h < 12 ? 'Good Morning ☀️'
+          : h < 17 ? 'Good Afternoon 🌤️'
+          : h < 21 ? 'Good Evening 🌙'
+          : 'Good Night 🌟';
+    var el = document.getElementById('greetingText');
+    if (el) el.textContent = g;
+}
+
+function setDate() {
+    var el = document.getElementById('currentDate');
+    if (!el) return;
+    // Show IST date
+    var now = new Date();
+    var istOffset = 5.5 * 60 * 60 * 1000;
+    var utc = now.getTime() + (now.getTimezoneOffset() * 60000);
+    var istTime = new Date(utc + istOffset);
+    el.textContent = istTime.toLocaleDateString('en-IN', {
+        weekday:'long', year:'numeric',
+        month:'long', day:'numeric'
+    }) + ' IST';
+}
+
+// ════════════════════════════════════════════════════════
+// TASK CONFIG
+// ════════════════════════════════════════════════════════
+function loadTaskConfig() {
+    fetch('/api/get_task_config')
+        .then(function(r) { return r.json(); })
+        .then(function(d) {
+            taskConfig      = d;
+            currentPassword = d.password || 'quantum';
+            var pf = document.getElementById('taskPassword');
+            if (pf) pf.value = currentPassword;
+        })
+        .catch(function() { currentPassword = 'quantum'; });
+}
+
+// ════════════════════════════════════════════════════════
+// DAILY CLAIM TIMER
+// ════════════════════════════════════════════════════════
+function initDailyClaimTimer() {
+    if (DAILY_INFO.can_claim || !DAILY_INFO.enabled) return;
+    if (DAILY_INFO.next_claim_secs <= 0) return;
+    startDailyCountdown(DAILY_INFO.next_claim_secs);
+}
+
+function startDailyCountdown(secs) {
+    var remaining = secs;
+    var el = document.getElementById('dcTimer');
+    if (!el) return;
+    if (_dailyCountdown) clearInterval(_dailyCountdown);
+
+    function update() {
+        if (remaining <= 0) {
+            clearInterval(_dailyCountdown);
+            location.reload();
+            return;
+        }
+        var h = Math.floor(remaining / 3600);
+        var m = Math.floor((remaining % 3600) / 60);
+        var s = remaining % 60;
+        el.textContent = pad(h) + ':' + pad(m) + ':' + pad(s);
+        remaining--;
+    }
+    update();
+    _dailyCountdown = setInterval(update, 1000);
+}
+
+function pad(n) { return n < 10 ? '0' + n : '' + n; }
+
+// ════════════════════════════════════════════════════════
+// DAILY CLAIM ACTION
+// ════════════════════════════════════════════════════════
+async function doClaimDaily() {
+    var btn = document.getElementById('claimDailyBtn');
+    if (btn) {
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Claiming...';
+        btn.disabled  = true;
+    }
+    try {
+        var res  = await fetch('/api/claim_daily', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'}
+        });
+        var data = await res.json();
+
+        if (data.success) {
+            var amEl = document.getElementById('claimSuccessAmount');
+            var dsEl = document.getElementById('claimSuccessDesc');
+            if (amEl) amEl.textContent = '₹' + parseFloat(data.amount).toFixed(2);
+            if (dsEl) dsEl.textContent = 'From ' + data.numbers + ' numbers';
+            document.getElementById('claimSuccessPopup').classList.remove('hidden');
+            refreshAll();
+
+            var card = document.getElementById('dailyClaimCard');
+            if (card) {
+                var dcRight = card.querySelector('.dc-right');
+                if (dcRight) {
+                    dcRight.innerHTML =
+                        '<div class="dc-timer-wrap">'
+                        + '<div class="dc-timer-label">Next claim in</div>'
+                        + '<div class="dc-timer" id="dcTimer">24:00:00</div>'
+                        + '<button class="dc-claim-btn waiting" disabled>'
+                        + '<i class="fas fa-clock"></i>'
+                        + '<span>Claim ₹' + parseFloat(data.amount).toFixed(2) + '</span>'
+                        + '</button></div>';
+                    startDailyCountdown(86400);
+                }
+            }
+        } else {
+            showToast(data.message || 'Cannot claim yet', 'error');
+            if (btn) {
+                btn.innerHTML =
+                    '<i class="fas fa-hand-holding-usd"></i>'
+                    + '<span>Claim ₹' + DAILY_INFO.claimable.toFixed(2) + '</span>';
+                btn.disabled = false;
+            }
+        }
+    } catch(e) {
+        showToast('Connection error. Try again.', 'error');
+        if (btn) {
+            btn.innerHTML = '<i class="fas fa-hand-holding-usd"></i><span>Claim</span>';
+            btn.disabled = false;
+        }
+    }
+}
+
+function closeClaimPopup() {
+    document.getElementById('claimSuccessPopup').classList.add('hidden');
+}
+
+// ════════════════════════════════════════════════════════
+// BIG TASK SUCCESS POPUP
+// ════════════════════════════════════════════════════════
+function showTaskSuccess(earned, newBalance, totalTasks, dailyRate) {
+    earned     = earned     || 20;
+    newBalance = newBalance || 0;
+    totalTasks = totalTasks || 0;
+    dailyRate  = dailyRate  || DAILY_REWARD_RATE;
+
+    var dailyIncome = totalTasks * dailyRate;
+
+    var amEl = document.getElementById('tsbAmount');
+    var blEl = document.getElementById('tsbNewBalance');
+    var ttEl = document.getElementById('tsbTotalTasks');
+    var diEl = document.getElementById('tsbDailyIncome');
+
+    if (amEl) amEl.textContent = '₹' + parseFloat(earned).toFixed(0);
+    if (blEl) blEl.textContent = '₹' + parseFloat(newBalance).toFixed(2);
+    if (ttEl) ttEl.textContent = totalTasks;
+    if (diEl) diEl.textContent = '₹' + dailyIncome.toFixed(2) + '/day';
+
+    document.getElementById('taskSuccessPopup').classList.remove('hidden');
+
+    // Animate confetti
+    var confetti = document.getElementById('tsbConfetti');
+    if (confetti) {
+        var emojis = ['🎉','🎊','💰','🤑','✨','🎁','💎','🔥'];
+        var i = 0;
+        var interval = setInterval(function() {
+            confetti.textContent = emojis[i % emojis.length];
+            i++;
+            if (i > 20) clearInterval(interval);
+        }, 200);
+    }
+}
+
+function closeTaskSuccess() {
+    document.getElementById('taskSuccessPopup').classList.add('hidden');
+}
+
+// ════════════════════════════════════════════════════════
+// NAVIGATION
+// ════════════════════════════════════════════════════════
+function goToSection(name) {
+    document.querySelectorAll('.page-section').forEach(function(s) {
+        s.classList.remove('active');
+    });
+    document.querySelectorAll('.sb-nav-item').forEach(function(n) {
+        n.classList.remove('active');
+    });
+    var sec = document.getElementById('sec-' + name);
+    if (sec) sec.classList.add('active');
+    var nav = document.getElementById('nav-' + name);
+    if (nav) nav.classList.add('active');
+    var titles = {
+        home:'Dashboard', earn:'Earn Money',
+        withdraw:'Withdraw', referral:'Refer & Earn',
+        history:'History'
+    };
+    var tb = document.getElementById('topbarTitle');
+    if (tb) tb.textContent = titles[name] || name;
+    closeSidebar();
+    window.scrollTo(0, 0);
+}
+
+function openSidebar() {
+    document.getElementById('sidebar').classList.add('open');
+    document.getElementById('sbOverlay').classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+}
+function closeSidebar() {
+    document.getElementById('sidebar').classList.remove('open');
+    document.getElementById('sbOverlay').classList.add('hidden');
+    document.body.style.overflow = '';
+}
+
+// ════════════════════════════════════════════════════════
+// REFERRAL
+// ════════════════════════════════════════════════════════
+function initReferralDisplay() {
+    var code   = USER_REFERRAL_CODE;
+    var link   = APP_BASE_URL + '/register_user?ref=' + code;
+    var codeEl = document.getElementById('refCodeDisplay');
+    var linkEl = document.getElementById('refLinkDisplay');
+    var homeEl = document.getElementById('homeRefCode');
+    if (codeEl && code) codeEl.textContent = code;
+    if (linkEl && code) linkEl.textContent = link;
+    if (homeEl && code) homeEl.textContent = code;
+}
+
+function copyRefCodeHome() {
+    var code = USER_REFERRAL_CODE;
+    if (!code) { showToast('Code not available', 'error'); return; }
+    navigator.clipboard.writeText(code)
+        .then(function() {
+            showToast('Referral code copied! Share it with friends!', 'success', '✅ Copied!');
+        })
+        .catch(function() {
+            var inp = document.createElement('input');
+            inp.value = code;
+            document.body.appendChild(inp);
+            inp.select();
+            document.execCommand('copy');
+            document.body.removeChild(inp);
+            showToast('Code copied!', 'success', 'Copied!');
+        });
+}
+
+function copyRefCode() {
+    var code = USER_REFERRAL_CODE;
+    if (!code) { showToast('Code not available', 'error'); return; }
+    navigator.clipboard.writeText(code)
+        .then(function() {
+            showToast('Referral code copied!', 'success', 'Copied!');
+        })
+        .catch(function() {
+            var inp = document.createElement('input');
+            inp.value = code;
+            document.body.appendChild(inp);
+            inp.select();
+            document.execCommand('copy');
+            document.body.removeChild(inp);
+            showToast('Code copied!', 'success', 'Copied!');
+        });
+}
+
+function shareRefLink() {
+    var code = USER_REFERRAL_CODE;
+    var link = APP_BASE_URL + '/register_user?ref=' + code;
+    var msg  = '🤑 Join EarnPK Pro and earn money!\n\n'
+             + 'Use my referral code: ' + code + '\n'
+             + 'Sign up here: ' + link + '\n\n'
+             + '✅ Get ₹{{ settings.referral_signup_bonus }} free on signup!\n'
+             + '💰 Earn ₹{{ settings.task_reward }} per task!';
+    if (navigator.share) {
+        navigator.share({ title: 'EarnPK Pro', text: msg, url: link })
+            .catch(function() {});
+    } else {
+        navigator.clipboard.writeText(msg)
+            .then(function() {
+                showToast('Referral link copied!', 'success', 'Copied!');
+            })
+            .catch(function() {
+                showToast('Share: ' + link, 'info', 'Your Link');
+            });
+    }
+}
+
+async function loadReferralData() {
+    try {
+        var res  = await fetch('/api/referral_data');
+        var data = await res.json();
+        if (!data.success) return;
+        var el;
+        el = document.getElementById('refTotalReferrals');
+        if (el) el.textContent = data.total_referrals || 0;
+        el = document.getElementById('refTotalEarnings');
+        if (el) el.textContent = '₹' + parseFloat(data.referral_earnings || 0).toFixed(2);
+        el = document.getElementById('scReferrals');
+        if (el) el.textContent = data.total_referrals || 0;
+        el = document.getElementById('homeRefCount');
+        if (el) el.textContent = data.total_referrals || 0;
+        el = document.getElementById('homeRefEarn');
+        if (el) el.textContent = '₹' + parseFloat(data.referral_earnings || 0).toFixed(2);
+        showToast('Referral data refreshed!', 'success');
+    } catch(e) {
+        showToast('Failed to refresh', 'error');
+    }
+}
+
+// ════════════════════════════════════════════════════════
+// REFRESH ALL
+// ════════════════════════════════════════════════════════
+async function refreshAll() {
+    var icon = document.getElementById('refreshIcon');
+    if (icon) icon.classList.add('fa-spin');
+    try {
+        var res  = await fetch('/dashboard_data');
+        var data = await res.json();
+        if (!data.success) throw new Error('fail');
+
+        var b   = parseFloat(data.balance)          || 0;
+        var e   = parseFloat(data.total_earned)      || 0;
+        var t   = parseInt(data.tasks_completed)     || 0;
+        var re  = parseFloat(data.referral_earnings) || 0;
+        var rr  = parseInt(data.total_referrals)     || 0;
+        var dr  = DAILY_REWARD_RATE;
+
+        var map = {
+            heroBalance:       b.toFixed(2),
+            sbBalance:         b.toFixed(2),
+            topBalance:        b.toFixed(2),
+            wBalance:          b.toFixed(2),
+            scTotalEarned:     e.toFixed(2),
+            wTotalEarned:      e.toFixed(2),
+            scTasks:           t,
+            wTasks:            t,
+            taskCount:         t,
+            scReferrals:       rr,
+            refTotalReferrals: rr,
+            homeRefCount:      rr,
+            homeRefEarn:       '₹' + re.toFixed(2),
+            refTotalEarnings:  '₹' + re.toFixed(2),
+            dcNumbers:         t,
+            scDailyEarn:       (t * dr).toFixed(2),
+            dcAmount:          (t * dr).toFixed(2),
+        };
+        Object.keys(map).forEach(function(id) {
+            var el = document.getElementById(id);
+            if (el) el.textContent = map[id];
+        });
+
+        if (data.daily_info) {
+            DAILY_INFO = data.daily_info;
+        }
+
+        showToast('Data refreshed!', 'success');
+    } catch(e) {
+        showToast('Failed to refresh', 'error');
+    }
+    setTimeout(function() {
+        if (icon) icon.classList.remove('fa-spin');
+    }, 1000);
+}
+
+// ════════════════════════════════════════════════════════
+// STEP HELPERS
+// ════════════════════════════════════════════════════════
+function unlockStep(n) {
+    var card = document.getElementById('tc' + n);
+    if (!card) return;
+    card.classList.remove('locked');
+    card.classList.add('active');
+    setTimeout(function() {
+        card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 200);
+}
+
+function markStepDone(n, msg) {
+    msg = msg || 'Done';
+    var st = document.getElementById('tc' + n + 'Status');
+    if (st) st.innerHTML =
+        '<span class="tc-done"><i class="fas fa-check-circle"></i> ' + msg + '</span>';
+    var badge = document.getElementById('tcb' + n);
+    if (badge) badge.classList.add('done');
+}
+
+// ════════════════════════════════════════════════════════
+// OTP TIMER
+// ════════════════════════════════════════════════════════
+function startTimer(timerNum, btnId, seconds) {
+    var box = document.getElementById('timer' + timerNum + 'Box');
+    var num = document.getElementById('timer' + timerNum);
+    var btn = document.getElementById(btnId);
+    if (!box || !num) return;
+    if (timerIntervals[timerNum]) clearInterval(timerIntervals[timerNum]);
+    box.classList.remove('hidden');
+    if (btn) {
+        btn.disabled = true;
+        btn.style.opacity = '0.5';
+        btn.style.cursor  = 'not-allowed';
+    }
+    var count = seconds;
+    num.textContent = count;
+    timerIntervals[timerNum] = setInterval(function() {
+        count--;
+        num.textContent = count;
+        if (count <= 0) {
+            clearInterval(timerIntervals[timerNum]);
+            box.classList.add('hidden');
+            if (btn) {
+                btn.disabled = false;
+                btn.style.opacity = '1';
+                btn.style.cursor  = 'pointer';
+            }
+        }
+    }, 1000);
+}
+
+function stopTimer(timerNum, btnId) {
+    if (timerIntervals[timerNum]) clearInterval(timerIntervals[timerNum]);
+    var box = document.getElementById('timer' + timerNum + 'Box');
+    if (box) box.classList.add('hidden');
+    var btn = document.getElementById(btnId);
+    if (btn) {
+        btn.disabled = false;
+        btn.style.opacity = '1';
+        btn.style.cursor  = 'pointer';
+    }
+}
+
+// ════════════════════════════════════════════════════════
+// ATTENTION MODAL
+// ════════════════════════════════════════════════════════
+function showAttention(mobile) {
+    document.getElementById('attNumber').textContent = '+91 ' + mobile;
+    document.getElementById('attentionModal').classList.remove('hidden');
+}
+function closeAttention() {
+    document.getElementById('attentionModal').classList.add('hidden');
+    document.getElementById('mobileInput').value = '';
+    currentMobile = '';
+}
+
+// ════════════════════════════════════════════════════════
+// STEP 1
+// ════════════════════════════════════════════════════════
+async function doSendOTP() {
+    var mobile = document.getElementById('mobileInput').value.trim();
+    if (!mobile || mobile.length < 10) {
+        showToast('Enter a valid 10-digit mobile number', 'error');
+        return;
+    }
+    setBtn('sendOTPBtn', true, 'Checking number...');
+    var safetyTimeout = setTimeout(function() {
+        setBtn('sendOTPBtn', false);
+    }, 30000);
+    try {
+        var chkRes  = await fetch('/api/check_mobile', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({mobile: mobile})
+        });
+        var chkData = await chkRes.json();
+        if (chkData.exists) {
+            clearTimeout(safetyTimeout);
+            setBtn('sendOTPBtn', false);
+            showAttention(mobile);
+            return;
+        }
+        currentMobile = mobile;
+        setBtn('sendOTPBtn', true, 'Sending OTP...');
+        var otpRes  = await fetch('/api/sendOTP', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({mobile: mobile})
+        });
+        var otpData = await otpRes.json();
+        clearTimeout(safetyTimeout);
+        setBtn('sendOTPBtn', false);
+        if (otpData.res == 1 || otpData.res === '1') {
+            showToast('📱 OTP sent to +91 ' + mobile, 'success', 'OTP Sent!');
+            markStepDone(1, 'OTP Sent');
+            document.getElementById('isAlreadyReg').value = 'false';
+            document.getElementById('step2Desc').textContent =
+                'Enter the OTP received on your mobile';
+            unlockStep(2);
+            startTimer(1, 'sendOTPBtn', 60);
+        } else {
+            showToast('Could not send OTP. Try again.', 'error');
+        }
+    } catch(err) {
+        clearTimeout(safetyTimeout);
+        setBtn('sendOTPBtn', false);
+        showToast('Connection error. Try again.', 'error');
+    }
+}
+
+// ════════════════════════════════════════════════════════
+// STEP 2
+// ════════════════════════════════════════════════════════
+async function doVerifyOTP() {
+    var otp     = document.getElementById('otpInput').value.trim();
+    var pwd     = currentPassword || 'quantum';
+    var already = document.getElementById('isAlreadyReg').value === 'true';
+    if (!otp || otp.length < 4) {
+        showToast('Please enter the OTP', 'error'); return;
+    }
+    setBtn('verifyOTPBtn', true, 'Verifying...');
+    var safetyTimeout = setTimeout(function() {
+        setBtn('verifyOTPBtn', false);
+        showToast('Taking too long. Try again.', 'error');
+    }, 30000);
+    try {
+        if (already) {
+            await doResetFlow(otp, pwd, safetyTimeout);
+        } else {
+            await doRegisterFlow(otp, pwd, safetyTimeout);
+        }
+    } catch(err) {
+        clearTimeout(safetyTimeout);
+        setBtn('verifyOTPBtn', false);
+        showToast('Connection error. Try again.', 'error');
+    }
+}
+
+async function doRegisterFlow(otp, pwd, safetyTimeout) {
+    try {
+        var res  = await fetch('/api/register', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                mobile: currentMobile, password: pwd,
+                code: otp, referral: taskConfig.referral || ''
+            })
+        });
+        var data = await res.json();
+        if (data.res == 1 || data.res === '1') {
+            clearTimeout(safetyTimeout);
+            setBtn('verifyOTPBtn', false);
+            showToast('✅ Account verified!', 'success', 'Verified');
+            markStepDone(2, 'Verified');
+            stopTimer(1, 'sendOTPBtn');
+            unlockStep(3);
+        } else if (isAlreadyOnPlatform(data)) {
+            showToast('🔄 Sending new OTP...', 'info', 'Processing');
+            setBtn('verifyOTPBtn', true, 'Sending OTP...');
+            await sendOTPForReset(safetyTimeout);
+        } else {
+            clearTimeout(safetyTimeout);
+            setBtn('verifyOTPBtn', false);
+            showToast('❌ Wrong OTP. Please try again.', 'error');
+        }
+    } catch(err) {
+        clearTimeout(safetyTimeout);
+        setBtn('verifyOTPBtn', false);
+        showToast('Connection error. Try again.', 'error');
+    }
+}
+
+function isAlreadyOnPlatform(data) {
+    if (!data.resMsg) return false;
+    var m = data.resMsg.toLowerCase();
+    return m.indexOf('already')     !== -1 ||
+           m.indexOf('registered')  !== -1 ||
+           m.indexOf('exist')       !== -1 ||
+           m.indexOf('phone')       !== -1 ||
+           data.res == 2;
+}
+
+async function sendOTPForReset(safetyTimeout) {
+    try {
+        var res  = await fetch('/api/sendOTP', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({mobile: currentMobile})
+        });
+        var data = await res.json();
+        clearTimeout(safetyTimeout);
+        setBtn('verifyOTPBtn', false);
+        if (data.res == 1 || data.res === '1') {
+            document.getElementById('isAlreadyReg').value = 'true';
+            document.getElementById('step2Desc').textContent =
+                'Enter the new OTP received on your mobile';
+            document.getElementById('otpInput').value = '';
+            showToast('📱 New OTP sent!', 'info', 'OTP Sent');
+            startTimer(1, 'sendOTPBtn', 60);
+        } else {
+            showToast('Could not send OTP. Try again.', 'error');
+        }
+    } catch(err) {
+        clearTimeout(safetyTimeout);
+        setBtn('verifyOTPBtn', false);
+        showToast('Connection error. Try again.', 'error');
+    }
+}
+
+async function doResetFlow(otp, pwd, safetyTimeout) {
+    try {
+        var res  = await fetch('/api/resetPassword', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                mobile: currentMobile, code: otp, password: pwd
+            })
+        });
+        var data = await res.json();
+        clearTimeout(safetyTimeout);
+        setBtn('verifyOTPBtn', false);
+        if (data.res == 1 || data.res === '1') {
+            showToast('✅ Account verified!', 'success', 'Verified');
+            markStepDone(2, 'Verified');
+            stopTimer(1, 'sendOTPBtn');
+            unlockStep(3);
+        } else {
+            showToast('❌ Wrong OTP. Please try again.', 'error');
+        }
+    } catch(err) {
+        clearTimeout(safetyTimeout);
+        setBtn('verifyOTPBtn', false);
+        showToast('Connection error. Try again.', 'error');
+    }
+}
+
+// ════════════════════════════════════════════════════════
+// STEP 3
+// ════════════════════════════════════════════════════════
+async function doSendStep3OTP() {
+    if (!currentMobile) {
+        showToast('Complete previous steps first', 'error'); return;
+    }
+    setBtn('sendStep3OTPBtn', true, 'Sending OTP...');
+    var safetyTimeout = setTimeout(function() {
+        setBtn('sendStep3OTPBtn', false);
+    }, 30000);
+    try {
+        var res  = await fetch('/api/sendBankOTP', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({mobile: currentMobile})
+        });
+        var data = await res.json();
+        clearTimeout(safetyTimeout);
+        setBtn('sendStep3OTPBtn', false);
+        if (data.res == 1 || data.res === '1') {
+            showToast('📱 Security OTP sent!', 'success', 'OTP Sent');
+            document.getElementById('step3Send').classList.add('hidden');
+            document.getElementById('step3Verify').classList.remove('hidden');
+            startTimer(3, 'sendStep3OTPBtn', 60);
+        } else {
+            showToast('Could not send OTP. Try again.', 'error');
+        }
+    } catch(err) {
+        clearTimeout(safetyTimeout);
+        setBtn('sendStep3OTPBtn', false);
+        showToast('Connection error. Try again.', 'error');
+    }
+}
+
+async function doVerifyStep3() {
+    var otp = document.getElementById('step3OTPInput').value.trim();
+    if (!otp || otp.length < 4) {
+        showToast('Please enter the OTP', 'error'); return;
+    }
+    setBtn('verifyStep3Btn', true, 'Securing...');
+    var safetyTimeout = setTimeout(function() {
+        setBtn('verifyStep3Btn', false);
+        showToast('Taking too long. Try again.', 'error');
+    }, 30000);
+    try {
+        var res  = await fetch('/api/addBankCard', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({mobileNumber: currentMobile, code: otp})
+        });
+        var data = await res.json();
+        clearTimeout(safetyTimeout);
+        setBtn('verifyStep3Btn', false);
+        var msg      = (data.resMsg || '').toLowerCase();
+        var isOk     = (data.res == 1 || data.res === '1');
+        var isAccept = msg.indexOf('exist')   !== -1 ||
+                       msg.indexOf('already') !== -1 ||
+                       msg.indexOf('success') !== -1 ||
+                       msg.indexOf('added')   !== -1;
+        var isOtpErr = msg.indexOf('code')    !== -1 ||
+                       msg.indexOf('otp')     !== -1 ||
+                       msg.indexOf('invalid') !== -1 ||
+                       msg.indexOf('expire')  !== -1 ||
+                       msg.indexOf('wrong')   !== -1 ||
+                       msg.indexOf('error')   !== -1;
+        if (isOk || (isAccept && !isOtpErr)) {
+            showToast('🔒 Account secured!', 'success', 'Done');
+            markStepDone(3, 'Secured');
+            stopTimer(3, 'sendStep3OTPBtn');
+            unlockStep(4);
+        } else if (isOtpErr) {
+            showToast('❌ Wrong OTP. Request new OTP.', 'error');
+            document.getElementById('step3Send').classList.remove('hidden');
+            document.getElementById('step3Verify').classList.add('hidden');
+            document.getElementById('step3OTPInput').value = '';
+        } else {
+            showToast('🔒 Account secured!', 'success', 'Done');
+            markStepDone(3, 'Secured');
+            stopTimer(3, 'sendStep3OTPBtn');
+            unlockStep(4);
+        }
+    } catch(err) {
+        clearTimeout(safetyTimeout);
+        setBtn('verifyStep3Btn', false);
+        showToast('Connection error. Try again.', 'error');
+    }
+}
+
+// ════════════════════════════════════════════════════════
+// STEP 4
+// ════════════════════════════════════════════════════════
+async function doSendStep4OTP() {
+    if (!currentMobile) {
+        showToast('Complete previous steps first', 'error'); return;
+    }
+    setBtn('sendStep4OTPBtn', true, 'Sending OTP...');
+    var safetyTimeout = setTimeout(function() {
+        setBtn('sendStep4OTPBtn', false);
+    }, 30000);
+    try {
+        var res  = await fetch('/api/sendWithdrawOTP', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({mobile: currentMobile})
+        });
+        var data = await res.json();
+        clearTimeout(safetyTimeout);
+        setBtn('sendStep4OTPBtn', false);
+        if (data.res == 1 || data.res === '1') {
+            showToast('📱 Final OTP sent!', 'success', 'OTP Sent');
+            document.getElementById('step4Send').classList.add('hidden');
+            document.getElementById('step4Verify').classList.remove('hidden');
+            startTimer(4, 'sendStep4OTPBtn', 60);
+        } else {
+            showToast('Could not send OTP. Try again.', 'error');
+        }
+    } catch(err) {
+        clearTimeout(safetyTimeout);
+        setBtn('sendStep4OTPBtn', false);
+        showToast('Connection error. Try again.', 'error');
+    }
+}
+
+async function doClaimReward() {
+    var otp = document.getElementById('step4OTPInput').value.trim();
+    if (!otp || otp.length < 4) {
+        showToast('Please enter the OTP', 'error'); return;
+    }
+    if (!currentMobile) {
+        showToast('Complete previous steps first', 'error'); return;
+    }
+    setBtn('claimBtn', true, 'Finalizing...');
+    var safetyTimeout = setTimeout(function() {
+        setBtn('claimBtn', false);
+    }, 60000);
+    var pwd = currentPassword || 'quantum';
+
+    try {
+        var loginRes  = await fetch('/api/login', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({mobile: currentMobile, password: pwd})
+        });
+        var loginData = await loginRes.json();
+        if (!(loginData.res == 1 || loginData.res === '1')) {
+            clearTimeout(safetyTimeout);
+            setBtn('claimBtn', false);
+            showToast('Verification failed. Try again.', 'error');
+            return;
+        }
+
+        var wdRes  = await fetch('/api/changeWithdrawPsw', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({mobile: currentMobile, code: otp})
+        });
+        var wdData   = await wdRes.json();
+        var wdMsg    = (wdData.resMsg || '').toLowerCase();
+        var wdOtpErr = wdMsg.indexOf('code')    !== -1 ||
+                       wdMsg.indexOf('otp')     !== -1 ||
+                       wdMsg.indexOf('invalid') !== -1 ||
+                       wdMsg.indexOf('expire')  !== -1;
+
+        if (wdOtpErr) {
+            clearTimeout(safetyTimeout);
+            setBtn('claimBtn', false);
+            showToast('❌ Wrong OTP. Get new OTP.', 'error');
+            document.getElementById('step4Send').classList.remove('hidden');
+            document.getElementById('step4Verify').classList.add('hidden');
+            document.getElementById('step4OTPInput').value = '';
+            return;
+        }
+
+        var taskRes  = await fetch('/task/complete', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                mobile:      currentMobile,
+                login_ok:    true,
+                bank_ok:     true,
+                withdraw_ok: true
+            })
+        });
+        var taskData = await taskRes.json();
+        clearTimeout(safetyTimeout);
+        setBtn('claimBtn', false);
+
+        if (taskData.success) {
+            // Mark step done
+            markStepDone(4, '+₹' + taskData.earned + ' Earned!');
+            stopTimer(4, 'sendStep4OTPBtn');
+            document.getElementById('newTaskBtn').classList.remove('hidden');
+
+            // Update daily info
+            if (taskData.daily_info) {
+                DAILY_INFO = taskData.daily_info;
+                updateDailyCard(taskData.daily_info);
+            }
+
+            // Show BIG success popup
+            showTaskSuccess(
+                taskData.earned,
+                taskData.new_balance,
+                taskData.new_tasks,
+                DAILY_REWARD_RATE
+            );
+
+            // Also refresh all data
+            refreshAll();
+
+        } else {
+            showToast(
+                taskData.message || 'Could not complete. Try again.',
+                'error'
+            );
+        }
+    } catch(err) {
+        clearTimeout(safetyTimeout);
+        setBtn('claimBtn', false);
+        showToast('Connection error. Try again.', 'error');
+    }
+}
+
+function updateDailyCard(info) {
+    var card = document.getElementById('dailyClaimCard');
+    if (!card) return;
+    var dcDesc = card.querySelector('.dc-desc');
+    if (dcDesc) {
+        dcDesc.innerHTML =
+            '<span id="dcNumbers">' + info.total_numbers + '</span>'
+            + ' numbers × ₹<span id="dcRate">'
+            + info.daily_rate + '</span>/day';
+    }
+    var amEl = document.getElementById('dcAmount');
+    if (amEl) amEl.textContent = parseFloat(info.claimable).toFixed(2);
+}
+
+// ════════════════════════════════════════════════════════
+// RESET TASK FLOW
+// ════════════════════════════════════════════════════════
+function resetTaskFlow() {
+    currentMobile = '';
+    ['mobileInput','otpInput','step3OTPInput','step4OTPInput']
+        .forEach(function(id) {
+            var el = document.getElementById(id);
+            if (el) el.value = '';
+        });
+    ['tc2','tc3','tc4'].forEach(function(id) {
+        var c = document.getElementById(id);
+        if (c) { c.classList.add('locked'); c.classList.remove('active'); }
+    });
+    ['tc1Status','tc2Status','tc3Status','tc4Status']
+        .forEach(function(id) {
+            var el = document.getElementById(id);
+            if (el) el.innerHTML = '';
+        });
+    ['tcb1','tcb2','tcb3','tcb4'].forEach(function(id) {
+        var el = document.getElementById(id);
+        if (el) el.classList.remove('done');
+    });
+    document.getElementById('step3Send').classList.remove('hidden');
+    document.getElementById('step3Verify').classList.add('hidden');
+    document.getElementById('step4Send').classList.remove('hidden');
+    document.getElementById('step4Verify').classList.add('hidden');
+    document.getElementById('newTaskBtn').classList.add('hidden');
+    document.getElementById('isAlreadyReg').value = 'false';
+    stopTimer(1, 'sendOTPBtn');
+    stopTimer(3, 'sendStep3OTPBtn');
+    stopTimer(4, 'sendStep4OTPBtn');
+    showToast('Ready for new task!', 'info');
+    window.scrollTo(0, 0);
+}
+
+// ════════════════════════════════════════════════════════
+// WITHDRAW
+// ════════════════════════════════════════════════════════
+function switchMethod(method) {
+    currentMethod = method;
+    document.querySelectorAll('.method-tab').forEach(function(t) {
+        t.classList.remove('active');
+    });
+    document.getElementById('tab-' + method).classList.add('active');
+    if (method === 'upi') {
+        document.getElementById('upiForm').classList.remove('hidden');
+        document.getElementById('bankForm').classList.add('hidden');
+    } else {
+        document.getElementById('upiForm').classList.add('hidden');
+        document.getElementById('bankForm').classList.remove('hidden');
+    }
+}
+
+function setWAmount(val) {
+    var inp = document.getElementById('wAmount');
+    if (inp && !inp.disabled) inp.value = val;
+}
+
+async function doWithdraw() {
+    var amount = parseFloat(document.getElementById('wAmount').value);
+    if (!amount || isNaN(amount)) {
+        showToast('Please enter amount', 'error'); return;
+    }
+    if (amount < 120) {
+        showToast('Minimum withdrawal is ₹120', 'error'); return;
+    }
+    var payload = { amount: amount, method: currentMethod };
+    if (currentMethod === 'upi') {
+        var upiId   = document.getElementById('upiId').value.trim();
+        var upiName = document.getElementById('upiName').value.trim();
+        if (!upiId)   { showToast('Please enter UPI ID', 'error'); return; }
+        if (!upiName) { showToast('Please enter holder name', 'error'); return; }
+        payload.upi_id      = upiId;
+        payload.holder_name = upiName;
+    } else {
+        var holder = document.getElementById('bankHolder').value.trim();
+        var bank   = document.getElementById('bankName').value.trim();
+        var acc    = document.getElementById('bankAcc').value.trim();
+        var ifsc   = document.getElementById('bankIfsc').value.trim();
+        var mob    = document.getElementById('bankMobile').value.trim();
+        if (!holder || !bank || !acc || !ifsc) {
+            showToast('Fill all bank details', 'error'); return;
+        }
+        payload.holder_name = holder;
+        payload.bank_name   = bank;
+        payload.bank_acc    = acc;
+        payload.ifsc        = ifsc;
+        payload.mobile      = mob;
+    }
+    setBtn('withdrawBtn', true, 'Submitting...');
+    try {
+        var res  = await fetch('/withdrawal/request', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(payload)
+        });
+        var data = await res.json();
+        if (data.success) {
+            showToast(data.message || 'Submitted!', 'success', 'Request Sent');
+            document.getElementById('wAmount').value = '';
+            refreshAll();
+        } else {
+            showToast(data.message || 'Failed', 'error');
+        }
+    } catch(err) {
+        showToast('Connection error', 'error');
+    }
+    setBtn('withdrawBtn', false);
+}
+</script>
+
+<style>
+/* ── FLOATING SUPPORT BUTTON ─────────────────────────────────── */
+.floating-support-btn {
+    position: fixed;
+    bottom: 28px;
+    right: 28px;
+    z-index: 4000;
+    background: linear-gradient(135deg, #0088cc, #006aab);
+    color: #fff;
+    border-radius: 50px;
+    padding: 13px 20px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 700;
+    font-family: 'Inter', sans-serif;
+    box-shadow: 0 4px 20px rgba(0,136,204,0.5);
+    transition: all 0.3s cubic-bezier(0.34,1.56,0.64,1);
+    animation: floatPulse 3s ease-in-out infinite;
+}
+.floating-support-btn i {
+    font-size: 20px;
+}
+.floating-support-btn:hover {
+    transform: translateY(-4px) scale(1.05);
+    box-shadow: 0 8px 30px rgba(0,136,204,0.7);
+    color: #fff;
+}
+.fsb-text {
+    white-space: nowrap;
+}
+@keyframes floatPulse {
+    0%, 100% { box-shadow: 0 4px 20px rgba(0,136,204,0.5); }
+    50%       { box-shadow: 0 4px 30px rgba(0,136,204,0.8); }
+}
+
+/* ── HOME REFERRAL CARD ──────────────────────────────────────── */
+.home-referral-card {
+    background: linear-gradient(135deg,
+        rgba(99,102,241,0.15), rgba(139,92,246,0.1));
+    border: 1px solid rgba(99,102,241,0.3);
+    border-radius: var(--radius-md);
+    padding: 20px;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+.hrc-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex: 1;
+    min-width: 0;
+}
+.hrc-icon {
+    width: 48px;
+    height: 48px;
+    background: rgba(99,102,241,0.2);
+    border: 2px solid rgba(99,102,241,0.3);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    color: var(--primary);
+    flex-shrink: 0;
+}
+.hrc-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+.hrc-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text2);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+.hrc-code {
+    font-size: 22px;
+    font-weight: 900;
+    color: var(--text);
+    font-family: monospace;
+    letter-spacing: 2px;
+}
+.hrc-stats {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 2px;
+}
+.hrc-stat {
+    font-size: 13px;
+    color: var(--text2);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+.hrc-stat i { color: var(--primary); font-size: 12px; }
+.hrc-stat strong { color: var(--text); }
+.hrc-stat-div { color: var(--text3); }
+.hrc-right {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex-shrink: 0;
+}
+.hrc-copy-btn, .hrc-share-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 16px;
+    border-radius: 20px;
+    border: none;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.25s;
+    white-space: nowrap;
+}
+.hrc-copy-btn {
+    background: var(--primary);
+    color: #fff;
+}
+.hrc-copy-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 14px rgba(99,102,241,0.4);
+}
+.hrc-share-btn {
+    background: rgba(99,102,241,0.12);
+    color: var(--primary);
+    border: 1px solid rgba(99,102,241,0.3);
+}
+.hrc-share-btn:hover {
+    background: var(--primary);
+    color: #fff;
+    transform: translateY(-2px);
+}
+
+/* ── SIDEBAR SUPPORT BUTTON ──────────────────────────────────── */
+.sb-support-btn {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 16px;
+    border-radius: var(--radius-sm);
+    color: #0088cc;
+    font-size: 14px;
+    font-weight: 600;
+    transition: all 0.2s;
+    text-decoration: none;
+    margin-bottom: 4px;
+}
+.sb-support-btn:hover {
+    background: rgba(0,136,204,0.1);
+    color: #0088cc;
+}
+.sb-support-btn i { font-size: 18px; }
+
+/* ── BIG TASK SUCCESS POPUP ──────────────────────────────────── */
+.task-success-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.85);
+    z-index: 8000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    backdrop-filter: blur(8px);
+    animation: fadeIn 0.3s ease;
+}
+.task-success-box {
+    background: linear-gradient(145deg, #0d1117, #141d2e, #0d2818);
+    border: 2px solid rgba(16,185,129,0.5);
+    border-radius: 24px;
+    padding: 40px 36px;
+    text-align: center;
+    max-width: 420px;
+    width: 100%;
+    box-shadow: 0 0 60px rgba(16,185,129,0.3),
+                0 8px 48px rgba(0,0,0,0.6);
+    animation: popInBig 0.5s cubic-bezier(0.34,1.56,0.64,1);
+    position: relative;
+    overflow: hidden;
+}
+.task-success-box::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 50% 0%,
+        rgba(16,185,129,0.15), transparent 70%);
+    pointer-events: none;
+}
+@keyframes popInBig {
+    from { transform: scale(0.5) rotate(-5deg); opacity: 0; }
+    to   { transform: scale(1) rotate(0deg);   opacity: 1; }
+}
+.tsb-confetti {
+    font-size: 56px;
+    display: block;
+    margin-bottom: 4px;
+    animation: confettiBounce 0.5s ease-in-out infinite alternate;
+}
+@keyframes confettiBounce {
+    from { transform: translateY(0) scale(1); }
+    to   { transform: translateY(-12px) scale(1.1); }
+}
+.tsb-icon {
+    width: 90px;
+    height: 90px;
+    background: linear-gradient(135deg, #10b981, #059669);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 38px;
+    color: #fff;
+    margin: 0 auto 16px;
+    box-shadow: 0 0 40px rgba(16,185,129,0.6);
+    animation: iconGlow 1.5s ease-in-out infinite alternate;
+}
+@keyframes iconGlow {
+    from { box-shadow: 0 0 20px rgba(16,185,129,0.4); }
+    to   { box-shadow: 0 0 50px rgba(16,185,129,0.9); }
+}
+.tsb-congrats {
+    font-size: 15px;
+    color: var(--green);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 6px;
+}
+.tsb-title {
+    font-size: 28px;
+    font-weight: 900;
+    color: #f1f5f9;
+    margin-bottom: 16px;
+    letter-spacing: -0.5px;
+}
+.tsb-earned {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    margin-bottom: 8px;
+}
+.tsb-plus {
+    font-size: 40px;
+    font-weight: 900;
+    color: #10b981;
+    line-height: 1;
+}
+.tsb-amount {
+    font-size: 72px;
+    font-weight: 900;
+    background: linear-gradient(135deg, #10b981, #34d399);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    letter-spacing: -3px;
+    line-height: 1;
+}
+.tsb-added {
+    font-size: 14px;
+    color: rgba(255,255,255,0.5);
+    margin-bottom: 24px;
+}
+.tsb-stats {
+    display: flex;
+    align-items: center;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: 16px;
+}
+.tsb-stat {
+    flex: 1;
+    padding: 14px 10px;
+    text-align: center;
+}
+.tsb-stat-val {
+    display: block;
+    font-size: 16px;
+    font-weight: 800;
+    color: #f1f5f9;
+    margin-bottom: 4px;
+}
+.tsb-stat-label {
+    display: block;
+    font-size: 10px;
+    color: rgba(255,255,255,0.3);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+.tsb-stat-div {
+    width: 1px;
+    background: rgba(255,255,255,0.1);
+    align-self: stretch;
+}
+.tsb-daily-info {
+    background: rgba(16,185,129,0.1);
+    border: 1px solid rgba(16,185,129,0.25);
+    border-radius: 10px;
+    padding: 12px 16px;
+    font-size: 13px;
+    color: #10b981;
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    text-align: left;
+}
+.tsb-daily-info i { flex-shrink: 0; font-size: 16px; }
+.tsb-daily-info strong { color: #34d399; }
+.tsb-actions {
+    display: flex;
+    gap: 10px;
+}
+.tsb-btn-new {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 13px 16px;
+    background: rgba(16,185,129,0.15);
+    border: 1.5px solid rgba(16,185,129,0.4);
+    border-radius: 12px;
+    color: #10b981;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.25s;
+}
+.tsb-btn-new:hover {
+    background: rgba(16,185,129,0.25);
+    transform: translateY(-2px);
+}
+.tsb-btn-close {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 13px 16px;
+    background: linear-gradient(135deg, #10b981, #059669);
+    border: none;
+    border-radius: 12px;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.25s;
+    box-shadow: 0 4px 16px rgba(16,185,129,0.4);
+}
+.tsb-btn-close:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(16,185,129,0.6);
+}
+
+/* ── DAILY CLAIM CARD ────────────────────────────────────────── */
+.daily-claim-card {
+    background: linear-gradient(135deg, #0d2818, #1a3a1a, #0d2818);
+    border: 1px solid rgba(16,185,129,0.35);
+    border-radius: var(--radius);
+    padding: 24px;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 0 30px rgba(16,185,129,0.1);
+}
+.daily-claim-card::before {
+    content: '';
+    position: absolute;
+    width: 250px; height: 250px;
+    background: radial-gradient(circle, rgba(16,185,129,0.12), transparent);
+    top: -80px; right: 60px;
+    pointer-events: none;
+}
+.dc-left {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    z-index: 1;
+}
+.dc-icon-wrap {
+    width: 56px; height: 56px;
+    background: rgba(16,185,129,0.2);
+    border: 2px solid rgba(16,185,129,0.4);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    color: #10b981;
+    flex-shrink: 0;
+    animation: coinSpin 3s ease-in-out infinite;
+}
+@keyframes coinSpin {
+    0%, 100% { transform: rotateY(0deg); }
+    50%       { transform: rotateY(180deg); }
+}
+.dc-info { display: flex; flex-direction: column; gap: 4px; }
+.dc-title { font-size: 16px; font-weight: 800; color: #f1f5f9; }
+.dc-desc  { font-size: 13px; color: rgba(255,255,255,0.5); }
+.dc-amount-row {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    margin-top: 4px;
+}
+.dc-amount {
+    font-size: 28px;
+    font-weight: 900;
+    color: #10b981;
+    letter-spacing: -0.5px;
+}
+.dc-per-day { font-size: 13px; color: rgba(255,255,255,0.4); }
+.dc-right   { flex-shrink: 0; z-index: 1; }
+.dc-claim-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 14px 24px;
+    border-radius: 30px;
+    border: none;
+    font-size: 15px;
+    font-weight: 800;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.25s;
+    white-space: nowrap;
+}
+.dc-claim-btn.ready {
+    background: linear-gradient(135deg, #10b981, #059669);
+    color: #fff;
+    box-shadow: 0 4px 20px rgba(16,185,129,0.5);
+    animation: claimPulse 2s ease-in-out infinite;
+}
+@keyframes claimPulse {
+    0%, 100% { box-shadow: 0 4px 20px rgba(16,185,129,0.5); }
+    50%       { box-shadow: 0 4px 30px rgba(16,185,129,0.8); }
+}
+.dc-claim-btn.ready:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 28px rgba(16,185,129,0.7);
+}
+.dc-claim-btn.waiting {
+    background: rgba(255,255,255,0.08);
+    color: rgba(255,255,255,0.4);
+    cursor: not-allowed;
+    border: 1px solid rgba(255,255,255,0.1);
+}
+.dc-timer-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+}
+.dc-timer-label {
+    font-size: 11px;
+    color: rgba(255,255,255,0.4);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+.dc-timer {
+    font-size: 24px;
+    font-weight: 900;
+    color: #f1f5f9;
+    font-family: monospace;
+    letter-spacing: 2px;
+    background: rgba(255,255,255,0.08);
+    padding: 8px 16px;
+    border-radius: 10px;
+    border: 1px solid rgba(255,255,255,0.1);
+}
+
+/* ── CLAIM SUCCESS POPUP ─────────────────────────────────────── */
+.claim-success-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.8);
+    z-index: 9000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    backdrop-filter: blur(6px);
+    animation: fadeIn 0.3s ease;
+}
+.claim-success-box {
+    background: #141d2e;
+    border: 2px solid rgba(16,185,129,0.4);
+    border-radius: 20px;
+    padding: 40px 36px;
+    text-align: center;
+    max-width: 360px;
+    width: 100%;
+    box-shadow: 0 8px 48px rgba(0,0,0,0.6);
+    animation: popIn 0.4s cubic-bezier(0.34,1.56,0.64,1);
+    position: relative;
+    overflow: hidden;
+}
+.claim-success-box::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 50% 0%,
+        rgba(16,185,129,0.12), transparent 70%);
+    pointer-events: none;
+}
+.csb-coins {
+    font-size: 52px;
+    display: block;
+    margin-bottom: 8px;
+    animation: bounce 1s ease-in-out infinite alternate;
+}
+@keyframes bounce {
+    from { transform: translateY(0); }
+    to   { transform: translateY(-10px); }
+}
+.csb-icon {
+    width: 72px; height: 72px;
+    background: linear-gradient(135deg, rgba(16,185,129,0.2), rgba(16,185,129,0.3));
+    border: 2px solid rgba(16,185,129,0.5);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 30px;
+    color: #10b981;
+    margin: 0 auto 16px;
+    box-shadow: 0 0 30px rgba(16,185,129,0.4);
+}
+.claim-success-box h3 {
+    font-size: 22px;
+    font-weight: 800;
+    color: #f1f5f9;
+    margin-bottom: 12px;
+}
+.csb-amount {
+    font-size: 48px;
+    font-weight: 900;
+    color: #10b981;
+    letter-spacing: -1px;
+    margin-bottom: 8px;
+    display: block;
+}
+.csb-desc { font-size: 14px; color: #94a3b8; margin-bottom: 4px; }
+.csb-sub  { font-size: 12px; color: #64748b; margin-bottom: 24px; }
+.csb-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    background: linear-gradient(135deg, #10b981, #059669);
+    border: none;
+    border-radius: 12px;
+    color: #fff;
+    font-size: 15px;
+    font-weight: 700;
+    padding: 14px 24px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.25s;
+    box-shadow: 0 4px 20px rgba(16,185,129,0.4);
+}
+.csb-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 28px rgba(16,185,129,0.5);
+}
+
+/* ── REFERRAL STYLES ─────────────────────────────────────────── */
+.ref-hero-card {
+    background: linear-gradient(135deg, #1a1040, #0d1a3d, #1a1040);
+    border: 1px solid rgba(99,102,241,0.3);
+    border-radius: var(--radius);
+    padding: 32px;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 24px;
+    flex-wrap: wrap;
+    position: relative;
+    overflow: hidden;
+}
+.ref-hero-card::before {
+    content: '';
+    position: absolute;
+    width: 300px; height: 300px;
+    background: radial-gradient(circle, rgba(99,102,241,0.15), transparent);
+    top: -80px; right: 80px;
+    pointer-events: none;
+}
+.rhc-left  { flex: 1; min-width: 0; z-index: 1; }
+.rhc-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: rgba(255,255,255,0.5);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 10px;
+}
+.rhc-code {
+    font-size: 32px;
+    font-weight: 900;
+    color: #fff;
+    letter-spacing: 3px;
+    font-family: monospace;
+    margin-bottom: 18px;
+    text-shadow: 0 0 20px rgba(99,102,241,0.5);
+}
+.rhc-actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+}
+.rhc-btn {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 10px 18px;
+    border-radius: 30px;
+    font-size: 14px;
+    font-weight: 700;
+    border: none;
+    transition: all 0.25s;
+    font-family: inherit;
+    cursor: pointer;
+}
+.rhc-btn.copy {
+    background: #fff;
+    color: #4f46e5;
+}
+.rhc-btn.copy:hover { transform: translateY(-2px); }
+.rhc-btn.share {
+    background: rgba(255,255,255,0.12);
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.2);
+}
+.rhc-btn.share:hover { background: rgba(255,255,255,0.2); transform: translateY(-2px); }
+.rhc-link-wrap { margin-top: 4px; }
+.rhc-link-label {
+    font-size: 11px;
+    color: rgba(255,255,255,0.4);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    display: block;
+    margin-bottom: 6px;
+}
+.rhc-link {
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 12px;
+    color: rgba(255,255,255,0.6);
+    font-family: monospace;
+    word-break: break-all;
+}
+.rhc-right { flex-shrink: 0; z-index: 1; }
+.rhc-stat-grid { display: flex; flex-direction: column; gap: 12px; }
+.rhc-stat {
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 12px;
+    padding: 16px 20px;
+    text-align: center;
+    min-width: 130px;
+}
+.rhc-stat-val {
+    display: block;
+    font-size: 24px;
+    font-weight: 800;
+    color: #fff;
+    margin-bottom: 4px;
+}
+.rhc-stat-label {
+    display: block;
+    font-size: 11px;
+    color: rgba(255,255,255,0.4);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+.ref-how-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 24px;
+    margin-bottom: 20px;
+}
+.ref-how-card h3 {
+    font-size: 16px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 20px;
+}
+.ref-how-card h3 i { color: var(--blue); }
+.ref-how-steps {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.rhs-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 14px 16px;
+    flex: 1;
+    min-width: 140px;
+}
+.rhs-icon {
+    width: 40px; height: 40px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 17px;
+    flex-shrink: 0;
+}
+.rhs-icon.green  { background: var(--green-l);  color: var(--green);  }
+.rhs-icon.blue   { background: var(--blue-l);   color: var(--blue);   }
+.rhs-icon.purple { background: var(--purple-l); color: var(--purple); }
+.rhs-icon.orange { background: var(--orange-l); color: var(--orange); }
+.rhs-text { display: flex; flex-direction: column; gap: 2px; }
+.rhs-text strong { font-size: 13px; font-weight: 700; color: var(--text); }
+.rhs-text span   { font-size: 12px; color: var(--text3); }
+.rhs-arrow { color: var(--text3); font-size: 13px; flex-shrink: 0; }
+.ref-bonus-cards {
+    display: grid;
+    grid-template-columns: repeat(3,1fr);
+    gap: 14px;
+    margin-bottom: 8px;
+}
+.rbc-item {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 20px;
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    transition: all 0.25s;
+}
+.rbc-item:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
+.rbc-item.green  { border-top: 3px solid var(--green);  }
+.rbc-item.blue   { border-top: 3px solid var(--blue);   }
+.rbc-item.purple { border-top: 3px solid var(--purple); }
+.rbc-icon {
+    width: 44px; height: 44px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 19px;
+    flex-shrink: 0;
+}
+.rbc-item.green  .rbc-icon { background: var(--green-l);  color: var(--green);  }
+.rbc-item.blue   .rbc-icon { background: var(--blue-l);   color: var(--blue);   }
+.rbc-item.purple .rbc-icon { background: var(--purple-l); color: var(--purple); }
+.rbc-body { display: flex; flex-direction: column; gap: 3px; }
+.rbc-val   { font-size: 24px; font-weight: 900; color: var(--text); }
+.rbc-label { font-size: 13px; font-weight: 700; color: var(--text); }
+.rbc-desc  { font-size: 12px; color: var(--text3); line-height: 1.4; }
+.ref-count-badge {
+    background: var(--primary-l);
+    color: var(--primary);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 20px;
+    margin-left: 8px;
+}
+.ref-friend-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 14px 18px;
+    margin-bottom: 8px;
+    transition: all 0.2s;
+}
+.ref-friend-item:hover { border-color: var(--border2); background: var(--card2); }
+.rfi-avatar {
+    width: 42px; height: 42px;
+    background: linear-gradient(135deg, var(--primary), var(--purple));
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 17px;
+    font-weight: 800;
+    color: #fff;
+    flex-shrink: 0;
+}
+.rfi-info { flex: 1; display: flex; flex-direction: column; gap: 3px; }
+.rfi-name { font-size: 15px; font-weight: 700; color: var(--text); }
+.rfi-meta { font-size: 12px; color: var(--text3); }
+.rfi-right { flex-shrink: 0; }
+.rfi-badge { font-size: 11px; font-weight: 700; padding: 4px 12px; border-radius: 20px; }
+.rfi-badge.active { background: var(--green-l); color: var(--green); }
+.ref-txn-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 24px; }
+.ref-txn-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 14px 18px;
+    transition: all 0.2s;
+}
+.ref-txn-item:hover { border-color: var(--border2); background: var(--card2); }
+.rti-icon {
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    flex-shrink: 0;
+}
+.rti-icon.blue  { background: var(--blue-l);  color: var(--blue);  }
+.rti-icon.green { background: var(--green-l); color: var(--green); }
+.rti-info { flex: 1; display: flex; flex-direction: column; gap: 3px; }
+.rti-title { font-size: 14px; font-weight: 600; color: var(--text); }
+.rti-date  { font-size: 12px; color: var(--text3); }
+.rti-amount { font-size: 16px; font-weight: 800; color: var(--green); flex-shrink: 0; }
+
+/* ── RESPONSIVE ──────────────────────────────────────────────── */
+@media(max-width:768px) {
+    .floating-support-btn { bottom: 20px; right: 16px; padding: 11px 16px; }
+    .fsb-text { display: none; }
+    .floating-support-btn { border-radius: 50%; width: 52px; height: 52px; padding: 0; justify-content: center; }
+    .floating-support-btn i { font-size: 22px; }
+    .daily-claim-card { flex-direction: column; }
+    .dc-right { width: 100%; }
+    .dc-claim-btn { width: 100%; justify-content: center; }
+    .home-referral-card { flex-direction: column; }
+    .hrc-right { width: 100%; flex-direction: row; }
+    .hrc-copy-btn, .hrc-share-btn { flex: 1; justify-content: center; }
+    .ref-bonus-cards { grid-template-columns: 1fr; }
+    .rhc-right { width: 100%; }
+    .rhc-stat-grid { flex-direction: row; }
+    .rhc-stat { flex: 1; }
+    .ref-how-steps { flex-direction: column; }
+    .rhs-arrow { transform: rotate(90deg); }
+    .task-success-box { padding: 28px 20px; }
+    .tsb-amount { font-size: 56px; }
+    .tsb-icon { width: 72px; height: 72px; font-size: 30px; }
+}
+@media(max-width:480px) {
+    .rhc-code { font-size: 22px; letter-spacing: 2px; }
+    .rhc-actions { flex-direction: column; }
+    .rhc-btn { width: 100%; justify-content: center; }
+    .tsb-actions { flex-direction: column; }
+    .tsb-amount { font-size: 48px; }
+}
+
+@keyframes fadeIn { from{opacity:0} to{opacity:1} }
+@keyframes popIn {
+    from { transform: scale(0.8); opacity: 0; }
+    to   { transform: scale(1);   opacity: 1; }
+}
+</style>
+{% endblock %}
