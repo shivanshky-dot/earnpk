@@ -2118,7 +2118,264 @@ def color_game_page():
         max_bet=get_setting('color_game_max_bet', '5000'),
         support_telegram=get_setting('support_telegram', 'https://t.me/yourusername')
     )
-  
+
+# ================================================================
+# INVESTMENT PLANS - COMPLETE LOGIC
+# ================================================================
+
+@app.route('/api/invest/list')
+@login_required
+def invest_list_plans():
+    """Get all available investment plans"""
+    try:
+        if get_setting('investment_enabled', 'false').lower() != 'true':
+            return jsonify({'success': False, 'message': 'Investments disabled'})
+        
+        conn = get_db()
+        cur = conn.cursor()
+        cur.execute('SELECT * FROM investment_plans WHERE is_active=TRUE ORDER BY display_order')
+        plans = cur.fetchall()
+        
+        # Get user's active investments
+        cur.execute('''
+            SELECT i.*, ip.name, ip.icon, ip.color 
+            FROM investments i
+            LEFT JOIN investment_plans ip ON ip.id = i.plan_id
+            WHERE i.user_id = %s AND i.status = 'active'
+            ORDER BY i.matures_at ASC
+        ''', (session['user_id'],))
+        active = cur.fetchall()
+        
+        # Get user's completed investments
+        cur.execute('''
+            SELECT i.*, ip.name, ip.icon 
+            FROM investments i
+            LEFT JOIN investment_plans ip ON ip.id = i.plan_id
+            WHERE i.user_id = %s AND i.status != 'active'
+            ORDER BY i.started_at DESC LIMIT 20
+        ''', (session['user_id'],))
+        completed = cur.fetchall()
+        
+        # Get user balance
+        cur.execute('SELECT balance, total_invested FROM users WHERE id = %s', (session['user_id'],))
+        user = cur.fetchone()
+        
+        cur.close()
+        conn.close()
+        
+        return jsonify({
+            'success': True,
+            'plans': [dict(p) for p in plans],
+            'active': [dict(a) for a in active],
+            'completed': [dict(c) for c in completed],
+            'balance': float(user['balance']),
+            'total_invested': float(user['total_invested'] or 0),
+        })
+    except Exception as e:
+        logger.error(f"invest_list: {e}")
+        return jsonify({'success': False, 'message': 'Failed'})
+
+
+@app.route('/api/invest/create', methods=['POST'])
+@login_required
+def invest_create():
+    """Create new investment"""
+    try:
+        if get_setting('investment_enabled', 'false').lower() != 'true':
+            return jsonify({'success': False, 'message': 'Investments disabled'})
+        
+        data = request.json or {}
+        plan_id = int(data.get('plan_id', 0))
+        amount = float(data.get('amount', 0))
+        
+        if not plan_id or amount <= 0:
+            return jsonify({'success': False, 'message': 'Invalid data'})
+        
+        conn = get_db()
+        cur = conn.cursor()
+        
+        # Get plan
+        cur.execute('SELECT * FROM investment_plans WHERE id = %s AND is_active = TRUE', (plan_id,))
+        plan = cur.fetchone()
+        if not plan:
+            cur.close(); conn.close()
+            return jsonify({'success': False, 'message': 'Plan not found'})
+        
+        # Validate amount
+        if amount < plan['min_amount']:
+            cur.close(); conn.close()
+            return jsonify({'success': False, 
+                          'message': f'Minimum ₹{plan["min_amount"]:.0f} required'})
+        if amount > plan['max_amount']:
+            cur.close(); conn.close()
+            return jsonify({'success': False,
+                          'message': f'Maximum ₹{plan["max_amount"]:.0f} allowed'})
+        
+        # Check balance
+        cur.execute('SELECT balance FROM users WHERE id = %s', (session['user_id'],))
+        user = cur.fetchone()
+        if user['balance'] < amount:
+            cur.close(); conn.close()
+            return jsonify({'success': False, 
+                          'message': 'Insufficient balance. Please deposit money first.'})
+        
+        # Calculate return amount (proportional)
+        return_amount = (amount * plan['return_amount']) / plan['min_amount']
+        return_amount = round(return_amount, 2)
+        
+        # Calculate maturity time
+        now = datetime.datetime.utcnow()
+        matures_at = now + datetime.timedelta(hours=plan['duration_hours'])
+        
+        # Deduct from balance
+        cur.execute(
+            'UPDATE users SET balance = balance - %s, total_invested = total_invested + %s WHERE id = %s',
+            (amount, amount, session['user_id'])
+        )
+        
+        # Create investment
+        cur.execute('''
+            INSERT INTO investments 
+            (user_id, plan_id, plan_code, invested_amount, return_amount, duration_hours, matures_at)
+            VALUES (%s, %s, %s, %s, %s, %s, %s)
+            RETURNING id
+        ''', (session['user_id'], plan_id, plan['plan_code'], amount, return_amount,
+              plan['duration_hours'], matures_at))
+        
+        inv_id = cur.fetchone()['id']
+        conn.commit()
+        cur.close()
+        conn.close()
+        
+        return jsonify({
+            'success': True,
+            'message': f'₹{amount:.0f} invested in {plan["name"]}! Will mature on {matures_at.strftime("%d %b %Y %H:%M")} IST',
+            'investment_id': inv_id,
+            'return_amount': return_amount,
+            'matures_at': matures_at.isoformat()
+        })
+    except Exception as e:
+        logger.error(f"invest_create: {e}")
+        return jsonify({'success': False, 'message': 'Failed to invest'})
+
+
+@app.route('/api/invest/claim/<int:inv_id>', methods=['POST'])
+@login_required
+def invest_claim(inv_id):
+    """Claim matured investment (auto-credit)"""
+    try:
+        conn = get_db()
+        cur = conn.cursor()
+        
+        # Get investment
+        cur.execute(
+            'SELECT * FROM investments WHERE id = %s AND user_id = %s',
+            (inv_id, session['user_id'])
+        )
+        inv = cur.fetchone()
+        
+        if not inv:
+            cur.close(); conn.close()
+            return jsonify({'success': False, 'message': 'Investment not found'})
+        
+        if inv['status'] != 'active':
+            cur.close(); conn.close()
+            return jsonify({'success': False, 'message': 'Already claimed'})
+        
+        # Check if matured
+        now = datetime.datetime.utcnow()
+        matures_at = inv['matures_at']
+        if hasattr(matures_at, 'tzinfo') and matures_at.tzinfo:
+            matures_at = matures_at.replace(tzinfo=None)
+        
+        if now < matures_at:
+            time_left = (matures_at - now).total_seconds()
+            hours = int(time_left // 3600)
+            minutes = int((time_left % 3600) // 60)
+            cur.close(); conn.close()
+            return jsonify({'success': False, 
+                          'message': f'Not matured yet. Time left: {hours}h {minutes}m'})
+        
+        # Credit return amount
+        cur.execute(
+            'UPDATE users SET balance = balance + %s, total_earned = total_earned + %s WHERE id = %s',
+            (inv['return_amount'], inv['return_amount'], session['user_id'])
+        )
+        
+        # Mark as claimed
+        cur.execute(
+            "UPDATE investments SET status = 'claimed', claimed_at = NOW() WHERE id = %s",
+            (inv_id,)
+        )
+        
+        conn.commit()
+        
+        # Get new balance
+        cur.execute('SELECT balance FROM users WHERE id = %s', (session['user_id'],))
+        new_balance = cur.fetchone()['balance']
+        
+        cur.close()
+        conn.close()
+        
+        return jsonify({
+            'success': True,
+            'message': f'₹{inv["return_amount"]:.0f} credited to your wallet!',
+            'amount': inv['return_amount'],
+            'new_balance': new_balance
+        })
+    except Exception as e:
+        logger.error(f"invest_claim: {e}")
+        return jsonify({'success': False, 'message': 'Failed'})
+
+
+@app.route('/invest')
+@login_required
+def invest_page():
+    """Investment page"""
+    if get_setting('investment_enabled', 'false').lower() != 'true':
+        return redirect(url_for('index'))
+    
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute('SELECT balance FROM users WHERE id = %s', (session['user_id'],))
+    user = cur.fetchone()
+    cur.close(); conn.close()
+    
+    return render_template('invest.html',
+        user=dict(user),
+        support_telegram=get_setting('support_telegram', 'https://t.me/yourusername')
+    )
+
+
+# Deposit Page Route
+@app.route('/deposit')
+@login_required
+def deposit_page():
+    """Deposit page"""
+    if get_setting('deposit_enabled', 'false').lower() != 'true':
+        return redirect(url_for('index'))
+    
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute('SELECT balance, total_deposited FROM users WHERE id = %s', (session['user_id'],))
+    user = cur.fetchone()
+    
+    cur.execute('SELECT * FROM deposits WHERE user_id = %s ORDER BY created_at DESC LIMIT 20',
+                (session['user_id'],))
+    deposits = cur.fetchall()
+    cur.close(); conn.close()
+    
+    return render_template('deposit.html',
+        user=dict(user),
+        deposits=[dict(d) for d in deposits],
+        deposit_upi=get_setting('deposit_upi_id', 'yourname@paytm'),
+        deposit_upi_name=get_setting('deposit_upi_name', 'Your Name'),
+        min_amount=get_setting('deposit_min_amount', '100'),
+        max_amount=get_setting('deposit_max_amount', '50000'),
+        support_telegram=get_setting('support_telegram', 'https://t.me/yourusername')
+    )
+
+
 # ================================================================
 # START
 # ================================================================
