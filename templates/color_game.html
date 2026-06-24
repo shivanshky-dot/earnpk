@@ -6,7 +6,6 @@
 <title>Color Prediction — EarnPK Pro</title>
 <link rel="icon" type="image/png" href="{{ url_for('static', filename='logo.png') }}">
 
-<!-- Premium type stack: Bricolage Grotesque (display) + Manrope (UI) + JetBrains Mono (numerals) -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700;12..96,800&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
@@ -485,8 +484,9 @@ body{
 .last-strip{
   padding:14px 16px;border-radius:18px;margin-bottom:16px;
   border:1px solid;font-size:13.5px;line-height:1.55;
-  display:flex;align-items:center;gap:12px;
+  display:none;align-items:center;gap:12px;
 }
+.last-strip.show{display:flex;animation:fadeUp .4s ease}
 .last-strip.win{background:linear-gradient(180deg, rgba(74,222,138,.10), rgba(74,222,138,.02));border-color:rgba(74,222,138,.3);color:#e8fff2}
 .last-strip.lose{background:linear-gradient(180deg, rgba(244,210,122,.08), rgba(255,91,108,.03));border-color:rgba(244,210,122,.25);color:#fff6dc}
 .last-strip .icn{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;flex-shrink:0;font-size:16px}
@@ -509,8 +509,10 @@ body{
   background:linear-gradient(180deg, #1a103e, #0c0820);
   border:1px solid var(--line-2);box-shadow:var(--shadow-lg);
   position:relative;overflow:hidden;
+  display:none;
   animation:modalPop .4s cubic-bezier(.34,1.56,.64,1);
 }
+.modal.show{display:block}
 .modal::before{
   content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;
   background:linear-gradient(180deg, var(--accent,rgba(244,210,122,.4)), transparent 50%);
@@ -550,7 +552,7 @@ body{
 .modal-info{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px}
 .mi-box{padding:14px;border-radius:14px;background:rgba(0,0,0,.3);border:1px solid var(--line-2);text-align:center}
 .mi-lbl{font-size:9.5px;letter-spacing:.24em;text-transform:uppercase;color:var(--ink-2);font-weight:700;margin-bottom:4px}
-.mi-val{font-family:'JetBrains Mono';font-weight:700;font-size:22px;font-variant-numeric:tabular-nums}
+.mi-val{font-family:'JetBrains Mono';font-weight:700;font-size:22px;font-variant-numeric:tabular-nums;color:#fff}
 .mi-val.gold{color:var(--gold-0)}
 .mi-val.green{color:var(--grn-0)}
 
@@ -574,8 +576,10 @@ body{
   width:100%;max-width:420px;border-radius:30px;padding:32px 26px 26px;
   background:linear-gradient(180deg, #1a103e, #0c0820);
   border:1.5px solid;position:relative;overflow:hidden;
+  display:none;
   animation:modalPop .55s cubic-bezier(.34,1.56,.64,1);
 }
+.result-modal.show{display:block}
 .result-modal.win{border-color:rgba(74,222,138,.5);box-shadow:0 30px 80px -20px rgba(74,222,138,.4)}
 .result-modal.lose{border-color:rgba(255,91,108,.45);box-shadow:0 30px 80px -20px rgba(255,91,108,.3)}
 .result-modal::before{
@@ -637,4 +641,767 @@ body{
 .toast-inner.s{background:rgba(74,222,138,.92);color:#04210f}
 .toast-inner.e{background:rgba(255,91,108,.92);color:#fff}
 .toast-inner.i{background:rgba(124,77,255,.92);color:#fff}
+</style>
+</head>
+<body>
 
+<div class="aurora"></div>
+<div class="grain"></div>
+
+<header class="app-header">
+  <button class="hdr-back" onclick="showToast('info','Navigation simulation trigger')">
+    <i class="fa-solid fa-chevron-left"></i>
+  </button>
+  <div class="hdr-brand">
+    <div class="brand-mark">
+      <i class="fa-solid fa-vault"></i>
+    </div>
+    <div class="brand-name">EarnPK Pro<small>ROYAL VAULT</small></div>
+  </div>
+  <div class="hdr-bal">
+    <i class="fa-solid fa-wallet"></i> PKR <span id="balanceDisplay">10,000.00</span>
+  </div>
+</header>
+
+<div class="ticker">
+  <div class="ticker-track" id="tickerTrack">
+    </div>
+</div>
+
+<main class="shell">
+
+  <div class="mode-switch" id="modeSwitch">
+    <div class="mode-slider"></div>
+    <button class="mode-tab active" onclick="changeMode('fast')">
+      <i class="fa-solid fa-bolt"></i> Fast 30s
+    </button>
+    <button class="mode-tab" onclick="changeMode('slow')">
+      <i class="fa-solid fa-hourglass-start"></i> Classic 3m
+    </button>
+  </div>
+
+  <div class="round-card">
+    <div class="rc-meta">
+      <div class="rc-meta-left">
+        <span class="rc-label">Current Session</span>
+        <span class="rc-round" id="roundIdDisplay">20260625001</span>
+      </div>
+      <div class="rc-meta-right">
+        <span class="rc-status" id="roundStatus">
+          <span class="pulse"></span><span id="roundStatusTxt">Bidding Live</span>
+        </span>
+      </div>
+    </div>
+
+    <div class="timer-wrap">
+      <svg class="timer-svg" viewBox="0 0 100 100">
+        <defs>
+          <linearGradient id="timerGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#f4d27a" />
+            <stop offset="100%" stop-color="#e8b647" />
+          </linearGradient>
+        </defs>
+        <circle class="timer-bg" cx="50" cy="50" r="44"/>
+        <circle class="timer-glow" id="timerGlowCircle" cx="50" cy="50" r="44" stroke="#e8b647" stroke-dasharray="276.4" stroke-dashoffset="0"/>
+        <circle class="timer-track" id="timerCircle" cx="50" cy="50" r="44" stroke-dasharray="276.4" stroke-dashoffset="0"/>
+      </svg>
+      <div class="timer-center">
+        <div class="timer-num" id="timeLeftDisplay">00:30</div>
+        <div class="timer-lbl" id="timerLabel">Remaining</div>
+      </div>
+    </div>
+
+    <div class="closed-banner" id="closedBanner">
+      <i class="fa-solid fa-lock"></i> Market Locked! Processing choices...
+    </div>
+  </div>
+
+  <div class="s-label">Select Color Option</div>
+  <div class="colors" id="colorContainer">
+    <div class="cc red" onclick="openBetModal('red')">
+      <div class="cc-mybet" id="mybet-red">
+        <i class="fa-solid fa-coins"></i> <span class="v">0</span>
+      </div>
+      <div class="cc-orb"></div>
+      <div class="cc-name">Red</div>
+      <div class="cc-mult">2.0x</div>
+    </div>
+
+    <div class="cc green" onclick="openBetModal('green')">
+      <div class="cc-mybet" id="mybet-green">
+        <i class="fa-solid fa-coins"></i> <span class="v">0</span>
+      </div>
+      <div class="cc-orb"></div>
+      <div class="cc-name">Green</div>
+      <div class="cc-mult">2.0x</div>
+    </div>
+
+    <div class="cc violet" onclick="openBetModal('violet')">
+      <div class="cc-mybet" id="mybet-violet">
+        <i class="fa-solid fa-coins"></i> <span class="v">0</span>
+      </div>
+      <div class="cc-orb"></div>
+      <div class="cc-name">Violet</div>
+      <div class="cc-mult">4.5x</div>
+    </div>
+  </div>
+
+  <div class="waiting" id="waitingState">
+    <div class="dots"><span></span><span></span><span></span></div>
+    <div class="txt">Awaiting Next Round</div>
+  </div>
+
+  <div class="mybets" id="mybetsSection">
+    <div class="mb-head"><i class="fa-solid fa-ticket"></i> Active Placement Options</div>
+    <div id="mybetsContainer"></div>
+  </div>
+
+  <div class="last-strip" id="lastResultStrip">
+    </div>
+
+  <div class="info-row">
+    <div class="info-card">
+      <div class="ic-ic a"><i class="fa-solid fa-trophy"></i></div>
+      <div class="ic-lbl">Total Wins</div>
+      <div class="ic-val" id="totalWinsCount">0</div>
+    </div>
+    <div class="info-card">
+      <div class="ic-ic b"><i class="fa-solid fa-chart-pie"></i></div>
+      <div class="ic-lbl">Win Ratio</div>
+      <div class="ic-val" id="winRatioPct">0%</div>
+    </div>
+    <div class="info-card">
+      <div class="ic-ic c"><i class="fa-solid fa-coins"></i></div>
+      <div class="ic-lbl">Profit Realized</div>
+      <div class="ic-val g" id="totalProfitAmt">0</div>
+    </div>
+  </div>
+
+  <div class="h-card">
+    <div class="h-head">
+      <div class="h-title"><i class="fa-solid fa-clock-rotate-left"></i> Outcome History</div>
+      <div class="h-legend">
+        <span><i class="lr"></i> R</span>
+        <span><i class="lg"></i> G</span>
+        <span><i class="lv"></i> V</span>
+      </div>
+    </div>
+    <div class="h-dots" id="historyDotsContainer">
+      </div>
+  </div>
+
+  <div class="s-label">Personal Multi-Session Log</div>
+  <div class="bh show" id="betHistoryCard" style="display: block;">
+    <div id="betHistoryContainer">
+      <div style="text-align:center; padding:12px; font-size:13px; color:var(--ink-2);">No session history logged yet. Complete standard sequences.</div>
+    </div>
+  </div>
+
+</main>
+
+<div class="overlay" id="modalOverlay">
+  <div class="modal" id="betModal">
+    <div class="modal-head" id="modalHeadTitle">Place Placement Allocation</div>
+    <div class="modal-orb"></div>
+    <div class="modal-color-name" id="modalColorName">RED</div>
+    <div class="modal-mult" id="modalMultiplier">Return Factor: 2.0x Potential</div>
+    <div class="modal-bonus" id="luckyPillNotification">🔥 Lucky Bonus Active (+10%)</div>
+
+    <div class="bet-panel">
+      <div class="chips">
+        <button class="chip active" onclick="setChip(100)">100</button>
+        <button class="chip" onclick="setChip(500)">500</button>
+        <button class="chip" onclick="setChip(1000)">1K</button>
+        <button class="chip" onclick="setChip(5000)">5K</button>
+        <button class="chip" onclick="setChip(10000)">10K</button>
+        <button class="chip" onclick="setChip(25000)">25K</button>
+      </div>
+      <div class="bet-input-row">
+        <div class="bet-input">
+          <span class="cur">PKR</span>
+          <input type="number" id="betAmountInput" value="100" min="10" step="10" oninput="validateCustomInput()">
+        </div>
+        <button class="qa-btn" onclick="multiplyInput(2)">2x</button>
+        <button class="qa-btn" onclick="multiplyInput(0.5)">½</button>
+      </div>
+    </div>
+
+    <div class="modal-info">
+      <div class="mi-box">
+        <div class="mi-lbl">Available Balance</div>
+        <div class="mi-val gold" id="modalAvailableBal">10,000</div>
+      </div>
+      <div class="mi-box">
+        <div class="mi-lbl">Est. Return</div>
+        <div class="mi-val green" id="modalEstimatedReturn">200</div>
+      </div>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeAllModals()">Cancel</button>
+      <button class="btn-confirm" id="btnConfirmPlacement" onclick="confirmBet()">Confirm Allocation</button>
+    </div>
+  </div>
+
+  <div class="result-modal" id="resultModal">
+    <div class="rm-body">
+      <div class="rm-emoji" id="rmEmoji">🎉</div>
+      <div class="rm-title" id="rmTitle">VICTORY!</div>
+      <div class="rm-sub" id="rmSessionId">Session Outcome Ref: 20260625001</div>
+      
+      <div class="rm-color-row">
+        <div class="rm-color-dot red" id="rmDot-red"></div>
+        <div class="rm-color-dot green" id="rmDot-green"></div>
+        <div class="rm-color-dot violet" id="rmDot-violet"></div>
+      </div>
+
+      <div class="rm-amount" id="rmAmountDisplay">+200</div>
+      <div class="rm-msg" id="rmMessage">Your prediction matches completely! Wallet balance updated securely.</div>
+      <div class="rm-tip" id="rmTipBox">💡 Tip: Violet results happen infrequently but return 4.5x rewards!</div>
+
+      <button class="rm-btn" onclick="closeAllModals()">Continue Game</button>
+    </div>
+  </div>
+</div>
+
+<canvas id="confettiCanvas"></canvas>
+
+<div id="toast">
+  <div class="toast-inner s" id="toastInner">
+    <i class="fa-solid fa-circle-check"></i> <span>Configuration verified!</span>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   EarnPK Pro Engine Core Logic
+   ========================================================= */
+
+// Stateful parameters Configuration Core
+let userState = {
+  balance: 10000.00,
+  totalWins: 0,
+  totalRoundsPlayed: 0,
+  totalProfit: 0.00,
+  activeBets: {}, 
+  history: ['red', 'green', 'red', 'violet', 'green', 'red', 'green', 'green', 'red', 'violet'],
+  betLogs: []
+};
+
+let currentMode = 'fast'; // 'fast' = 30s, 'slow' = 180s (3m)
+let timeConfig = { fast: 30, slow: 180 };
+let lockThreshold = 10; // Lock choices when less than 10 seconds remain
+let timeRemaining = 30;
+let roundTimerId = null;
+let currentRoundId = "20260625001";
+let selectedColorContext = null;
+
+// Initialization execution
+window.addEventListener('DOMContentLoaded', () => {
+  initTicker();
+  generateInitialHistory();
+  startNewRound();
+  updateStatisticsDisplay();
+});
+
+/* Winner Ticker Live Simulation */
+function initTicker() {
+  const Names = ["Ahmad","Malik","Zain","Khan","Fatima","Ali","Bilal","Sana","Hamza","Omar","Ayesha","Yousaf"];
+  const Colors = ["Red", "Green", "Violet"];
+  const track = document.getElementById('tickerTrack');
+  let itemsHTML = '';
+  
+  // Generate a robust duplicate queue list to balance linear track seamlessly
+  for(let i=0; i<30; i++) {
+    let randName = Names[Math.floor(Math.random()*Names.length)] + "***" + Math.floor(Math.random()*90 + 10);
+    let randColor = Colors[Math.floor(Math.random()*Colors.length)];
+    let randAmt = Math.floor(Math.random()*4800 + 200);
+    itemsHTML += `
+      <div class="ticker-item">
+        <span class="dot"></span>
+        <span class="name">${randName}</span> predicted <span class="color">${randColor}</span> 
+        <span class="amt">PKR ${randAmt}</span>
+      </div>
+    `;
+  }
+  track.innerHTML = itemsHTML + itemsHTML; // Double for infinite scroll track mapping
+}
+
+/* History Data Generation Engine */
+function generateInitialHistory() {
+  const container = document.getElementById('historyDotsContainer');
+  container.innerHTML = '';
+  userState.history.forEach((color, idx) => {
+    let letter = color.charAt(0).toUpperCase();
+    let dot = document.createElement('div');
+    dot.className = `h-dot ${color}`;
+    dot.innerText = letter;
+    container.appendChild(dot);
+  });
+}
+
+function appendHistory(newColor) {
+  userState.history.unshift(newColor);
+  if(userState.history.length > 20) userState.history.pop();
+  generateInitialHistory();
+}
+
+/* Time Flow Counter Automation Mechanics */
+function startNewRound() {
+  clearInterval(roundTimerId);
+  
+  // Increment sequential session reference block
+  if(userState.totalRoundsPlayed > 0) {
+    currentRoundId = BigInt(currentRoundId) + 1n;
+  }
+  document.getElementById('roundIdDisplay').innerText = currentRoundId.toString();
+  
+  // Reset placement variables values state 
+  timeRemaining = timeConfig[currentMode];
+  userState.activeBets = {};
+  resetColorCardsPlacements();
+  
+  // Interface visual reset parameters states
+  document.getElementById('colorContainer').classList.remove('locked');
+  document.getElementById('closedBanner').classList.remove('show');
+  document.getElementById('roundStatus').classList.remove('closed');
+  document.getElementById('roundStatusTxt').innerText = "Bidding Live";
+  document.getElementById('timerLabel').innerText = "Remaining";
+  document.getElementById('timerNum').classList.remove('urgent');
+  
+  updateTimerVisuals();
+  
+  roundTimerId = setInterval(() => {
+    timeRemaining--;
+    updateTimerVisuals();
+    
+    if(timeRemaining === lockThreshold) {
+      lockBettingPeriod();
+    }
+    
+    if(timeRemaining <= 0) {
+      clearInterval(roundTimerId);
+      processRoundResolution();
+    }
+  }, 1000);
+}
+
+function changeMode(mode) {
+  if (mode === currentMode) return;
+  
+  const hasBets = Object.keys(userState.activeBets).length > 0;
+  if(hasBets) {
+    showToast('error', 'Cannot change operational speed while active predictions exist.');
+    return;
+  }
+
+  currentMode = mode;
+  const switcher = document.getElementById('modeSwitch');
+  const tabs = switcher.querySelectorAll('.mode-tab');
+  
+  if(mode === 'slow') {
+    switcher.classList.add('slow');
+    tabs[0].classList.remove('active');
+    tabs[1].classList.add('active');
+    showToast('info', 'Switched to Classic 3m Interval Strategy.');
+  } else {
+    switcher.classList.remove('slow');
+    tabs[0].classList.add('active');
+    tabs[1].classList.remove('active');
+    showToast('info', 'Switched to Rapid 30s Precision Loop.');
+  }
+  startNewRound();
+}
+
+function updateTimerVisuals() {
+  const display = document.getElementById('timeLeftDisplay');
+  const circle = document.getElementById('timerCircle');
+  const glow = document.getElementById('timerGlowCircle');
+  
+  let m = Math.floor(timeRemaining / 60);
+  let s = timeRemaining % 60;
+  display.innerText = `${m.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}`;
+  
+  // Calculate relative tracking SVG circumferences
+  let maxTime = timeConfig[currentMode];
+  let circumference = 2 * Math.PI * 44; // Approx 276.46
+  let offset = circumference - (timeRemaining / maxTime) * circumference;
+  
+  circle.style.strokeDashoffset = offset;
+  glow.style.strokeDashoffset = offset;
+  
+  if(timeRemaining <= lockThreshold) {
+    display.classList.add('urgent');
+    circle.style.stroke = "var(--red-0)";
+    glow.style.stroke = "var(--red-0)";
+  } else {
+    display.classList.remove('urgent');
+    circle.style.stroke = "url(#timerGrad)";
+    glow.style.stroke = "#e8b647";
+  }
+}
+
+function lockBettingPeriod() {
+  document.getElementById('colorContainer').classList.add('locked');
+  document.getElementById('closedBanner').classList.add('show');
+  document.getElementById('roundStatus').classList.add('closed');
+  document.getElementById('roundStatusTxt').innerText = "Locked";
+  document.getElementById('timerLabel').innerText = "Closing";
+  
+  // Force secure closure of operational panels in real-time updates
+  if(document.getElementById('betModal').style.display === 'block') {
+    closeAllModals();
+  }
+  showToast('info', 'Market locked for current compilation framework.');
+}
+
+/* Prediction Logic Execution Modals */
+function openBetModal(color) {
+  if(timeRemaining <= lockThreshold) {
+    showToast('error', 'Predictions locked until next round indexing sequence.');
+    return;
+  }
+  
+  selectedColorContext = color;
+  const modal = document.getElementById('betModal');
+  modal.className = `modal ${color}`;
+  
+  document.getElementById('modalHeadTitle').innerText = `VAULT POOL ALLOCATION — SESSION`;
+  document.getElementById('modalColorName').innerText = color.toUpperCase();
+  
+  let factor = color === 'violet' ? '4.5x' : '2.0x';
+  document.getElementById('modalMultiplier').innerText = `Return Factor Factor: ${factor} gross value`;
+  
+  // Simulating random promotional multiplier activation
+  if(Math.random() > 0.65) {
+    document.getElementById('luckyPillNotification').classList.add('show');
+  } else {
+    document.getElementById('luckyPillNotification').classList.remove('show');
+  }
+  
+  document.getElementById('modalAvailableBal').innerText = Math.floor(userState.balance).toLocaleString();
+  setChip(100);
+  
+  document.getElementById('modalOverlay').classList.add('show');
+  modal.style.display = 'block';
+}
+
+function setChip(amt) {
+  document.getElementById('betAmountInput').value = amt;
+  // Clear other active classes inside array structure mapping
+  const chips = document.querySelectorAll('.chip');
+  chips.forEach(c => {
+    if(parseInt(c.innerText.replace('K','000')) === amt || (c.innerText === '100' && amt === 100)) {
+      c.classList.add('active');
+    } else {
+      c.classList.remove('active');
+    }
+  });
+  validateCustomInput();
+}
+
+function multiplyInput(factor) {
+  let currentVal = parseFloat(document.getElementById('betAmountInput').value) || 0;
+  document.getElementById('betAmountInput').value = Math.floor(currentVal * factor);
+  validateCustomInput();
+}
+
+function validateCustomInput() {
+  let val = parseFloat(document.getElementById('betAmountInput').value) || 0;
+  let multiplier = selectedColorContext === 'violet' ? 4.5 : 2.0;
+  
+  let est = val * multiplier;
+  document.getElementById('modalEstimatedReturn').innerText = Math.floor(est).toLocaleString();
+  
+  const btn = document.getElementById('btnConfirmPlacement');
+  if(val <= 0 || val > userState.balance) {
+    btn.disabled = true;
+    document.getElementById('modalAvailableBal').style.color = 'var(--red-0)';
+  } else {
+    btn.disabled = false;
+    document.getElementById('modalAvailableBal').style.color = 'var(--gold-0)';
+  }
+}
+
+function closeAllModals() {
+  document.getElementById('modalOverlay').classList.remove('show');
+  document.getElementById('betModal').style.display = 'none';
+  document.getElementById('resultModal').style.display = 'none';
+  stopConfetti();
+}
+
+function confirmBet() {
+  let amt = parseFloat(document.getElementById('betAmountInput').value) || 0;
+  if(amt <= 0 || amt > userState.balance) {
+    showToast('error', 'Execution payload parameter mismatch.');
+    return;
+  }
+  
+  // Deduct initial accounting units balance securely
+  userState.balance -= amt;
+  updateBalanceDisplay();
+  
+  // Register tracking parameters parameters variables locally
+  userState.activeBets[selectedColorContext] = (userState.activeBets[selectedColorContext] || 0) + amt;
+  
+  // Real-time tracking interface adjustments
+  const pill = document.getElementById(`mybet-${selectedColorContext}`);
+  pill.querySelector('.v').innerText = userState.activeBets[selectedColorContext];
+  pill.classList.add('show');
+  
+  renderActiveBetsSection();
+  closeAllModals();
+  showToast('success', `PKR ${amt} successfully allocated onto standard ${selectedColorContext} channel.`);
+}
+
+function resetColorCardsPlacements() {
+  ['red','green','violet'].forEach(c => {
+    const pill = document.getElementById(`mybet-${c}`);
+    pill.classList.remove('show');
+    pill.querySelector('.v').innerText = '0';
+  });
+}
+
+function renderActiveBetsSection() {
+  const container = document.getElementById('mybetsContainer');
+  const section = document.getElementById('mybetsSection');
+  container.innerHTML = '';
+  
+  const activeKeys = Object.keys(userState.activeBets);
+  if(activeKeys.length === 0) {
+    section.style.display = 'none';
+    return;
+  }
+  
+  section.style.display = 'block';
+  activeKeys.forEach(color => {
+    let amt = userState.activeBets[color];
+    let mult = color === 'violet' ? 4.5 : 2.0;
+    let item = document.createElement('div');
+    item.className = 'mb-item';
+    item.innerHTML = `
+      <div class="mb-left">
+        <span class="mb-dot ${color}"></span>
+        <span class="mb-color">${color}</span>
+      </div>
+      <div class="mb-right">
+        <span class="mb-bet">Risk: PKR ${amt}</span>
+        <span class="mb-pot">Est: PKR ${amt * mult}</span>
+      </div>
+    `;
+    container.appendChild(item);
+  });
+}
+
+/* Strategic Algorithms Outcome Calculations Resolution Engine */
+function processRoundResolution() {
+  // Determine standard execution variables weight vectors paths
+  // Violet instances resolved under 15% probability allocation vectors matrix limits
+  let rand = Math.random();
+  let winningColor = 'red';
+  if(rand < 0.45) {
+    winningColor = 'green';
+  } else if(rand < 0.85) {
+    winningColor = 'red';
+  } else {
+    winningColor = 'violet';
+  }
+  
+  appendHistory(winningColor);
+  
+  // Resolve financial balancing vectors matrices logic 
+  let totalSpentThisRound = 0;
+  let totalWonThisRound = 0;
+  
+  Object.keys(userState.activeBets).forEach(color => {
+    let amt = userState.activeBets[color];
+    totalSpentThisRound += amt;
+    if(color === winningColor) {
+      let multiplier = color === 'violet' ? 4.5 : 2.0;
+      totalWonThisRound += (amt * multiplier);
+    }
+  });
+  
+  let netProfitThisRound = totalWonThisRound - totalSpentThisRound;
+  userState.balance += totalWonThisRound;
+  updateBalanceDisplay();
+  
+  // Update state performance metrics values maps configuration bounds 
+  if(totalSpentThisRound > 0) {
+    userState.totalRoundsPlayed++;
+    if(totalWonThisRound > 0) userState.totalWins++;
+    userState.totalProfit += netProfitThisRound;
+    
+    logBetHistory(currentRoundId.toString(), winningColor, totalSpentThisRound, totalWonThisRound);
+    triggerResultViewModal(currentRoundId.toString(), winningColor, totalWonThisRound, totalSpentThisRound);
+  } else {
+    // Passive sequence tracker interface strip trigger elements parameters
+    triggerPassiveStripDisplay(winningColor);
+  }
+  
+  updateStatisticsDisplay();
+  
+  // Setup next cyclical runtime framework looping
+  setTimeout(() => {
+    startNewRound();
+  }, 1200);
+}
+
+function updateBalanceDisplay() {
+  document.getElementById('balanceDisplay').innerText = userState.balance.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
+}
+
+function updateStatisticsDisplay() {
+  document.getElementById('totalWinsCount').innerText = userState.totalWins;
+  let ratio = userState.totalRoundsPlayed > 0 ? Math.round((userState.totalWins / userState.totalRoundsPlayed) * 100) : 0;
+  document.getElementById('winRatioPct').innerText = `${ratio}%`;
+  document.getElementById('totalProfitAmt').innerText = (userState.totalProfit >= 0 ? '+' : '') + Math.floor(userState.totalProfit).toLocaleString();
+  document.getElementById('totalProfitAmt').className = 'ic-val ' + (userState.totalProfit >= 0 ? 'g' : 'r');
+}
+
+function logBetHistory(roundId, winColor, spent, won) {
+  const container = document.getElementById('betHistoryContainer');
+  if(userState.betLogs.length === 0) container.innerHTML = '';
+  
+  let isWin = won > spent;
+  let net = won - spent;
+  
+  let logHTML = `
+    <div class="bh-item ${isWin ? 'won' : 'lost'}">
+      <div class="bh-left">
+        <span class="bh-round">#${roundId.slice(-4)}</span>
+        <span class="bh-color ${winColor}"></span>
+        <span class="bh-desc">${isWin ? 'Prediction Matched' : 'Liquidity Absorbed'}</span>
+      </div>
+      <span class="bh-amt ${isWin ? 'won' : 'lost'}">${isWin ? '+' : ''}${Math.floor(net)}</span>
+    </div>
+  `;
+  container.insertAdjacentHTML('afterbegin', logHTML);
+  userState.betLogs.push({roundId, winColor, net});
+}
+
+function triggerResultViewModal(roundId, winColor, won, spent) {
+  const modal = document.getElementById('resultModal');
+  const overlay = document.getElementById('modalOverlay');
+  
+  let isWin = won > 0;
+  modal.className = `result-modal ${isWin ? 'win' : 'lose'}`;
+  document.getElementById('rmEmoji').innerText = isWin ? '🎉' : '📉';
+  document.getElementById('rmTitle').innerText = isWin ? 'VICTORY!' : 'MISSED MATCH';
+  document.getElementById('rmSessionId').innerText = `Session Outcome Ref: ${roundId}`;
+  
+  // Sync dots context visualization highlights
+  ['red','green','violet'].forEach(c => {
+    let dot = document.getElementById(`rmDot-${c}`);
+    if(c === winColor) dot.classList.add('winning');
+    else dot.classList.remove('winning');
+  });
+  
+  const amtDisplay = document.getElementById('rmAmountDisplay');
+  if(isWin) {
+    amtDisplay.innerText = `+PKR ${Math.floor(won - spent).toLocaleString()}`;
+    amtDisplay.className = 'rm-amount win';
+    document.getElementById('rmMessage').innerText = "Strategic forecast achieved execution limits cleanly. Balance synchronized.";
+    startConfetti();
+  } else {
+    amtDisplay.innerText = `-PKR ${Math.floor(spent).toLocaleString()}`;
+    amtDisplay.className = 'rm-amount lose';
+    document.getElementById('rmMessage').innerText = "The algorithm processed alternative weights this sequence. Realign data variables next cycle.";
+  }
+  
+  // Random tip logic activation handling
+  if(Math.random() > 0.5) document.getElementById('rmTipBox').classList.add('show');
+  else document.getElementById('rmTipBox').classList.remove('show');
+  
+  overlay.classList.add('show');
+  modal.style.display = 'block';
+}
+
+function triggerPassiveStripDisplay(winColor) {
+  const strip = document.getElementById('lastResultStrip');
+  strip.className = `last-strip show win`;
+  strip.innerHTML = `
+    <div class="icn"><i class="fa-solid fa-circle-nodes"></i></div>
+    <div>System generated Round Outcome for index sequence successfully. Color <strong>${winColor.toUpperCase()}</strong> emerged victorious.</div>
+  `;
+}
+
+/* Operational Feedback Messaging Toast Infrastructure Layer */
+function showToast(type, msg) {
+  const toast = document.getElementById('toast');
+  const inner = document.getElementById('toastInner');
+  inner.className = `toast-inner ${type === 'success' ? 's' : (type === 'error' ? 'e' : 'i')}`;
+  
+  let icon = '<i class="fa-solid fa-circle-info"></i>';
+  if(type === 'success') icon = '<i class="fa-solid fa-circle-check"></i>';
+  if(type === 'error') icon = '<i class="fa-solid fa-triangle-exclamation"></i>';
+  
+  inner.innerHTML = `${icon} <span>${msg}</span>`;
+  toast.classList.add('show');
+  
+  setTimeout(() => {
+    toast.classList.remove('show');
+  }, 3000);
+}
+
+/* Procedural Confetti Physics Rendering Logic Engine */
+let confettiIntervalId = null;
+function startConfetti() {
+  const canvas = document.getElementById('confettiCanvas');
+  const ctx = canvas.getContext('2d');
+  canvas.style.display = 'block';
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  
+  let particles = [];
+  const colors = ['#f4d27a', '#4ade8a', '#b08cff', '#ff5b6c', '#fff'];
+  
+  for(let i=0; i<120; i++) {
+    particles.push({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height - canvas.height,
+      r: Math.random() * 6 + 4,
+      d: Math.random() * canvas.height,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      tilt: Math.random() * 10 - 5,
+      tiltAngleIncremental: Math.random() * 0.07 + 0.02,
+      tiltAngle: 0
+    });
+  }
+  
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    particles.forEach((p, idx) => {
+      p.tiltAngle += p.tiltAngleIncremental;
+      p.y += (Math.cos(p.d) + 3 + p.r / 2) / 2;
+      p.x += Math.sin(p.tiltAngle);
+      p.tilt = Math.sin(p.tiltAngle - idx / 3) * 15;
+      
+      ctx.beginPath();
+      ctx.lineWidth = p.r;
+      ctx.strokeStyle = p.color;
+      ctx.moveTo(p.x + p.tilt + p.r / 2, p.y);
+      ctx.lineTo(p.x + p.tilt, p.y + p.tilt + p.r / 2);
+      ctx.stroke();
+    });
+    
+    // Boundary structural loop checks parsing logic loop processing
+    particles.forEach(p => {
+      if (p.y > canvas.height) {
+        p.x = Math.random() * canvas.width;
+        p.y = -20;
+      }
+    });
+  }
+  
+  confettiIntervalId = setInterval(draw, 20);
+}
+
+function stopConfetti() {
+  clearInterval(confettiIntervalId);
+  const canvas = document.getElementById('confettiCanvas');
+  canvas.style.display = 'none';
+}
+</script>
+</body>
+</html>
