@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Investments — EarnPK Pro</title>
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='logo.png') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'Inter',sans-serif;background:linear-gradient(180deg,#0a0f1e,#0d1a3d,#0a0f1e);color:#f1f5f9;min-height:100vh;padding-bottom:80px;}
+    
+    .header{background:linear-gradient(135deg,#1e3a8a,#3b82f6);padding:14px 20px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;}
+    .back-btn{background:none;border:none;color:#fff;font-size:20px;cursor:pointer;}
+    .header-title{font-size:18px;font-weight:800;}
+    .balance-pill{display:flex;align-items:center;gap:5px;background:rgba(255,255,255,0.2);border:1px solid rgba(255,255,255,0.3);padding:6px 12px;border-radius:20px;font-weight:700;}
+    
+    .container{max-width:600px;margin:0 auto;padding:16px;}
+    
+    .stats-row{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:20px;}
+    .stat-box{background:linear-gradient(135deg,#1a1040,#0d1a3d);border:1px solid rgba(99,102,241,0.3);border-radius:14px;padding:16px;}
+    .sb-label{font-size:11px;color:#94a3b8;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;}
+    .sb-value{font-size:22px;font-weight:900;}
+    .sb-value.green{color:#10b981;}
+    .sb-value.blue{color:#3b82f6;}
+    
+    .tabs{display:flex;background:#1a2235;border-radius:12px;padding:4px;margin-bottom:16px;}
+    .tab{flex:1;padding:10px;background:none;border:none;color:#94a3b8;font-size:13px;font-weight:700;border-radius:8px;cursor:pointer;}
+    .tab.active{background:linear-gradient(135deg,#3b82f6,#1e3a8a);color:#fff;}
+    
+    .section{display:none;}
+    .section.active{display:block;}
+    
+    .plan-card{background:linear-gradient(135deg,#1a2235,#0d1a3d);border:2px solid;border-radius:16px;padding:20px;margin-bottom:14px;transition:all 0.3s;cursor:pointer;}
+    .plan-card:hover{transform:translateY(-4px);box-shadow:0 15px 40px rgba(0,0,0,0.3);}
+    
+    .pc-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+    .pc-left{display:flex;align-items:center;gap:12px;}
+    .pc-icon{font-size:36px;}
+    .pc-info h3{font-size:18px;font-weight:800;margin-bottom:2px;}
+    .pc-info .duration{font-size:12px;color:#94a3b8;}
+    .pc-return{text-align:right;}
+    .pc-return-pct{font-size:24px;font-weight:900;}
+    .pc-return-label{font-size:10px;color:#94a3b8;text-transform:uppercase;}
+    
+    .pc-amounts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;}
+    .pc-amount-box{background:rgba(255,255,255,0.05);border-radius:10px;padding:10px;text-align:center;}
+    .pca-label{font-size:10px;color:#94a3b8;text-transform:uppercase;margin-bottom:4px;}
+    .pca-value{font-size:14px;font-weight:800;}
+    
+    .pc-action{width:100%;padding:12px;background:linear-gradient(135deg,#3b82f6,#1e3a8a);border:none;color:#fff;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;}
+    .pc-action:hover{transform:scale(1.02);}
+    
+    .active-card{background:linear-gradient(135deg,rgba(16,185,129,0.15),rgba(59,130,246,0.1));border:1px solid rgba(16,185,129,0.3);border-radius:14px;padding:16px;margin-bottom:12px;}
+    .ac-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
+    .ac-name{font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px;}
+    .ac-amount{color:#10b981;font-weight:800;}
+    .ac-progress-bar{height:8px;background:rgba(255,255,255,0.1);border-radius:4px;overflow:hidden;margin:10px 0;}
+    .ac-progress-fill{height:100%;background:linear-gradient(90deg,#10b981,#34d399);transition:width 1s;}
+    .ac-info{display:flex;justify-content:space-between;font-size:12px;color:#94a3b8;margin-bottom:10px;}
+    .ac-claim-btn{width:100%;padding:10px;background:linear-gradient(135deg,#10b981,#059669);border:none;color:#fff;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;}
+    .ac-claim-btn:disabled{background:#475569;cursor:not-allowed;opacity:0.6;}
+    .ac-claim-btn.ready{animation:pulse 2s infinite;}
+    @keyframes pulse{0%,100%{transform:scale(1);}50%{transform:scale(1.03);}}
+    
+    .completed-card{background:#1a2235;border:1px solid rgba(255,255,255,0.1);border-radius:10px;padding:12px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;}
+    .cc-left{display:flex;align-items:center;gap:10px;}
+    .cc-icon{font-size:24px;}
+    .cc-amount{color:#10b981;font-weight:700;}
+    .cc-date{font-size:11px;color:#64748b;}
+    
+    .empty{text-align:center;padding:40px;color:#64748b;}
+    .empty i{font-size:48px;margin-bottom:14px;display:block;}
+    
+    .modal-ov{position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(6px);}
+    .modal{background:#141d2e;border-radius:20px;max-width:420px;width:100%;padding:28px;}
+    .modal h3{font-size:20px;font-weight:800;margin-bottom:6px;text-align:center;}
+    .modal p{font-size:13px;color:#94a3b8;text-align:center;margin-bottom:20px;}
+    .modal-plan{background:rgba(59,130,246,0.1);border:1px solid rgba(59,130,246,0.3);border-radius:12px;padding:14px;margin-bottom:16px;text-align:center;}
+    .mp-name{font-size:16px;font-weight:800;margin-bottom:4px;}
+    .mp-return{font-size:24px;font-weight:900;color:#10b981;}
+    .mp-info{font-size:12px;color:#94a3b8;margin-top:4px;}
+    .input-grp{margin-bottom:16px;}
+    .input-grp label{display:block;font-size:12px;color:#94a3b8;margin-bottom:6px;font-weight:600;}
+    .input-grp input{width:100%;padding:14px;background:#0a0f1e;border:1.5px solid rgba(255,255,255,0.1);color:#fff;border-radius:10px;font-size:18px;font-weight:700;text-align:center;outline:none;}
+    .quick-amts{display:flex;gap:6px;margin-top:8px;}
+    .qa-btn{flex:1;padding:8px;background:#1a2235;border:1px solid rgba(255,255,255,0.1);color:#94a3b8;border-radius:8px;font-size:12px;cursor:pointer;}
+    .modal-actions{display:flex;gap:10px;}
+    .ma-btn{flex:1;padding:14px;border:none;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;}
+    .ma-cancel{background:#1a2235;color:#94a3b8;}
+    .ma-confirm{background:linear-gradient(135deg,#3b82f6,#1e3a8a);color:#fff;}
+    
+    .success-popup{position:fixed;inset:0;background:rgba(0,0,0,0.9);z-index:9999;display:none;align-items:center;justify-content:center;padding:20px;}
+    .sp-box{background:linear-gradient(145deg,#0d1117,#141d2e);border:2px solid #10b981;border-radius:24px;padding:40px 30px;text-align:center;max-width:380px;width:100%;}
+    .sp-icon{font-size:60px;margin-bottom:14px;}
+    .sp-title{font-size:24px;font-weight:900;color:#10b981;margin-bottom:10px;}
+    .sp-amount{font-size:36px;font-weight:900;color:#fff;margin-bottom:8px;}
+    .sp-msg{font-size:14px;color:#94a3b8;margin-bottom:20px;}
+    .sp-btn{background:linear-gradient(135deg,#10b981,#059669);border:none;color:#fff;padding:14px 32px;border-radius:12px;font-weight:700;cursor:pointer;}
+    
+    #aToast{position:fixed;bottom:24px;right:24px;min-width:280px;z-index:9999;display:none;border-radius:10px;overflow:hidden;}
+    .at-inner{padding:14px 18px;display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600;}
+    .at-s{background:#065f46;color:#34d399;}
+    .at-e{background:#7f1d1d;color:#fca5a5;}
+    .at-i{background:#1e3a5f;color:#93c5fd;}
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <button class="back-btn" onclick="window.location.href='/'"><i class="fas fa-arrow-left"></i></button>
+    <div class="header-title">💎 Investments</div>
+    <div class="balance-pill">
+        <i class="fas fa-wallet"></i>
+        <span id="userBalance">{{ "%.0f"|format(user.balance) }}</span>
+    </div>
+</div>
+
+<div class="container">
+
+    <div class="stats-row">
+        <div class="stat-box">
+            <div class="sb-label">💰 Balance</div>
+            <div class="sb-value green">₹<span id="statBalance">{{ "%.0f"|format(user.balance) }}</span></div>
+        </div>
+        <div class="stat-box">
+            <div class="sb-label">📊 Total Invested</div>
+            <div class="sb-value blue">₹<span id="statInvested">0</span></div>
+        </div>
+    </div>
+
+    <div class="tabs">
+        <button class="tab active" onclick="switchTab('plans', this)">📋 Plans</button>
+        <button class="tab" onclick="switchTab('active', this)">⏳ Active</button>
+        <button class="tab" onclick="switchTab('history', this)">📜 History</button>
+    </div>
+
+    <div class="section active" id="sec-plans">
+        <div id="plansList">
+            <div class="empty"><i class="fas fa-spinner fa-spin"></i>Loading plans...</div>
+        </div>
+    </div>
+
+    <div class="section" id="sec-active">
+        <div id="activeList">
+            <div class="empty"><i class="fas fa-clock"></i>No active investments</div>
+        </div>
+    </div>
+
+    <div class="section" id="sec-history">
+        <div id="historyList">
+            <div class="empty"><i class="fas fa-history"></i>No investment history</div>
+        </div>
+    </div>
+
+</div>
+
+<div id="investModal" class="modal-ov" style="display:none;">
+    <div class="modal">
+        <h3>💰 Confirm Investment</h3>
+        <p>Review your investment details</p>
+        
+        <div class="modal-plan">
+            <div class="mp-name" id="modalPlanName">Plan Name</div>
+            <div class="mp-return">+<span id="modalReturn">0</span>%</div>
+            <div class="mp-info" id="modalDuration">Duration</div>
+        </div>
+        
+        <div class="input-grp">
+            <label>Investment Amount (₹)</label>
+            <input type="number" id="investAmount" placeholder="Enter amount" min="0">
+            <div class="quick-amts">
+                <button class="qa-btn" onclick="setAmt('min')">Min</button>
+                <button class="qa-btn" onclick="setAmt('half')">50%</button>
+                <button class="qa-btn" onclick="setAmt('max')">Max</button>
+            </div>
+        </div>
+        
+        <div style="background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.3);border-radius:10px;padding:12px;margin-bottom:16px;text-align:center;">
+            <div style="font-size:12px;color:#94a3b8;margin-bottom:4px;">You will receive</div>
+            <div style="font-size:24px;font-weight:900;color:#10b981;">₹<span id="modalReturnAmt">0</span></div>
+        </div>
+        
+        <div class="modal-actions">
+            <button class="ma-btn ma-cancel" onclick="closeModal()">Cancel</button>
+            <button class="ma-btn ma-confirm" onclick="confirmInvest()" id="confirmBtn">
+                <i class="fas fa-check"></i> Invest Now
+            </button>
+        </div>
+    </div>
+</div>
+
+<div id="successPopup" class="success-popup">
+    <div class="sp-box">
+        <div class="sp-icon" id="successIcon">🎉</div>
+        <div class="sp-title" id="successTitle">Success!</div>
+        <div class="sp-amount" id="successAmount">₹0</div>
+        <div class="sp-msg" id="successMsg">Investment created!</div>
+        <button class="sp-btn" onclick="closeSuccess()">Continue</button>
+    </div>
+</div>
+
+<div id="aToast"><div class="at-inner" id="aToastInner"></div></div>
+
+<script>
+var selectedPlan = null;
+var allData = null;
+
+function aToast(msg, type) {
+    type = type || 'success';
+    var t = document.getElementById('aToast');
+    var i = document.getElementById('aToastInner');
+    var icons = {success:'fa-check-circle',error:'fa-times-circle',info:'fa-info-circle'};
+    var cls = {success:'at-s',error:'at-e',info:'at-i'};
+    i.className = 'at-inner ' + cls[type];
+    i.innerHTML = '<i class="fas '+icons[type]+'"></i> ' + msg;
+    t.style.display = 'block';
+    setTimeout(() => t.style.display = 'none', 3500);
+}
+
+function switchTab(name, btn) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('sec-'+name).classList.add('active');
+}
+
+async function loadPlans() {
+    try {
+        var res = await fetch('/api/invest/list');
+        var data = await res.json();
+        if (!data.success) { aToast(data.message, 'error'); return; }
+        
+        allData = data;
+        document.getElementById('userBalance').textContent = data.balance.toFixed(0);
+        document.getElementById('statBalance').textContent = data.balance.toFixed(0);
+        document.getElementById('statInvested').textContent = data.total_invested.toFixed(0);
+        
+        // Render Plans
+        var plansHtml = data.plans.map(p => `
+            <div class="plan-card" style="border-color:${p.color || '#3b82f6'};" onclick='openInvestModal(${p.id})'>
+                <div class="pc-head">
+                    <div class="pc-left">
+                        <div class="pc-icon">${p.icon || '💎'}</div>
+                        <div class="pc-info">
+                            <h3>${p.name}</h3>
+                            <div class="duration">${formatDuration(p.duration_hours)}</div>
+                        </div>
+                    </div>
+                    <div class="pc-return">
+                        <div class="pc-return-pct" style="color:${p.color || '#3b82f6'};">+${p.return_percent}%</div>
+                        <div class="pc-return-label">Returns</div>
+                    </div>
+                </div>
+                <div class="pc-amounts">
+                    <div class="pc-amount-box">
+                        <div class="pca-label">Invest</div>
+                        <div class="pca-value">₹${p.min_amount}</div>
+                    </div>
+                    <div class="pc-amount-box">
+                        <div class="pca-label">Get Back</div>
+                        <div class="pca-value" style="color:#10b981;">₹${p.return_amount}</div>
+                    </div>
+                </div>
+                <button class="pc-action">
+                    <i class="fas fa-rocket"></i> Invest Now
+                </button>
+            </div>
+        `).join('');
+        document.getElementById('plansList').innerHTML = plansHtml;
+        
+        // Render Active
+        if (data.active.length > 0) {
+            var activeHtml = data.active.map(a => {
+                var now = new Date();
+                var start = new Date(a.started_at);
+                var mature = new Date(a.matures_at);
+                var totalSecs = (mature - start) / 1000;
+                var elapsed = (now - start) / 1000;
+                var progress = Math.min(100, (elapsed / totalSecs) * 100);
+                var canClaim = now >= mature;
+                var timeLeft = mature - now;
+                var timeLeftStr = canClaim ? 'Ready!' : formatTimeLeft(timeLeft);
+                
+                return `
+                    <div class="active-card">
+                        <div class="ac-head">
+                            <div class="ac-name">${a.icon || '💎'} ${a.name || a.plan_code}</div>
+                            <div class="ac-amount">+₹${a.return_amount}</div>
+                        </div>
+                        <div class="ac-progress-bar">
+                            <div class="ac-progress-fill" style="width:${progress}%"></div>
+                        </div>
+                        <div class="ac-info">
+                            <span>Invested: ₹${a.invested_amount}</span>
+                            <span>${timeLeftStr}</span>
+                        </div>
+                        <button class="ac-claim-btn ${canClaim ? 'ready' : ''}" 
+                                ${canClaim ? '' : 'disabled'} 
+                                onclick="claimInvestment(${a.id})">
+                            ${canClaim ? '🎁 Claim Now' : '⏳ Maturing...'}
+                        </button>
+                    </div>
+                `;
+            }).join('');
+            document.getElementById('activeList').innerHTML = activeHtml;
+        }
+        
+        // Render Completed
+        if (data.completed.length > 0) {
+            var historyHtml = data.completed.map(c => `
+                <div class="completed-card">
+                    <div class="cc-left">
+                        <div class="cc-icon">${c.icon || '✅'}</div>
+                        <div>
+                            <div style="font-weight:700;">${c.name || c.plan_code}</div>
+                            <div class="cc-date">Invested ₹${c.invested_amount} • ${new Date(c.started_at).toLocaleDateString('en-IN')}</div>
+                        </div>
+                    </div>
+                    <div class="cc-amount">+₹${c.return_amount}</div>
+                </div>
+            `).join('');
+            document.getElementById('historyList').innerHTML = historyHtml;
+        }
+    } catch(e) {
+        aToast('Failed to load', 'error');
+    }
+}
+
+function formatDuration(hours) {
+    if (hours < 24) return hours + ' hour' + (hours > 1 ? 's' : '');
+    var days = hours / 24;
+    return days + ' day' + (days > 1 ? 's' : '');
+}
+
+function formatTimeLeft(ms) {
+    var secs = Math.floor(ms / 1000);
+    var d = Math.floor(secs / 86400);
+    var h = Math.floor((secs % 86400) / 3600);
+    var m = Math.floor((secs % 3600) / 60);
+    if (d > 0) return d + 'd ' + h + 'h left';
+    if (h > 0) return h + 'h ' + m + 'm left';
+    return m + 'm left';
+}
+
+function openInvestModal(planId) {
+    var plan = allData.plans.find(p => p.id === planId);
+    if (!plan) return;
+    
+    selectedPlan = plan;
+    document.getElementById('modalPlanName').textContent = plan.icon + ' ' + plan.name;
+    document.getElementById('modalReturn').textContent = plan.return_percent;
+    document.getElementById('modalDuration').textContent = formatDuration(plan.duration_hours);
+    document.getElementById('investAmount').value = plan.min_amount;
+    document.getElementById('investAmount').min = plan.min_amount;
+    document.getElementById('investAmount').max = plan.max_amount;
+    updateReturn();
+    
+    document.getElementById('investModal').style.display = 'flex';
+}
+
+function closeModal() {
+    document.getElementById('investModal').style.display = 'none';
+    selectedPlan = null;
+}
+
+function setAmt(type) {
+    if (!selectedPlan) return;
+    var amt;
+    if (type === 'min') amt = selectedPlan.min_amount;
+    else if (type === 'max') amt = Math.min(selectedPlan.max_amount, allData.balance);
+    else amt = (selectedPlan.min_amount + selectedPlan.max_amount) / 2;
+    document.getElementById('investAmount').value = Math.floor(amt);
+    updateReturn();
+}
+
+document.getElementById('investAmount').addEventListener('input', updateReturn);
+
+function updateReturn() {
+    if (!selectedPlan) return;
+    var amt = parseFloat(document.getElementById('investAmount').value) || 0;
+    var ret = (amt * selectedPlan.return_amount) / selectedPlan.min_amount;
+    document.getElementById('modalReturnAmt').textContent = ret.toFixed(0);
+}
+
+async function confirmInvest() {
+    if (!selectedPlan) return;
+    var amt = parseFloat(document.getElementById('investAmount').value);
+    if (!amt || amt < selectedPlan.min_amount) {
+        aToast('Min ₹' + selectedPlan.min_amount, 'error');
+        return;
+    }
+    if (amt > selectedPlan.max_amount) {
+        aToast('Max ₹' + selectedPlan.max_amount, 'error');
+        return;
+    }
+    if (amt > allData.balance) {
+        aToast('Insufficient balance', 'error');
+        return;
+    }
+    
+    var btn = document.getElementById('confirmBtn');
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
+    btn.disabled = true;
+    
+    try {
+        var res = await fetch('/api/invest/create', {
+            method: 'POST',
+            headers: {'Content-Type':'application/json'},
+            body: JSON.stringify({plan_id: selectedPlan.id, amount: amt})
+        });
+        var data = await res.json();
+        
+        if (data.success) {
+            closeModal();
+            showSuccess('🎉', 'Invested Successfully!', '₹' + amt, data.message);
+            loadPlans();
+        } else {
+            aToast(data.message, 'error');
+            btn.innerHTML = '<i class="fas fa-check"></i> Invest Now';
+            btn.disabled = false;
+        }
+    } catch(e) {
+        aToast('Failed', 'error');
+        btn.innerHTML = '<i class="fas fa-check"></i> Invest Now';
+        btn.disabled = false;
+    }
+}
+
+async function claimInvestment(invId) {
+    if (!confirm('Claim this investment?')) return;
+    try {
+        var res = await fetch('/api/invest/claim/' + invId, {method: 'POST'});
+        var data = await res.json();
+        if (data.success) {
+            showSuccess('💰', 'Claimed!', '+₹' + data.amount.toFixed(0), data.message);
+            loadPlans();
+        } else {
+            aToast(data.message, 'error');
+        }
+    } catch(e) { aToast('Failed', 'error'); }
+}
+
+function showSuccess(icon, title, amount, msg) {
+    document.getElementById('successIcon').textContent = icon;
+    document.getElementById('successTitle').textContent = title;
+    document.getElementById('successAmount').textContent = amount;
+    document.getElementById('successMsg').textContent = msg;
+    document.getElementById('successPopup').style.display = 'flex';
+}
+
+function closeSuccess() {
+    document.getElementById('successPopup').style.display = 'none';
+}
+
+loadPlans();
+setInterval(loadPlans, 30000); // Refresh every 30 sec
+</script>
+
+</body>
+</html>
