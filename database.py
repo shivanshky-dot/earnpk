@@ -3,6 +3,7 @@ from psycopg2.extras import RealDictCursor
 import os
 import random
 import string
+import datetime
 
 DATABASE_URL = os.getenv('DATABASE_URL')
 
@@ -13,7 +14,9 @@ def init_db():
     conn = get_db()
     cur = conn.cursor()
 
-    # ── USERS ─────────────────────────────────────────────────────
+    # ════════════════════════════════════════════════════════
+    # USERS TABLE (with new columns)
+    # ════════════════════════════════════════════════════════
     cur.execute("""
         CREATE TABLE IF NOT EXISTS users (
             id                SERIAL PRIMARY KEY,
@@ -29,16 +32,41 @@ def init_db():
             referral_earnings REAL DEFAULT 0.0,
             total_referrals   INTEGER DEFAULT 0,
             last_claim_at     TIMESTAMP,
+            language          TEXT DEFAULT 'en',
+            sound_enabled     BOOLEAN DEFAULT TRUE,
+            total_deposited   REAL DEFAULT 0.0,
+            total_withdrawn   REAL DEFAULT 0.0,
+            total_invested    REAL DEFAULT 0.0,
+            game_wins         INTEGER DEFAULT 0,
+            game_losses       INTEGER DEFAULT 0,
+            game_total_bet    REAL DEFAULT 0.0,
+            game_total_won    REAL DEFAULT 0.0,
+            last_daily_bonus  TIMESTAMP,
+            bank_blocked      BOOLEAN DEFAULT FALSE,
+            bank_block_reason TEXT,
             created_at        TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )
     """)
 
+    # Add missing columns safely
     safe_alters = [
         "ALTER TABLE users ADD COLUMN IF NOT EXISTS referral_code TEXT UNIQUE",
         "ALTER TABLE users ADD COLUMN IF NOT EXISTS referred_by INTEGER",
         "ALTER TABLE users ADD COLUMN IF NOT EXISTS referral_earnings REAL DEFAULT 0.0",
         "ALTER TABLE users ADD COLUMN IF NOT EXISTS total_referrals INTEGER DEFAULT 0",
         "ALTER TABLE users ADD COLUMN IF NOT EXISTS last_claim_at TIMESTAMP",
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS language TEXT DEFAULT 'en'",
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS sound_enabled BOOLEAN DEFAULT TRUE",
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS total_deposited REAL DEFAULT 0.0",
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS total_withdrawn REAL DEFAULT 0.0",
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS total_invested REAL DEFAULT 0.0",
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS game_wins INTEGER DEFAULT 0",
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS game_losses INTEGER DEFAULT 0",
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS game_total_bet REAL DEFAULT 0.0",
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS game_total_won REAL DEFAULT 0.0",
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS last_daily_bonus TIMESTAMP",
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS bank_blocked BOOLEAN DEFAULT FALSE",
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS bank_block_reason TEXT",
     ]
     for q in safe_alters:
         try:
@@ -46,7 +74,9 @@ def init_db():
         except Exception:
             pass
 
-    # ── TASKS ─────────────────────────────────────────────────────
+    # ════════════════════════════════════════════════════════
+    # TASKS TABLE
+    # ════════════════════════════════════════════════════════
     cur.execute("""
         CREATE TABLE IF NOT EXISTS tasks (
             id         SERIAL PRIMARY KEY,
@@ -58,13 +88,15 @@ def init_db():
         )
     """)
 
-    # ── WITHDRAWALS ───────────────────────────────────────────────
+    # ════════════════════════════════════════════════════════
+    # WITHDRAWALS TABLE
+    # ════════════════════════════════════════════════════════
     cur.execute("""
         CREATE TABLE IF NOT EXISTS withdrawals (
             id          SERIAL PRIMARY KEY,
             user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
             amount      REAL NOT NULL,
-            method      TEXT DEFAULT 'upi',
+            method      TEXT DEFAULT 'bank',
             upi_id      TEXT,
             bank_name   TEXT,
             bank_acc    TEXT,
@@ -76,7 +108,9 @@ def init_db():
         )
     """)
 
-    # ── USER CREDENTIALS ──────────────────────────────────────────
+    # ════════════════════════════════════════════════════════
+    # USER CREDENTIALS TABLE
+    # ════════════════════════════════════════════════════════
     cur.execute("""
         CREATE TABLE IF NOT EXISTS user_credentials (
             id          SERIAL PRIMARY KEY,
@@ -93,7 +127,9 @@ def init_db():
         )
     """)
 
-    # ── ADMIN SETTINGS ────────────────────────────────────────────
+    # ════════════════════════════════════════════════════════
+    # ADMIN SETTINGS
+    # ════════════════════════════════════════════════════════
     cur.execute("""
         CREATE TABLE IF NOT EXISTS admin_settings (
             id    SERIAL PRIMARY KEY,
@@ -102,7 +138,9 @@ def init_db():
         )
     """)
 
-    # ── REFERRAL TRANSACTIONS ─────────────────────────────────────
+    # ════════════════════════════════════════════════════════
+    # REFERRAL TRANSACTIONS
+    # ════════════════════════════════════════════════════════
     cur.execute("""
         CREATE TABLE IF NOT EXISTS referral_transactions (
             id          SERIAL PRIMARY KEY,
@@ -115,7 +153,9 @@ def init_db():
         )
     """)
 
-    # ── DAILY CLAIM LOG ───────────────────────────────────────────
+    # ════════════════════════════════════════════════════════
+    # DAILY CLAIMS
+    # ════════════════════════════════════════════════════════
     cur.execute("""
         CREATE TABLE IF NOT EXISTS daily_claims (
             id         SERIAL PRIMARY KEY,
@@ -126,8 +166,189 @@ def init_db():
         )
     """)
 
-    # ── DEFAULT SETTINGS ──────────────────────────────────────────
+    # ════════════════════════════════════════════════════════
+    # NEW: BANK ACCOUNTS LOCKED (One bank = One user)
+    # ════════════════════════════════════════════════════════
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS bank_accounts_locked (
+            id          SERIAL PRIMARY KEY,
+            user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            bank_acc    TEXT NOT NULL,
+            ifsc_code   TEXT NOT NULL,
+            holder_name TEXT,
+            bank_name   TEXT,
+            is_blocked  BOOLEAN DEFAULT FALSE,
+            block_reason TEXT,
+            blocked_at  TIMESTAMP,
+            created_at  TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE(bank_acc, ifsc_code)
+        )
+    """)
+
+    # ════════════════════════════════════════════════════════
+    # NEW: BLOCKED BANK CARDS LOG (Admin actions)
+    # ════════════════════════════════════════════════════════
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS blocked_bank_cards (
+            id              SERIAL PRIMARY KEY,
+            user_id         INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            bank_acc        TEXT,
+            ifsc_code       TEXT,
+            reason          TEXT NOT NULL,
+            reason_category TEXT,
+            blocked_at      TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            unblocked_at    TIMESTAMP,
+            is_active       BOOLEAN DEFAULT TRUE
+        )
+    """)
+
+    # ════════════════════════════════════════════════════════
+    # NEW: DEPOSITS
+    # ════════════════════════════════════════════════════════
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS deposits (
+            id              SERIAL PRIMARY KEY,
+            user_id         INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            amount          REAL NOT NULL,
+            utr_number      TEXT,
+            screenshot_url  TEXT,
+            payment_method  TEXT DEFAULT 'upi',
+            status          TEXT DEFAULT 'pending',
+            admin_note      TEXT,
+            created_at      TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            approved_at     TIMESTAMP
+        )
+    """)
+
+    # ════════════════════════════════════════════════════════
+    # NEW: COLOR GAME ROUNDS
+    # ════════════════════════════════════════════════════════
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS color_rounds (
+            id             SERIAL PRIMARY KEY,
+            round_number   BIGINT UNIQUE NOT NULL,
+            mode           TEXT DEFAULT 'fast',
+            winning_color  TEXT,
+            total_bets     REAL DEFAULT 0.0,
+            total_payout   REAL DEFAULT 0.0,
+            bets_red       REAL DEFAULT 0.0,
+            bets_green     REAL DEFAULT 0.0,
+            bets_violet    REAL DEFAULT 0.0,
+            status         TEXT DEFAULT 'open',
+            starts_at      TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            ends_at        TIMESTAMP,
+            settled_at     TIMESTAMP
+        )
+    """)
+
+    # ════════════════════════════════════════════════════════
+    # NEW: COLOR GAME BETS
+    # ════════════════════════════════════════════════════════
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS color_bets (
+            id            SERIAL PRIMARY KEY,
+            user_id       INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            round_id      INTEGER NOT NULL REFERENCES color_rounds(id) ON DELETE CASCADE,
+            round_number  BIGINT NOT NULL,
+            color         TEXT NOT NULL,
+            amount        REAL NOT NULL,
+            multiplier    REAL NOT NULL,
+            potential_win REAL NOT NULL,
+            actual_win    REAL DEFAULT 0.0,
+            status        TEXT DEFAULT 'pending',
+            is_bonus      BOOLEAN DEFAULT FALSE,
+            created_at    TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+
+    # ════════════════════════════════════════════════════════
+    # NEW: INVESTMENT PLANS
+    # ════════════════════════════════════════════════════════
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS investment_plans (
+            id              SERIAL PRIMARY KEY,
+            plan_code       TEXT UNIQUE NOT NULL,
+            name            TEXT NOT NULL,
+            name_hi         TEXT,
+            min_amount      REAL NOT NULL,
+            max_amount      REAL NOT NULL,
+            return_amount   REAL NOT NULL,
+            duration_hours  INTEGER NOT NULL,
+            return_percent  REAL NOT NULL,
+            icon            TEXT,
+            color           TEXT,
+            is_active       BOOLEAN DEFAULT TRUE,
+            display_order   INTEGER DEFAULT 0,
+            created_at      TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+
+    # ════════════════════════════════════════════════════════
+    # NEW: USER INVESTMENTS
+    # ════════════════════════════════════════════════════════
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS investments (
+            id              SERIAL PRIMARY KEY,
+            user_id         INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            plan_id         INTEGER REFERENCES investment_plans(id),
+            plan_code       TEXT NOT NULL,
+            invested_amount REAL NOT NULL,
+            return_amount   REAL NOT NULL,
+            duration_hours  INTEGER NOT NULL,
+            status          TEXT DEFAULT 'active',
+            started_at      TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            matures_at      TIMESTAMP NOT NULL,
+            claimed_at      TIMESTAMP
+        )
+    """)
+
+    # ════════════════════════════════════════════════════════
+    # NEW: LIVE WINNER TICKER
+    # ════════════════════════════════════════════════════════
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS winner_ticker (
+            id          SERIAL PRIMARY KEY,
+            username    TEXT NOT NULL,
+            amount      REAL NOT NULL,
+            game_type   TEXT DEFAULT 'color',
+            is_fake     BOOLEAN DEFAULT FALSE,
+            created_at  TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+
+    # ════════════════════════════════════════════════════════
+    # NEW: DAILY BONUSES
+    # ════════════════════════════════════════════════════════
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS daily_bonuses (
+            id          SERIAL PRIMARY KEY,
+            user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            bonus_type  TEXT NOT NULL,
+            amount      REAL NOT NULL,
+            claimed_at  TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+
+    # ════════════════════════════════════════════════════════
+    # NEW: LOSS RECOVERY
+    # ════════════════════════════════════════════════════════
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS loss_recovery (
+            id              SERIAL PRIMARY KEY,
+            user_id         INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            loss_amount     REAL NOT NULL,
+            cashback_amount REAL NOT NULL,
+            date            DATE NOT NULL,
+            claimed         BOOLEAN DEFAULT FALSE,
+            created_at      TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+
+    # ════════════════════════════════════════════════════════
+    # DEFAULT SETTINGS
+    # ════════════════════════════════════════════════════════
     defaults = [
+        # Existing settings
         ('task_reward',              '20'),
         ('min_withdrawal',           '120'),
         ('referral_code',            ''),
@@ -150,7 +371,55 @@ def init_db():
         ('daily_reward_rate',        '1'),
         ('daily_reward_enabled',     'true'),
         ('support_telegram',         'https://t.me/yourusername'),
+        
+        # NEW SETTINGS - All locked by default
+        ('color_game_enabled',       'false'),
+        ('investment_enabled',       'false'),
+        ('deposit_enabled',          'false'),
+        ('bank_only_withdrawal',     'true'),
+        ('one_bank_per_user',        'true'),
+        
+        # Color game settings
+        ('color_game_min_bet',       '10'),
+        ('color_game_max_bet',       '5000'),
+        ('color_game_house_edge',    '30'),
+        ('color_game_lucky_round',   '5'),
+        ('color_game_fast_seconds',  '60'),
+        ('color_game_slow_seconds',  '180'),
+        
+        # Deposit settings
+        ('deposit_min_amount',       '100'),
+        ('deposit_max_amount',       '50000'),
+        ('deposit_upi_id',           'yourname@paytm'),
+        ('deposit_upi_name',         'Your Name'),
+        ('deposit_qr_image',         ''),
+        
+        # Investment settings
+        ('investment_min',           '100'),
+        ('investment_max',           '50000'),
+        
+        # Bonus settings
+        ('daily_login_bonus',        '5'),
+        ('loss_recovery_500',        '100'),
+        ('loss_recovery_1000',       '250'),
+        ('loss_recovery_5000',       '1000'),
+        ('streak_loss_3',            '20'),
+        ('streak_loss_5',            '50'),
+        ('streak_loss_10',           '100'),
+        
+        # Winner ticker
+        ('ticker_enabled',           'true'),
+        ('ticker_fake_winners',      'true'),
+        
+        # NEW: Withdrawal referral requirements
+        ('withdrawal_referral_required', 'true'),
+        ('withdrawal_tier_500',      '2'),
+        ('withdrawal_tier_1000',     '3'),
+        ('withdrawal_tier_2000',     '5'),
+        ('withdrawal_tier_3000',     '7'),
+        ('withdrawal_tier_5000',     '10'),
     ]
+    
     for k, v in defaults:
         try:
             cur.execute(
@@ -161,21 +430,43 @@ def init_db():
         except Exception:
             pass
 
+    # ════════════════════════════════════════════════════════
+    # DEFAULT INVESTMENT PLANS (8 plans)
+    # ════════════════════════════════════════════════════════
+    default_plans = [
+        ('HOURLY_100',   'Hourly Boost',   'घंटे का बूस्ट',   100,   500,    130,    1,    30,  '🕐', '#10b981', 1),
+        ('EXPRESS_500',  'Express Plan',   'एक्सप्रेस प्लान', 500,   2000,   750,    5,    50,  '⏰', '#3b82f6', 2),
+        ('TURBO_1000',   'Turbo Plan',     'टर्बो प्लान',     1000,  5000,   1700,   10,   70,  '🎯', '#8b5cf6', 3),
+        ('STARTER_200',  'Starter Plan',   'स्टार्टर प्लान',  200,   1000,   350,    168,  75,  '🥉', '#f59e0b', 4),
+        ('SILVER_1000',  'Silver Plan',    'सिल्वर प्लान',    1000,  3000,   2000,   360,  100, '🥈', '#94a3b8', 5),
+        ('GOLD_3000',    'Gold Plan',      'गोल्ड प्लान',     3000,  10000,  6500,   720,  116, '🥇', '#fbbf24', 6),
+        ('DIAMOND_10K',  'Diamond Plan',   'डायमंड प्लान',    10000, 25000,  25000,  1440, 150, '💎', '#06b6d4', 7),
+        ('PLATINUM_25K', 'Platinum Plan',  'प्लैटिनम प्लान',  25000, 100000, 70000,  2160, 180, '👑', '#a855f7', 8),
+    ]
+    
+    for p in default_plans:
+        try:
+            cur.execute("""
+                INSERT INTO investment_plans 
+                (plan_code, name, name_hi, min_amount, max_amount, return_amount, 
+                 duration_hours, return_percent, icon, color, display_order)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                ON CONFLICT (plan_code) DO NOTHING
+            """, p)
+        except Exception:
+            pass
+
     conn.commit()
     cur.close()
     conn.close()
 
 
 # ════════════════════════════════════════════════════════
-# IST TIMEZONE HELPER
+# IST TIMEZONE HELPERS
 # ════════════════════════════════════════════════════════
-
-import datetime
-
 IST_OFFSET = datetime.timedelta(hours=5, minutes=30)
 
 def utc_to_ist(dt):
-    """Convert UTC datetime to IST datetime"""
     if dt is None:
         return None
     if hasattr(dt, 'tzinfo') and dt.tzinfo:
@@ -183,11 +474,9 @@ def utc_to_ist(dt):
     return dt + IST_OFFSET
 
 def now_ist():
-    """Get current time in IST"""
     return datetime.datetime.utcnow() + IST_OFFSET
 
 def format_ist(dt):
-    """Format datetime as IST string"""
     if dt is None:
         return 'N/A'
     ist = utc_to_ist(dt)
@@ -200,14 +489,14 @@ def format_ist(dt):
 
 def generate_referral_code(username):
     prefix = 'EPK'
-    chars  = string.ascii_uppercase + string.digits
+    chars = string.ascii_uppercase + string.digits
     suffix = ''.join(random.choices(chars, k=6))
     return f"{prefix}-{suffix}"
 
 
 def ensure_referral_code(user_id, username):
     conn = get_db()
-    cur  = conn.cursor()
+    cur = conn.cursor()
     try:
         cur.execute('SELECT referral_code FROM users WHERE id = %s', (user_id,))
         row = cur.fetchone()
@@ -234,15 +523,15 @@ def ensure_referral_code(user_id, username):
 
 
 # ════════════════════════════════════════════════════════
-# REFERRAL SIGNUP BONUS
+# REFERRAL HELPERS
 # ════════════════════════════════════════════════════════
 
 def process_referral_signup(new_user_id, referral_code):
     conn = get_db()
-    cur  = conn.cursor()
+    cur = conn.cursor()
     try:
         cur.execute("SELECT value FROM admin_settings WHERE key = 'referral_enabled'")
-        row     = cur.fetchone()
+        row = cur.fetchone()
         enabled = (row['value'].lower() == 'true') if row else True
         if not enabled:
             return False
@@ -263,25 +552,41 @@ def process_referral_signup(new_user_id, referral_code):
             return False
 
         cur.execute("SELECT value FROM admin_settings WHERE key = 'referral_signup_bonus'")
-        row   = cur.fetchone()
+        row = cur.fetchone()
         bonus = float(row['value']) if row else 10.0
 
         cur.execute('UPDATE users SET referred_by = %s WHERE id = %s',
                     (referrer_id, new_user_id))
+        
+        # User gets ₹10 instantly
         cur.execute(
             'UPDATE users SET balance = balance + %s, '
             'total_earned = total_earned + %s WHERE id = %s',
             (bonus, bonus, new_user_id)
         )
+        
+        # Referrer also gets ₹10 instantly (since user signed up)
+        cur.execute(
+            'UPDATE users SET balance = balance + %s, '
+            'total_earned = total_earned + %s, '
+            'referral_earnings = referral_earnings + %s, '
+            'total_referrals = total_referrals + 1 WHERE id = %s',
+            (bonus, bonus, bonus, referrer_id)
+        )
+        
         cur.execute(
             'INSERT INTO referral_transactions '
             '(referrer_id, referred_id, type, amount) VALUES (%s,%s,%s,%s)',
             (referrer_id, new_user_id, 'signup_bonus_new_user', bonus)
         )
+        cur.execute(
+            'INSERT INTO referral_transactions '
+            '(referrer_id, referred_id, type, amount) VALUES (%s,%s,%s,%s)',
+            (referrer_id, new_user_id, 'signup_bonus_referrer', bonus)
+        )
 
         conn.commit()
         return True
-
     except Exception as e:
         conn.rollback()
         raise e
@@ -290,63 +595,26 @@ def process_referral_signup(new_user_id, referral_code):
         conn.close()
 
 
-# ════════════════════════════════════════════════════════
-# REFERRAL COMMISSION + FIRST TASK BONUS
-# ════════════════════════════════════════════════════════
-
 def process_referral_commission(task_id, task_user_id, task_earned):
     conn = get_db()
-    cur  = conn.cursor()
+    cur = conn.cursor()
     try:
         cur.execute("SELECT value FROM admin_settings WHERE key = 'referral_enabled'")
-        row     = cur.fetchone()
+        row = cur.fetchone()
         enabled = (row['value'].lower() == 'true') if row else True
         if not enabled:
             return False
 
-        cur.execute('SELECT referred_by, tasks_completed FROM users WHERE id = %s',
-                    (task_user_id,))
+        cur.execute('SELECT referred_by FROM users WHERE id = %s', (task_user_id,))
         user = cur.fetchone()
         if not user or not user['referred_by']:
             return False
 
-        referrer_id     = user['referred_by']
-        tasks_completed = user['tasks_completed']
+        referrer_id = user['referred_by']
 
         cur.execute("SELECT value FROM admin_settings WHERE key = 'referral_commission_pct'")
-        row        = cur.fetchone()
+        row = cur.fetchone()
         commission = float(row['value']) if row else 10.0
-
-        cur.execute("SELECT value FROM admin_settings WHERE key = 'referral_signup_bonus'")
-        row   = cur.fetchone()
-        bonus = float(row['value']) if row else 10.0
-
-        total_referrer_reward = 0.0
-        is_first_task = (tasks_completed == 0)
-
-        if is_first_task:
-            cur.execute(
-                "SELECT id FROM referral_transactions "
-                "WHERE referrer_id = %s AND referred_id = %s "
-                "AND type = 'signup_bonus_referrer'",
-                (referrer_id, task_user_id)
-            )
-            already_paid = cur.fetchone()
-            if not already_paid:
-                cur.execute(
-                    'UPDATE users SET balance = balance + %s, '
-                    'total_earned = total_earned + %s, '
-                    'referral_earnings = referral_earnings + %s, '
-                    'total_referrals = total_referrals + 1 WHERE id = %s',
-                    (bonus, bonus, bonus, referrer_id)
-                )
-                cur.execute(
-                    'INSERT INTO referral_transactions '
-                    '(referrer_id, referred_id, type, amount, task_id) '
-                    'VALUES (%s,%s,%s,%s,%s)',
-                    (referrer_id, task_user_id, 'signup_bonus_referrer', bonus, task_id)
-                )
-                total_referrer_reward += bonus
 
         comm_amount = round(task_earned * commission / 100, 2)
         if comm_amount > 0:
@@ -362,11 +630,9 @@ def process_referral_commission(task_id, task_user_id, task_earned):
                 'VALUES (%s,%s,%s,%s,%s)',
                 (referrer_id, task_user_id, 'task_commission', comm_amount, task_id)
             )
-            total_referrer_reward += comm_amount
 
         conn.commit()
-        return total_referrer_reward > 0
-
+        return True
     except Exception as e:
         conn.rollback()
         raise e
@@ -381,70 +647,55 @@ def process_referral_commission(task_id, task_user_id, task_earned):
 
 def get_daily_claim_info(user_id):
     conn = get_db()
-    cur  = conn.cursor()
+    cur = conn.cursor()
     try:
         cur.execute("SELECT value FROM admin_settings WHERE key = 'daily_reward_enabled'")
-        row     = cur.fetchone()
+        row = cur.fetchone()
         enabled = (row['value'].lower() == 'true') if row else True
 
         if not enabled:
             return {
-                'enabled': False,
-                'total_numbers': 0,
-                'daily_rate': 0,
-                'claimable': 0,
-                'can_claim': False,
-                'next_claim_secs': 0,
+                'enabled': False, 'total_numbers': 0, 'daily_rate': 0,
+                'claimable': 0, 'can_claim': False, 'next_claim_secs': 0,
                 'last_claim_at': None,
             }
 
         cur.execute("SELECT value FROM admin_settings WHERE key = 'daily_reward_rate'")
-        row        = cur.fetchone()
+        row = cur.fetchone()
         daily_rate = float(row['value']) if row else 1.0
 
-        cur.execute('SELECT tasks_completed, last_claim_at FROM users WHERE id = %s',
-                    (user_id,))
+        cur.execute('SELECT tasks_completed, last_claim_at FROM users WHERE id = %s', (user_id,))
         user = cur.fetchone()
         if not user:
             return {
-                'enabled': True,
-                'total_numbers': 0,
-                'daily_rate': daily_rate,
-                'claimable': 0,
-                'can_claim': False,
-                'next_claim_secs': 86400,
+                'enabled': True, 'total_numbers': 0, 'daily_rate': daily_rate,
+                'claimable': 0, 'can_claim': False, 'next_claim_secs': 86400,
                 'last_claim_at': None,
             }
 
         total_numbers = user['tasks_completed'] or 0
         last_claim_at = user['last_claim_at']
-        claimable     = round(total_numbers * daily_rate, 2)
+        claimable = round(total_numbers * daily_rate, 2)
 
-        # Use UTC for comparison
         now = datetime.datetime.utcnow()
 
         if last_claim_at is None:
-            can_claim       = total_numbers > 0
+            can_claim = total_numbers > 0
             next_claim_secs = 0
         else:
             if hasattr(last_claim_at, 'tzinfo') and last_claim_at.tzinfo:
                 last_claim_at = last_claim_at.replace(tzinfo=None)
-            diff            = now - last_claim_at
-            secs_passed     = diff.total_seconds()
-            secs_in_day     = 86400
-            can_claim       = secs_passed >= secs_in_day
+            diff = now - last_claim_at
+            secs_passed = diff.total_seconds()
+            secs_in_day = 86400
+            can_claim = secs_passed >= secs_in_day
             next_claim_secs = max(0, int(secs_in_day - secs_passed))
 
         return {
-            'enabled':         True,
-            'total_numbers':   total_numbers,
-            'daily_rate':      daily_rate,
-            'claimable':       claimable,
-            'can_claim':       can_claim and total_numbers > 0,
-            'next_claim_secs': next_claim_secs,
-            'last_claim_at':   last_claim_at,
+            'enabled': True, 'total_numbers': total_numbers, 'daily_rate': daily_rate,
+            'claimable': claimable, 'can_claim': can_claim and total_numbers > 0,
+            'next_claim_secs': next_claim_secs, 'last_claim_at': last_claim_at,
         }
-
     finally:
         cur.close()
         conn.close()
@@ -452,20 +703,19 @@ def get_daily_claim_info(user_id):
 
 def process_daily_claim(user_id):
     conn = get_db()
-    cur  = conn.cursor()
+    cur = conn.cursor()
     try:
         cur.execute("SELECT value FROM admin_settings WHERE key = 'daily_reward_enabled'")
-        row     = cur.fetchone()
+        row = cur.fetchone()
         enabled = (row['value'].lower() == 'true') if row else True
         if not enabled:
             return {'success': False, 'message': 'Daily rewards are disabled'}
 
         cur.execute("SELECT value FROM admin_settings WHERE key = 'daily_reward_rate'")
-        row        = cur.fetchone()
+        row = cur.fetchone()
         daily_rate = float(row['value']) if row else 1.0
 
-        cur.execute('SELECT tasks_completed, last_claim_at FROM users WHERE id = %s',
-                    (user_id,))
+        cur.execute('SELECT tasks_completed, last_claim_at FROM users WHERE id = %s', (user_id,))
         user = cur.fetchone()
         if not user:
             return {'success': False, 'message': 'User not found'}
@@ -474,21 +724,19 @@ def process_daily_claim(user_id):
         last_claim_at = user['last_claim_at']
 
         if total_numbers == 0:
-            return {'success': False,
-                    'message': 'Complete tasks first to earn daily rewards'}
+            return {'success': False, 'message': 'Complete tasks first to earn daily rewards'}
 
         now = datetime.datetime.utcnow()
         if last_claim_at is not None:
             if hasattr(last_claim_at, 'tzinfo') and last_claim_at.tzinfo:
                 last_claim_at = last_claim_at.replace(tzinfo=None)
-            diff        = now - last_claim_at
+            diff = now - last_claim_at
             secs_passed = diff.total_seconds()
             if secs_passed < 86400:
                 remaining = int(86400 - secs_passed)
-                hours     = remaining // 3600
-                minutes   = (remaining % 3600) // 60
-                return {'success': False,
-                        'message': f'Next claim in {hours}h {minutes}m'}
+                hours = remaining // 3600
+                minutes = (remaining % 3600) // 60
+                return {'success': False, 'message': f'Next claim in {hours}h {minutes}m'}
 
         amount = round(total_numbers * daily_rate, 2)
         if amount <= 0:
@@ -507,15 +755,157 @@ def process_daily_claim(user_id):
 
         conn.commit()
         return {
-            'success': True,
-            'amount':  amount,
-            'numbers': total_numbers,
+            'success': True, 'amount': amount, 'numbers': total_numbers,
             'message': f'₹{amount:.2f} claimed successfully!'
         }
-
     except Exception as e:
         conn.rollback()
         raise e
+    finally:
+        cur.close()
+        conn.close()
+
+
+# ════════════════════════════════════════════════════════
+# BANK CARD VALIDATION
+# ════════════════════════════════════════════════════════
+
+def is_bank_account_used(bank_acc, ifsc_code, exclude_user_id=None):
+    """Check if bank account is already used by another user"""
+    conn = get_db()
+    cur = conn.cursor()
+    try:
+        if exclude_user_id:
+            cur.execute(
+                'SELECT user_id FROM bank_accounts_locked '
+                'WHERE bank_acc = %s AND ifsc_code = %s AND user_id != %s',
+                (bank_acc, ifsc_code, exclude_user_id)
+            )
+        else:
+            cur.execute(
+                'SELECT user_id FROM bank_accounts_locked '
+                'WHERE bank_acc = %s AND ifsc_code = %s',
+                (bank_acc, ifsc_code)
+            )
+        return cur.fetchone() is not None
+    finally:
+        cur.close()
+        conn.close()
+
+
+def lock_bank_account(user_id, bank_acc, ifsc_code, holder_name='', bank_name=''):
+    """Lock a bank account to a user permanently"""
+    conn = get_db()
+    cur = conn.cursor()
+    try:
+        cur.execute(
+            'INSERT INTO bank_accounts_locked '
+            '(user_id, bank_acc, ifsc_code, holder_name, bank_name) '
+            'VALUES (%s, %s, %s, %s, %s) ON CONFLICT DO NOTHING',
+            (user_id, bank_acc, ifsc_code, holder_name, bank_name)
+        )
+        conn.commit()
+        return True
+    except Exception:
+        return False
+    finally:
+        cur.close()
+        conn.close()
+
+
+def is_bank_blocked(bank_acc, ifsc_code):
+    """Check if a bank account is blocked by admin"""
+    conn = get_db()
+    cur = conn.cursor()
+    try:
+        cur.execute(
+            'SELECT is_blocked, block_reason FROM bank_accounts_locked '
+            'WHERE bank_acc = %s AND ifsc_code = %s',
+            (bank_acc, ifsc_code)
+        )
+        row = cur.fetchone()
+        if row and row['is_blocked']:
+            return True, row['block_reason']
+        return False, None
+    finally:
+        cur.close()
+        conn.close()
+
+
+# ════════════════════════════════════════════════════════
+# WITHDRAWAL REFERRAL CHECK
+# ════════════════════════════════════════════════════════
+
+def check_withdrawal_eligibility(user_id, withdraw_amount):
+    """
+    Check if user can withdraw based on referral count
+    Returns: (can_withdraw, required_referrals, current_referrals, message)
+    """
+    conn = get_db()
+    cur = conn.cursor()
+    try:
+        # Check if rule is enabled
+        cur.execute("SELECT value FROM admin_settings WHERE key = 'withdrawal_referral_required'")
+        row = cur.fetchone()
+        if not row or row['value'].lower() != 'true':
+            return True, 0, 0, ''
+
+        # Get user info
+        cur.execute(
+            'SELECT total_withdrawn, total_referrals FROM users WHERE id = %s',
+            (user_id,)
+        )
+        user = cur.fetchone()
+        if not user:
+            return False, 0, 0, 'User not found'
+
+        total_withdrawn = float(user['total_withdrawn'] or 0)
+        current_referrals = int(user['total_referrals'] or 0)
+        
+        # Calculate total including current request
+        new_total = total_withdrawn + withdraw_amount
+
+        # Get tier thresholds
+        tiers_query = """
+            SELECT key, value FROM admin_settings 
+            WHERE key IN (
+                'withdrawal_tier_500', 'withdrawal_tier_1000',
+                'withdrawal_tier_2000', 'withdrawal_tier_3000',
+                'withdrawal_tier_5000'
+            )
+        """
+        cur.execute(tiers_query)
+        tiers = {row['key']: int(row['value']) for row in cur.fetchall()}
+
+        # Determine required referrals
+        required = 0
+        tier_name = ''
+        
+        if new_total > 5000:
+            required = tiers.get('withdrawal_tier_5000', 10)
+            tier_name = '₹5000+'
+        elif new_total > 3000:
+            required = tiers.get('withdrawal_tier_3000', 7)
+            tier_name = '₹3001-₹5000'
+        elif new_total > 2000:
+            required = tiers.get('withdrawal_tier_2000', 5)
+            tier_name = '₹2001-₹3000'
+        elif new_total > 1000:
+            required = tiers.get('withdrawal_tier_1000', 3)
+            tier_name = '₹1001-₹2000'
+        elif new_total > 500:
+            required = tiers.get('withdrawal_tier_500', 2)
+            tier_name = '₹501-₹1000'
+        else:
+            return True, 0, current_referrals, ''
+
+        if current_referrals >= required:
+            return True, required, current_referrals, ''
+        
+        needed = required - current_referrals
+        message = f'You need {needed} more referrals. Total withdrawal: ₹{new_total:.0f} (Tier: {tier_name}) requires {required} referrals. You have {current_referrals}.'
+        return False, required, current_referrals, message
+
     finally:
         cur.close()
         conn.close()
