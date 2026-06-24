@@ -3,220 +3,353 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Investments — EarnPK Pro</title>
+    <title>💎 Investments — EarnPK Pro</title>
     <link rel="icon" type="image/png" href="{{ url_for('static', filename='logo.png') }}">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests">
     <style>
     *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-    body{font-family:'Inter',sans-serif;background:linear-gradient(180deg,#0a0f1e,#0d1a3d,#0a0f1e);color:#f1f5f9;min-height:100vh;padding-bottom:80px;}
+    body{font-family:'Inter',sans-serif;background:#050818;color:#f1f5f9;min-height:100vh;overflow-x:hidden;}
     
-    .header{background:linear-gradient(135deg,#1e3a8a,#3b82f6);padding:14px 20px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;}
-    .back-btn{background:none;border:none;color:#fff;font-size:20px;cursor:pointer;}
-    .header-title{font-size:18px;font-weight:800;}
-    .balance-pill{display:flex;align-items:center;gap:5px;background:rgba(255,255,255,0.2);border:1px solid rgba(255,255,255,0.3);padding:6px 12px;border-radius:20px;font-weight:700;}
-    
-    .container{max-width:600px;margin:0 auto;padding:16px;}
-    
-    .stats-row{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:20px;}
-    .stat-box{background:linear-gradient(135deg,#1a1040,#0d1a3d);border:1px solid rgba(99,102,241,0.3);border-radius:14px;padding:16px;}
-    .sb-label{font-size:11px;color:#94a3b8;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;}
-    .sb-value{font-size:22px;font-weight:900;}
-    .sb-value.green{color:#10b981;}
-    .sb-value.blue{color:#3b82f6;}
-    
-    .tabs{display:flex;background:#1a2235;border-radius:12px;padding:4px;margin-bottom:16px;}
-    .tab{flex:1;padding:10px;background:none;border:none;color:#94a3b8;font-size:13px;font-weight:700;border-radius:8px;cursor:pointer;}
-    .tab.active{background:linear-gradient(135deg,#3b82f6,#1e3a8a);color:#fff;}
-    
+    /* HEADER */
+    .header{background:linear-gradient(135deg,#0a1f3d,#1e3a8a,#0a1f3d);padding:14px 16px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:200;border-bottom:2px solid rgba(59,130,246,0.4);backdrop-filter:blur(10px);}
+    .back-btn{background:rgba(255,255,255,0.1);border:none;color:#fff;font-size:18px;cursor:pointer;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;transition:all 0.3s;}
+    .back-btn:hover{background:rgba(255,255,255,0.2);transform:scale(1.1);}
+    .header-title{font-size:20px;font-weight:900;background:linear-gradient(135deg,#60a5fa,#3b82f6);-webkit-background-clip:text;-webkit-text-fill-color:transparent;display:flex;align-items:center;gap:8px;}
+    .balance-pill{display:flex;align-items:center;gap:6px;background:linear-gradient(135deg,rgba(16,185,129,0.2),rgba(16,185,129,0.1));border:1.5px solid rgba(16,185,129,0.4);padding:8px 16px;border-radius:25px;font-weight:800;font-size:15px;color:#10b981;}
+
+    .container{max-width:560px;margin:0 auto;padding:16px;}
+
+    /* HERO BANNER */
+    .hero-banner{background:linear-gradient(135deg,#1e3a8a,#3b82f6,#60a5fa);border-radius:24px;padding:24px;margin-bottom:20px;position:relative;overflow:hidden;}
+    .hero-banner::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 70% 30%,rgba(255,255,255,0.15),transparent 60%);}
+    .hero-banner::after{content:'💎';position:absolute;font-size:120px;right:-20px;top:-20px;opacity:0.15;}
+    .hb-title{font-size:24px;font-weight:900;margin-bottom:6px;}
+    .hb-subtitle{font-size:14px;opacity:0.9;margin-bottom:14px;}
+    .hb-stats{display:flex;gap:16px;}
+    .hb-stat{flex:1;background:rgba(255,255,255,0.15);backdrop-filter:blur(10px);border-radius:12px;padding:12px;text-align:center;}
+    .hbs-label{font-size:10px;text-transform:uppercase;letter-spacing:1px;opacity:0.8;margin-bottom:4px;}
+    .hbs-value{font-size:18px;font-weight:800;}
+
+    /* TABS */
+    .tabs{display:flex;background:rgba(59,130,246,0.1);border:1.5px solid rgba(59,130,246,0.3);border-radius:16px;padding:5px;margin-bottom:18px;}
+    .tab{flex:1;padding:12px;border:none;background:none;color:#94a3b8;font-size:13px;font-weight:700;border-radius:12px;cursor:pointer;transition:all 0.4s;}
+    .tab.active{background:linear-gradient(135deg,#3b82f6,#1e3a8a);color:#fff;box-shadow:0 4px 20px rgba(59,130,246,0.4);}
+    .tab .badge{background:rgba(255,255,255,0.25);padding:2px 8px;border-radius:10px;font-size:11px;margin-left:4px;}
+
     .section{display:none;}
     .section.active{display:block;}
+
+    /* PLAN CARDS */
+    .plan-card{background:linear-gradient(145deg,#0a1230,#0d1a3d);border:2px solid;border-radius:20px;padding:20px;margin-bottom:14px;cursor:pointer;transition:all 0.4s cubic-bezier(0.34,1.56,0.64,1);position:relative;overflow:hidden;}
+    .plan-card::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 100% 0%,rgba(255,255,255,0.05),transparent 50%);pointer-events:none;}
+    .plan-card:hover{transform:translateY(-6px) scale(1.02);box-shadow:0 20px 50px rgba(0,0,0,0.5);}
+
+    .plan-card.short{border-color:rgba(16,185,129,0.4);}
+    .plan-card.medium{border-color:rgba(59,130,246,0.4);}
+    .plan-card.long{border-color:rgba(139,92,246,0.4);}
+    .plan-card.premium{border-color:rgba(245,158,11,0.4);}
+
+    .pc-tag{position:absolute;top:14px;right:14px;padding:5px 12px;border-radius:20px;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:1px;backdrop-filter:blur(10px);}
+    .pc-tag.hot{background:rgba(239,68,68,0.2);color:#fca5a5;border:1px solid rgba(239,68,68,0.3);animation:pulse 2s infinite;}
+    .pc-tag.popular{background:rgba(245,158,11,0.2);color:#fbbf24;border:1px solid rgba(245,158,11,0.3);}
+    .pc-tag.best{background:rgba(16,185,129,0.2);color:#10b981;border:1px solid rgba(16,185,129,0.3);}
+    @keyframes pulse{0%,100%{transform:scale(1);}50%{transform:scale(1.05);}}
+
+    .pc-head{display:flex;align-items:center;gap:14px;margin-bottom:16px;}
+    .pc-icon{font-size:42px;animation:floatIcon 3s ease-in-out infinite;}
+    @keyframes floatIcon{0%,100%{transform:translateY(0);}50%{transform:translateY(-4px);}}
+    .pc-info h3{font-size:19px;font-weight:800;margin-bottom:2px;}
+    .pc-duration{font-size:12px;color:#94a3b8;display:flex;align-items:center;gap:4px;}
+
+    .pc-return-row{background:linear-gradient(135deg,rgba(16,185,129,0.1),rgba(16,185,129,0.05));border:1px solid rgba(16,185,129,0.3);border-radius:14px;padding:14px;margin-bottom:14px;text-align:center;}
+    .pcr-label{font-size:11px;color:#94a3b8;text-transform:uppercase;letter-spacing:1px;margin-bottom:4px;}
+    .pcr-amount{font-size:32px;font-weight:900;color:#10b981;text-shadow:0 0 20px rgba(16,185,129,0.3);}
+    .pcr-pct{display:inline-block;background:rgba(16,185,129,0.2);color:#10b981;padding:3px 10px;border-radius:12px;font-size:13px;font-weight:700;margin-top:4px;}
+
+    .pc-details{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;}
+    .pc-detail{background:rgba(255,255,255,0.05);border-radius:10px;padding:10px;text-align:center;}
+    .pcd-label{font-size:10px;color:#94a3b8;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;}
+    .pcd-value{font-size:15px;font-weight:800;}
+
+    .pc-btn{width:100%;padding:14px;border:none;border-radius:14px;color:#fff;font-size:15px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:all 0.3s;text-transform:uppercase;letter-spacing:1px;}
+    .pc-btn.short{background:linear-gradient(135deg,#10b981,#065f46);box-shadow:0 4px 20px rgba(16,185,129,0.3);}
+    .pc-btn.medium{background:linear-gradient(135deg,#3b82f6,#1e3a8a);box-shadow:0 4px 20px rgba(59,130,246,0.3);}
+    .pc-btn.long{background:linear-gradient(135deg,#8b5cf6,#4c1d95);box-shadow:0 4px 20px rgba(139,92,246,0.3);}
+    .pc-btn.premium{background:linear-gradient(135deg,#f59e0b,#d97706);box-shadow:0 4px 20px rgba(245,158,11,0.3);}
+    .pc-btn:hover{transform:translateY(-2px);}
+
+    /* CATEGORY HEADER */
+    .category-header{display:flex;align-items:center;gap:10px;margin:24px 0 14px;}
+    .category-header h3{font-size:16px;font-weight:800;}
+    .category-line{flex:1;height:1px;background:linear-gradient(90deg,rgba(255,255,255,0.2),transparent);}
+
+    /* ACTIVE CARDS */
+    .active-card{background:linear-gradient(145deg,#0a1230,#0d1a3d);border:1.5px solid rgba(16,185,129,0.3);border-radius:16px;padding:16px;margin-bottom:12px;position:relative;overflow:hidden;}
+    .ac-pulse{position:absolute;top:14px;right:14px;width:10px;height:10px;background:#10b981;border-radius:50%;animation:livePulse 1.5s infinite;}
+    @keyframes livePulse{0%,100%{box-shadow:0 0 0 0 rgba(16,185,129,0.7);}50%{box-shadow:0 0 0 8px rgba(16,185,129,0);}}
     
-    .plan-card{background:linear-gradient(135deg,#1a2235,#0d1a3d);border:2px solid;border-radius:16px;padding:20px;margin-bottom:14px;transition:all 0.3s;cursor:pointer;}
-    .plan-card:hover{transform:translateY(-4px);box-shadow:0 15px 40px rgba(0,0,0,0.3);}
-    
-    .pc-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
-    .pc-left{display:flex;align-items:center;gap:12px;}
-    .pc-icon{font-size:36px;}
-    .pc-info h3{font-size:18px;font-weight:800;margin-bottom:2px;}
-    .pc-info .duration{font-size:12px;color:#94a3b8;}
-    .pc-return{text-align:right;}
-    .pc-return-pct{font-size:24px;font-weight:900;}
-    .pc-return-label{font-size:10px;color:#94a3b8;text-transform:uppercase;}
-    
-    .pc-amounts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;}
-    .pc-amount-box{background:rgba(255,255,255,0.05);border-radius:10px;padding:10px;text-align:center;}
-    .pca-label{font-size:10px;color:#94a3b8;text-transform:uppercase;margin-bottom:4px;}
-    .pca-value{font-size:14px;font-weight:800;}
-    
-    .pc-action{width:100%;padding:12px;background:linear-gradient(135deg,#3b82f6,#1e3a8a);border:none;color:#fff;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;}
-    .pc-action:hover{transform:scale(1.02);}
-    
-    .active-card{background:linear-gradient(135deg,rgba(16,185,129,0.15),rgba(59,130,246,0.1));border:1px solid rgba(16,185,129,0.3);border-radius:14px;padding:16px;margin-bottom:12px;}
-    .ac-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
-    .ac-name{font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px;}
-    .ac-amount{color:#10b981;font-weight:800;}
-    .ac-progress-bar{height:8px;background:rgba(255,255,255,0.1);border-radius:4px;overflow:hidden;margin:10px 0;}
-    .ac-progress-fill{height:100%;background:linear-gradient(90deg,#10b981,#34d399);transition:width 1s;}
-    .ac-info{display:flex;justify-content:space-between;font-size:12px;color:#94a3b8;margin-bottom:10px;}
-    .ac-claim-btn{width:100%;padding:10px;background:linear-gradient(135deg,#10b981,#059669);border:none;color:#fff;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;}
-    .ac-claim-btn:disabled{background:#475569;cursor:not-allowed;opacity:0.6;}
-    .ac-claim-btn.ready{animation:pulse 2s infinite;}
-    @keyframes pulse{0%,100%{transform:scale(1);}50%{transform:scale(1.03);}}
-    
-    .completed-card{background:#1a2235;border:1px solid rgba(255,255,255,0.1);border-radius:10px;padding:12px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;}
+    .ac-head{display:flex;align-items:center;gap:12px;margin-bottom:14px;}
+    .ac-icon{font-size:32px;}
+    .ac-info{flex:1;}
+    .ac-name{font-size:16px;font-weight:800;margin-bottom:2px;}
+    .ac-status{font-size:11px;color:#10b981;font-weight:700;text-transform:uppercase;letter-spacing:1px;}
+    .ac-return{font-size:18px;font-weight:900;color:#10b981;}
+
+    .ac-progress-wrap{margin-bottom:12px;}
+    .ac-progress-bar{height:10px;background:rgba(255,255,255,0.08);border-radius:5px;overflow:hidden;margin-bottom:6px;position:relative;}
+    .ac-progress-fill{height:100%;background:linear-gradient(90deg,#10b981,#34d399);border-radius:5px;transition:width 1s ease;position:relative;}
+    .ac-progress-fill::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,0.3),transparent);animation:progressShine 2s infinite;}
+    @keyframes progressShine{from{transform:translateX(-100%);}to{transform:translateX(100%);}}
+    .ac-progress-text{display:flex;justify-content:space-between;font-size:11px;color:#94a3b8;}
+
+    .ac-stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px;}
+    .ac-stat{background:rgba(255,255,255,0.05);border-radius:8px;padding:8px;text-align:center;}
+    .acs-label{font-size:9px;color:#64748b;text-transform:uppercase;margin-bottom:2px;}
+    .acs-value{font-size:13px;font-weight:700;}
+
+    .ac-claim-btn{width:100%;padding:12px;border:none;border-radius:12px;color:#fff;font-size:14px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:all 0.3s;}
+    .ac-claim-btn.ready{background:linear-gradient(135deg,#10b981,#059669);animation:claimReady 1.5s infinite;}
+    @keyframes claimReady{0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(16,185,129,0.6);}50%{transform:scale(1.02);box-shadow:0 0 0 8px rgba(16,185,129,0);}}
+    .ac-claim-btn.waiting{background:rgba(255,255,255,0.08);color:#64748b;cursor:not-allowed;}
+
+    /* COMPLETED HISTORY */
+    .completed-card{background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:14px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;}
     .cc-left{display:flex;align-items:center;gap:10px;}
-    .cc-icon{font-size:24px;}
-    .cc-amount{color:#10b981;font-weight:700;}
+    .cc-icon-small{font-size:24px;}
+    .cc-name{font-size:14px;font-weight:700;}
     .cc-date{font-size:11px;color:#64748b;}
+    .cc-amount{text-align:right;}
+    .cc-earned{font-size:16px;font-weight:800;color:#10b981;}
+    .cc-status{font-size:10px;color:#94a3b8;text-transform:uppercase;}
+
+    /* EMPTY STATE */
+    .empty-state{text-align:center;padding:60px 20px;color:#64748b;}
+    .es-icon{font-size:60px;margin-bottom:16px;opacity:0.5;}
+    .es-title{font-size:18px;font-weight:700;color:#94a3b8;margin-bottom:8px;}
+    .es-desc{font-size:13px;line-height:1.6;}
+
+    /* CONFIRM POPUP */
+    .confirm-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.9);z-index:5000;display:none;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(8px);}
+    .confirm-box{background:linear-gradient(145deg,#0a1230,#0d1a3d);border:2px solid;border-radius:24px;padding:28px 24px;max-width:420px;width:100%;max-height:90vh;overflow-y:auto;animation:confirmPop 0.4s cubic-bezier(0.34,1.56,0.64,1);}
+    @keyframes confirmPop{from{transform:scale(0.7);opacity:0;}to{transform:scale(1);opacity:1;}}
+    .confirm-box.short{border-color:rgba(16,185,129,0.5);}
+    .confirm-box.medium{border-color:rgba(59,130,246,0.5);}
+    .confirm-box.long{border-color:rgba(139,92,246,0.5);}
+    .confirm-box.premium{border-color:rgba(245,158,11,0.5);}
     
-    .empty{text-align:center;padding:40px;color:#64748b;}
-    .empty i{font-size:48px;margin-bottom:14px;display:block;}
+    .cb-header{text-align:center;margin-bottom:20px;}
+    .cb-icon-big{font-size:64px;margin-bottom:8px;}
+    .cb-plan-name{font-size:22px;font-weight:900;margin-bottom:4px;}
+    .cb-plan-duration{font-size:13px;color:#94a3b8;}
     
-    .modal-ov{position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(6px);}
-    .modal{background:#141d2e;border-radius:20px;max-width:420px;width:100%;padding:28px;}
-    .modal h3{font-size:20px;font-weight:800;margin-bottom:6px;text-align:center;}
-    .modal p{font-size:13px;color:#94a3b8;text-align:center;margin-bottom:20px;}
-    .modal-plan{background:rgba(59,130,246,0.1);border:1px solid rgba(59,130,246,0.3);border-radius:12px;padding:14px;margin-bottom:16px;text-align:center;}
-    .mp-name{font-size:16px;font-weight:800;margin-bottom:4px;}
-    .mp-return{font-size:24px;font-weight:900;color:#10b981;}
-    .mp-info{font-size:12px;color:#94a3b8;margin-top:4px;}
-    .input-grp{margin-bottom:16px;}
-    .input-grp label{display:block;font-size:12px;color:#94a3b8;margin-bottom:6px;font-weight:600;}
-    .input-grp input{width:100%;padding:14px;background:#0a0f1e;border:1.5px solid rgba(255,255,255,0.1);color:#fff;border-radius:10px;font-size:18px;font-weight:700;text-align:center;outline:none;}
-    .quick-amts{display:flex;gap:6px;margin-top:8px;}
-    .qa-btn{flex:1;padding:8px;background:#1a2235;border:1px solid rgba(255,255,255,0.1);color:#94a3b8;border-radius:8px;font-size:12px;cursor:pointer;}
-    .modal-actions{display:flex;gap:10px;}
-    .ma-btn{flex:1;padding:14px;border:none;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;}
-    .ma-cancel{background:#1a2235;color:#94a3b8;}
-    .ma-confirm{background:linear-gradient(135deg,#3b82f6,#1e3a8a);color:#fff;}
+    .cb-amount-section{background:rgba(255,255,255,0.05);border-radius:14px;padding:16px;margin-bottom:14px;}
+    .cb-amount-label{font-size:11px;color:#94a3b8;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;text-align:center;}
+    .cb-amount-input{width:100%;background:none;border:none;color:#fff;font-size:32px;font-weight:900;text-align:center;outline:none;padding:8px;}
+    .cb-range{font-size:11px;color:#64748b;text-align:center;margin-top:4px;}
     
-    .success-popup{position:fixed;inset:0;background:rgba(0,0,0,0.9);z-index:9999;display:none;align-items:center;justify-content:center;padding:20px;}
-    .sp-box{background:linear-gradient(145deg,#0d1117,#141d2e);border:2px solid #10b981;border-radius:24px;padding:40px 30px;text-align:center;max-width:380px;width:100%;}
-    .sp-icon{font-size:60px;margin-bottom:14px;}
-    .sp-title{font-size:24px;font-weight:900;color:#10b981;margin-bottom:10px;}
-    .sp-amount{font-size:36px;font-weight:900;color:#fff;margin-bottom:8px;}
-    .sp-msg{font-size:14px;color:#94a3b8;margin-bottom:20px;}
-    .sp-btn{background:linear-gradient(135deg,#10b981,#059669);border:none;color:#fff;padding:14px 32px;border-radius:12px;font-weight:700;cursor:pointer;}
-    
-    #aToast{position:fixed;bottom:24px;right:24px;min-width:280px;z-index:9999;display:none;border-radius:10px;overflow:hidden;}
-    .at-inner{padding:14px 18px;display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600;}
-    .at-s{background:#065f46;color:#34d399;}
-    .at-e{background:#7f1d1d;color:#fca5a5;}
-    .at-i{background:#1e3a5f;color:#93c5fd;}
+    .cb-quick-amts{display:flex;gap:6px;margin-top:10px;}
+    .cb-quick-btn{flex:1;padding:8px;background:rgba(59,130,246,0.1);border:1px solid rgba(59,130,246,0.2);color:#60a5fa;border-radius:8px;font-size:11px;font-weight:700;cursor:pointer;}
+    .cb-quick-btn:hover{background:rgba(59,130,246,0.2);}
+
+    .cb-return-display{background:linear-gradient(135deg,rgba(16,185,129,0.15),rgba(16,185,129,0.05));border:1.5px solid rgba(16,185,129,0.4);border-radius:14px;padding:14px;margin-bottom:14px;text-align:center;}
+    .cb-rd-label{font-size:11px;color:#94a3b8;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;}
+    .cb-rd-amount{font-size:36px;font-weight:900;color:#10b981;text-shadow:0 0 20px rgba(16,185,129,0.3);}
+    .cb-rd-profit{font-size:13px;color:#34d399;margin-top:4px;}
+
+    .cb-info-rows{margin-bottom:18px;}
+    .cb-info-row{display:flex;justify-content:space-between;padding:8px 0;font-size:13px;border-bottom:1px solid rgba(255,255,255,0.05);}
+    .cb-info-row:last-child{border-bottom:none;}
+    .cb-info-row .label{color:#94a3b8;}
+    .cb-info-row .value{font-weight:700;}
+
+    .cb-warning{background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.3);border-radius:10px;padding:10px;margin-bottom:16px;font-size:12px;color:#fbbf24;display:flex;align-items:center;gap:8px;}
+
+    .cb-actions{display:flex;gap:10px;}
+    .cb-cancel{flex:1;padding:14px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.1);border-radius:14px;color:#94a3b8;font-size:14px;font-weight:700;cursor:pointer;}
+    .cb-confirm{flex:1.5;padding:14px;border:none;border-radius:14px;color:#fff;font-size:15px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;}
+    .cb-confirm.short{background:linear-gradient(135deg,#10b981,#065f46);}
+    .cb-confirm.medium{background:linear-gradient(135deg,#3b82f6,#1e3a8a);}
+    .cb-confirm.long{background:linear-gradient(135deg,#8b5cf6,#4c1d95);}
+    .cb-confirm.premium{background:linear-gradient(135deg,#f59e0b,#d97706);}
+    .cb-confirm:disabled{opacity:0.5;cursor:not-allowed;}
+
+    /* SUCCESS POPUP */
+    .success-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.95);z-index:9999;display:none;align-items:center;justify-content:center;padding:20px;}
+    .success-box{background:linear-gradient(145deg,#0d1117,#0a2a1a);border:3px solid #10b981;border-radius:28px;padding:40px 28px;text-align:center;max-width:400px;width:100%;animation:successPop 0.6s cubic-bezier(0.34,1.56,0.64,1);position:relative;overflow:hidden;}
+    @keyframes successPop{from{transform:scale(0.5) rotate(-10deg);opacity:0;}to{transform:scale(1) rotate(0deg);opacity:1;}}
+    .success-box::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 50% 0%,rgba(16,185,129,0.2),transparent 60%);pointer-events:none;}
+    .sb-confetti{position:absolute;font-size:20px;animation:confettiFall 3s ease infinite;}
+    .sb-emoji{font-size:80px;margin-bottom:14px;display:block;animation:emojiBounce 0.5s ease;}
+    @keyframes emojiBounce{0%{transform:scale(0);}60%{transform:scale(1.3);}100%{transform:scale(1);}}
+    .sb-title{font-size:28px;font-weight:900;color:#10b981;margin-bottom:8px;}
+    .sb-amount{font-size:48px;font-weight:900;color:#fff;margin-bottom:8px;text-shadow:0 0 30px rgba(16,185,129,0.4);}
+    .sb-msg{font-size:14px;color:#94a3b8;margin-bottom:24px;line-height:1.6;}
+    .sb-info{background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.3);border-radius:12px;padding:12px;margin-bottom:20px;font-size:13px;}
+    .sb-btn{width:100%;padding:16px;background:linear-gradient(135deg,#10b981,#059669);border:none;color:#fff;border-radius:16px;font-size:16px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;}
+
+    #iToast{position:fixed;bottom:24px;right:24px;min-width:280px;z-index:9999;display:none;border-radius:14px;overflow:hidden;}
+    .it-inner{padding:14px 18px;display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600;}
+    .it-s{background:rgba(16,185,129,0.95);color:#fff;}
+    .it-e{background:rgba(239,68,68,0.95);color:#fff;}
+    .it-i{background:rgba(59,130,246,0.95);color:#fff;}
+
+    @media(max-width:600px){
+        .container{padding:12px;}
+        .pcr-amount{font-size:28px;}
+        .cb-rd-amount{font-size:30px;}
+        .cb-amount-input{font-size:28px;}
+    }
     </style>
 </head>
 <body>
 
 <div class="header">
     <button class="back-btn" onclick="window.location.href='/'"><i class="fas fa-arrow-left"></i></button>
-    <div class="header-title">💎 Investments</div>
-    <div class="balance-pill">
-        <i class="fas fa-wallet"></i>
-        <span id="userBalance">{{ "%.0f"|format(user.balance) }}</span>
-    </div>
+    <div class="header-title">💎 Invest</div>
+    <div class="balance-pill"><i class="fas fa-wallet"></i> ₹<span id="userBal">{{ "%.0f"|format(user.balance) }}</span></div>
 </div>
 
 <div class="container">
 
-    <div class="stats-row">
-        <div class="stat-box">
-            <div class="sb-label">💰 Balance</div>
-            <div class="sb-value green">₹<span id="statBalance">{{ "%.0f"|format(user.balance) }}</span></div>
-        </div>
-        <div class="stat-box">
-            <div class="sb-label">📊 Total Invested</div>
-            <div class="sb-value blue">₹<span id="statInvested">0</span></div>
+    <div class="hero-banner">
+        <div class="hb-title">💎 Smart Investments</div>
+        <div class="hb-subtitle">Grow your money with guaranteed returns!</div>
+        <div class="hb-stats">
+            <div class="hb-stat">
+                <div class="hbs-label">Balance</div>
+                <div class="hbs-value">₹<span id="heroBal">{{ "%.0f"|format(user.balance) }}</span></div>
+            </div>
+            <div class="hb-stat">
+                <div class="hbs-label">Total Invested</div>
+                <div class="hbs-value">₹<span id="heroInvested">0</span></div>
+            </div>
         </div>
     </div>
 
     <div class="tabs">
-        <button class="tab active" onclick="switchTab('plans', this)">📋 Plans</button>
-        <button class="tab" onclick="switchTab('active', this)">⏳ Active</button>
-        <button class="tab" onclick="switchTab('history', this)">📜 History</button>
+        <button class="tab active" onclick="switchTab('plans',this)">📋 Plans</button>
+        <button class="tab" onclick="switchTab('active',this)">⏳ Active<span class="badge" id="activeBadge">0</span></button>
+        <button class="tab" onclick="switchTab('history',this)">📜 History</button>
     </div>
 
     <div class="section active" id="sec-plans">
         <div id="plansList">
-            <div class="empty"><i class="fas fa-spinner fa-spin"></i>Loading plans...</div>
+            <div class="empty-state"><div class="es-icon"><i class="fas fa-spinner fa-spin"></i></div><div class="es-title">Loading plans...</div></div>
         </div>
     </div>
 
     <div class="section" id="sec-active">
         <div id="activeList">
-            <div class="empty"><i class="fas fa-clock"></i>No active investments</div>
+            <div class="empty-state">
+                <div class="es-icon">⏳</div>
+                <div class="es-title">No active investments</div>
+                <div class="es-desc">Start investing to see your active plans here</div>
+            </div>
         </div>
     </div>
 
     <div class="section" id="sec-history">
         <div id="historyList">
-            <div class="empty"><i class="fas fa-history"></i>No investment history</div>
+            <div class="empty-state">
+                <div class="es-icon">📜</div>
+                <div class="es-title">No investment history</div>
+                <div class="es-desc">Your completed investments will appear here</div>
+            </div>
         </div>
     </div>
 
 </div>
 
-<div id="investModal" class="modal-ov" style="display:none;">
-    <div class="modal">
-        <h3>💰 Confirm Investment</h3>
-        <p>Review your investment details</p>
-        
-        <div class="modal-plan">
-            <div class="mp-name" id="modalPlanName">Plan Name</div>
-            <div class="mp-return">+<span id="modalReturn">0</span>%</div>
-            <div class="mp-info" id="modalDuration">Duration</div>
+<!-- CONFIRM POPUP -->
+<div class="confirm-overlay" id="confirmOverlay">
+    <div class="confirm-box" id="confirmBox">
+        <div class="cb-header">
+            <div class="cb-icon-big" id="cbIcon">💎</div>
+            <div class="cb-plan-name" id="cbPlanName">Plan Name</div>
+            <div class="cb-plan-duration" id="cbDuration">Duration</div>
         </div>
-        
-        <div class="input-grp">
-            <label>Investment Amount (₹)</label>
-            <input type="number" id="investAmount" placeholder="Enter amount" min="0">
-            <div class="quick-amts">
-                <button class="qa-btn" onclick="setAmt('min')">Min</button>
-                <button class="qa-btn" onclick="setAmt('half')">50%</button>
-                <button class="qa-btn" onclick="setAmt('max')">Max</button>
+
+        <div class="cb-amount-section">
+            <div class="cb-amount-label">💰 Investment Amount</div>
+            <input type="number" class="cb-amount-input" id="cbAmount" value="100" oninput="updateReturn()">
+            <div class="cb-range" id="cbRange">Min: ₹100 | Max: ₹500</div>
+            <div class="cb-quick-amts">
+                <button class="cb-quick-btn" onclick="setQuickAmt('min')">Min</button>
+                <button class="cb-quick-btn" onclick="setQuickAmt('half')">50%</button>
+                <button class="cb-quick-btn" onclick="setQuickAmt('max')">Max</button>
+                <button class="cb-quick-btn" onclick="setQuickAmt('balance')">All</button>
             </div>
         </div>
-        
-        <div style="background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.3);border-radius:10px;padding:12px;margin-bottom:16px;text-align:center;">
-            <div style="font-size:12px;color:#94a3b8;margin-bottom:4px;">You will receive</div>
-            <div style="font-size:24px;font-weight:900;color:#10b981;">₹<span id="modalReturnAmt">0</span></div>
+
+        <div class="cb-return-display">
+            <div class="cb-rd-label">🎁 You Will Receive</div>
+            <div class="cb-rd-amount">₹<span id="cbReturnAmt">0</span></div>
+            <div class="cb-rd-profit">Profit: ₹<span id="cbProfit">0</span></div>
         </div>
-        
-        <div class="modal-actions">
-            <button class="ma-btn ma-cancel" onclick="closeModal()">Cancel</button>
-            <button class="ma-btn ma-confirm" onclick="confirmInvest()" id="confirmBtn">
-                <i class="fas fa-check"></i> Invest Now
+
+        <div class="cb-info-rows">
+            <div class="cb-info-row">
+                <span class="label">📊 Return %</span>
+                <span class="value" style="color:#10b981;" id="cbReturnPct">+0%</span>
+            </div>
+            <div class="cb-info-row">
+                <span class="label">⏱ Duration</span>
+                <span class="value" id="cbDurationText">--</span>
+            </div>
+            <div class="cb-info-row">
+                <span class="label">📅 Maturity Date</span>
+                <span class="value" id="cbMaturity">--</span>
+            </div>
+            <div class="cb-info-row">
+                <span class="label">💼 Plan Type</span>
+                <span class="value" id="cbType">--</span>
+            </div>
+        </div>
+
+        <div class="cb-warning">
+            <i class="fas fa-info-circle"></i>
+            <span>Funds locked until maturity. Auto-credit on completion.</span>
+        </div>
+
+        <div class="cb-actions">
+            <button class="cb-cancel" onclick="closeConfirm()">Cancel</button>
+            <button class="cb-confirm" id="cbConfirmBtn" onclick="doInvest()">
+                <i class="fas fa-rocket"></i> Confirm Invest
             </button>
         </div>
     </div>
 </div>
 
-<div id="successPopup" class="success-popup">
-    <div class="sp-box">
-        <div class="sp-icon" id="successIcon">🎉</div>
-        <div class="sp-title" id="successTitle">Success!</div>
-        <div class="sp-amount" id="successAmount">₹0</div>
-        <div class="sp-msg" id="successMsg">Investment created!</div>
-        <button class="sp-btn" onclick="closeSuccess()">Continue</button>
+<!-- SUCCESS POPUP -->
+<div class="success-overlay" id="successOverlay">
+    <div class="success-box">
+        <span class="sb-emoji" id="sbEmoji">🎉</span>
+        <div class="sb-title" id="sbTitle">Investment Created!</div>
+        <div class="sb-amount" id="sbAmount">₹0</div>
+        <div class="sb-msg" id="sbMsg">Your money is now growing!</div>
+        <div class="sb-info" id="sbInfo"></div>
+        <button class="sb-btn" onclick="closeSuccess()">
+            <i class="fas fa-check"></i> Continue
+        </button>
     </div>
 </div>
 
-<div id="aToast"><div class="at-inner" id="aToastInner"></div></div>
+<div id="iToast"><div class="it-inner" id="itInner"></div></div>
 
 <script>
 var selectedPlan = null;
 var allData = null;
 
-function aToast(msg, type) {
+function iToast(msg, type) {
     type = type || 'success';
-    var t = document.getElementById('aToast');
-    var i = document.getElementById('aToastInner');
-    var icons = {success:'fa-check-circle',error:'fa-times-circle',info:'fa-info-circle'};
-    var cls = {success:'at-s',error:'at-e',info:'at-i'};
-    i.className = 'at-inner ' + cls[type];
-    i.innerHTML = '<i class="fas '+icons[type]+'"></i> ' + msg;
+    var t = document.getElementById('iToast');
+    var i = document.getElementById('itInner');
+    i.className = 'it-inner it-' + type[0];
+    i.innerHTML = '<i class="fas fa-'+(type==='success'?'check-circle':type==='error'?'times-circle':'info-circle')+'"></i> ' + msg;
     t.style.display = 'block';
-    setTimeout(() => t.style.display = 'none', 3500);
+    setTimeout(() => t.style.display = 'none', 3000);
 }
 
 function switchTab(name, btn) {
@@ -226,115 +359,28 @@ function switchTab(name, btn) {
     document.getElementById('sec-'+name).classList.add('active');
 }
 
-async function loadPlans() {
-    try {
-        var res = await fetch('/api/invest/list');
-        var data = await res.json();
-        if (!data.success) { aToast(data.message, 'error'); return; }
-        
-        allData = data;
-        document.getElementById('userBalance').textContent = data.balance.toFixed(0);
-        document.getElementById('statBalance').textContent = data.balance.toFixed(0);
-        document.getElementById('statInvested').textContent = data.total_invested.toFixed(0);
-        
-        // Render Plans
-        var plansHtml = data.plans.map(p => `
-            <div class="plan-card" style="border-color:${p.color || '#3b82f6'};" onclick='openInvestModal(${p.id})'>
-                <div class="pc-head">
-                    <div class="pc-left">
-                        <div class="pc-icon">${p.icon || '💎'}</div>
-                        <div class="pc-info">
-                            <h3>${p.name}</h3>
-                            <div class="duration">${formatDuration(p.duration_hours)}</div>
-                        </div>
-                    </div>
-                    <div class="pc-return">
-                        <div class="pc-return-pct" style="color:${p.color || '#3b82f6'};">+${p.return_percent}%</div>
-                        <div class="pc-return-label">Returns</div>
-                    </div>
-                </div>
-                <div class="pc-amounts">
-                    <div class="pc-amount-box">
-                        <div class="pca-label">Invest</div>
-                        <div class="pca-value">₹${p.min_amount}</div>
-                    </div>
-                    <div class="pc-amount-box">
-                        <div class="pca-label">Get Back</div>
-                        <div class="pca-value" style="color:#10b981;">₹${p.return_amount}</div>
-                    </div>
-                </div>
-                <button class="pc-action">
-                    <i class="fas fa-rocket"></i> Invest Now
-                </button>
-            </div>
-        `).join('');
-        document.getElementById('plansList').innerHTML = plansHtml;
-        
-        // Render Active
-        if (data.active.length > 0) {
-            var activeHtml = data.active.map(a => {
-                var now = new Date();
-                var start = new Date(a.started_at);
-                var mature = new Date(a.matures_at);
-                var totalSecs = (mature - start) / 1000;
-                var elapsed = (now - start) / 1000;
-                var progress = Math.min(100, (elapsed / totalSecs) * 100);
-                var canClaim = now >= mature;
-                var timeLeft = mature - now;
-                var timeLeftStr = canClaim ? 'Ready!' : formatTimeLeft(timeLeft);
-                
-                return `
-                    <div class="active-card">
-                        <div class="ac-head">
-                            <div class="ac-name">${a.icon || '💎'} ${a.name || a.plan_code}</div>
-                            <div class="ac-amount">+₹${a.return_amount}</div>
-                        </div>
-                        <div class="ac-progress-bar">
-                            <div class="ac-progress-fill" style="width:${progress}%"></div>
-                        </div>
-                        <div class="ac-info">
-                            <span>Invested: ₹${a.invested_amount}</span>
-                            <span>${timeLeftStr}</span>
-                        </div>
-                        <button class="ac-claim-btn ${canClaim ? 'ready' : ''}" 
-                                ${canClaim ? '' : 'disabled'} 
-                                onclick="claimInvestment(${a.id})">
-                            ${canClaim ? '🎁 Claim Now' : '⏳ Maturing...'}
-                        </button>
-                    </div>
-                `;
-            }).join('');
-            document.getElementById('activeList').innerHTML = activeHtml;
-        }
-        
-        // Render Completed
-        if (data.completed.length > 0) {
-            var historyHtml = data.completed.map(c => `
-                <div class="completed-card">
-                    <div class="cc-left">
-                        <div class="cc-icon">${c.icon || '✅'}</div>
-                        <div>
-                            <div style="font-weight:700;">${c.name || c.plan_code}</div>
-                            <div class="cc-date">Invested ₹${c.invested_amount} • ${new Date(c.started_at).toLocaleDateString('en-IN')}</div>
-                        </div>
-                    </div>
-                    <div class="cc-amount">+₹${c.return_amount}</div>
-                </div>
-            `).join('');
-            document.getElementById('historyList').innerHTML = historyHtml;
-        }
-    } catch(e) {
-        aToast('Failed to load', 'error');
-    }
+function getPlanCategory(hours) {
+    if (hours < 24) return 'short';
+    if (hours <= 168) return 'medium';
+    if (hours <= 720) return 'long';
+    return 'premium';
+}
+
+function getTagForPlan(hours, pct) {
+    if (hours === 1) return {text:'⚡ INSTANT', cls:'hot'};
+    if (hours <= 10) return {text:'🔥 POPULAR', cls:'popular'};
+    if (pct >= 150) return {text:'💎 BEST', cls:'best'};
+    return null;
 }
 
 function formatDuration(hours) {
-    if (hours < 24) return hours + ' hour' + (hours > 1 ? 's' : '');
+    if (hours < 24) return hours + ' Hour' + (hours > 1 ? 's' : '');
     var days = hours / 24;
-    return days + ' day' + (days > 1 ? 's' : '');
+    return days + ' Day' + (days > 1 ? 's' : '');
 }
 
 function formatTimeLeft(ms) {
+    if (ms <= 0) return 'Ready!';
     var secs = Math.floor(ms / 1000);
     var d = Math.floor(secs / 86400);
     var h = Math.floor((secs % 86400) / 3600);
@@ -344,118 +390,274 @@ function formatTimeLeft(ms) {
     return m + 'm left';
 }
 
-function openInvestModal(planId) {
+async function loadPlans() {
+    try {
+        var res = await fetch('/api/invest/list');
+        var data = await res.json();
+        if (!data.success) { iToast(data.message, 'error'); return; }
+        
+        allData = data;
+        document.getElementById('userBal').textContent = data.balance.toFixed(0);
+        document.getElementById('heroBal').textContent = data.balance.toFixed(0);
+        document.getElementById('heroInvested').textContent = data.total_invested.toFixed(0);
+        document.getElementById('activeBadge').textContent = data.active.length;
+        
+        // Group plans by category
+        var shortPlans = data.plans.filter(p => p.duration_hours < 24);
+        var mediumPlans = data.plans.filter(p => p.duration_hours >= 24 && p.duration_hours <= 168);
+        var longPlans = data.plans.filter(p => p.duration_hours > 168 && p.duration_hours <= 720);
+        var premiumPlans = data.plans.filter(p => p.duration_hours > 720);
+        
+        var html = '';
+        
+        if (shortPlans.length > 0) {
+            html += '<div class="category-header"><h3>⚡ Short Term (Hours)</h3><div class="category-line"></div></div>';
+            html += shortPlans.map(p => renderPlan(p)).join('');
+        }
+        if (mediumPlans.length > 0) {
+            html += '<div class="category-header"><h3>📅 Medium Term (Days)</h3><div class="category-line"></div></div>';
+            html += mediumPlans.map(p => renderPlan(p)).join('');
+        }
+        if (longPlans.length > 0) {
+            html += '<div class="category-header"><h3>💼 Long Term</h3><div class="category-line"></div></div>';
+            html += longPlans.map(p => renderPlan(p)).join('');
+        }
+        if (premiumPlans.length > 0) {
+            html += '<div class="category-header"><h3>👑 Premium Plans</h3><div class="category-line"></div></div>';
+            html += premiumPlans.map(p => renderPlan(p)).join('');
+        }
+        
+        document.getElementById('plansList').innerHTML = html;
+        
+        // Render Active
+        if (data.active.length > 0) {
+            document.getElementById('activeList').innerHTML = data.active.map(a => renderActive(a)).join('');
+        }
+        
+        // Render History
+        if (data.completed.length > 0) {
+            document.getElementById('historyList').innerHTML = data.completed.map(c => `
+                <div class="completed-card">
+                    <div class="cc-left">
+                        <div class="cc-icon-small">${c.icon || '✅'}</div>
+                        <div>
+                            <div class="cc-name">${c.name || c.plan_code}</div>
+                            <div class="cc-date">₹${c.invested_amount} • ${new Date(c.started_at).toLocaleDateString('en-IN')}</div>
+                        </div>
+                    </div>
+                    <div class="cc-amount">
+                        <div class="cc-earned">+₹${c.return_amount}</div>
+                        <div class="cc-status">${c.status === 'claimed' ? '✅ Claimed' : 'Completed'}</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+    } catch(e) {
+        iToast('Failed to load plans', 'error');
+    }
+}
+
+function renderPlan(p) {
+    var cat = getPlanCategory(p.duration_hours);
+    var tag = getTagForPlan(p.duration_hours, p.return_percent);
+    return `
+        <div class="plan-card ${cat}" onclick='openInvest(${p.id})'>
+            ${tag ? `<div class="pc-tag ${tag.cls}">${tag.text}</div>` : ''}
+            <div class="pc-head">
+                <div class="pc-icon">${p.icon || '💎'}</div>
+                <div class="pc-info">
+                    <h3>${p.name}</h3>
+                    <div class="pc-duration"><i class="fas fa-clock"></i> ${formatDuration(p.duration_hours)}</div>
+                </div>
+            </div>
+            <div class="pc-return-row">
+                <div class="pcr-label">You Get Back</div>
+                <div class="pcr-amount">₹${p.return_amount}</div>
+                <div class="pcr-pct">+${p.return_percent}% Returns</div>
+            </div>
+            <div class="pc-details">
+                <div class="pc-detail">
+                    <div class="pcd-label">Min Invest</div>
+                    <div class="pcd-value">₹${p.min_amount}</div>
+                </div>
+                <div class="pc-detail">
+                    <div class="pcd-label">Max Invest</div>
+                    <div class="pcd-value">₹${p.max_amount}</div>
+                </div>
+            </div>
+            <button class="pc-btn ${cat}">
+                <i class="fas fa-rocket"></i> Invest Now
+            </button>
+        </div>
+    `;
+}
+
+function renderActive(a) {
+    var now = new Date();
+    var start = new Date(a.started_at);
+    var mature = new Date(a.matures_at);
+    var totalSecs = (mature - start) / 1000;
+    var elapsed = (now - start) / 1000;
+    var progress = Math.min(100, Math.max(0, (elapsed / totalSecs) * 100));
+    var canClaim = now >= mature;
+    var timeLeft = mature - now;
+    
+    return `
+        <div class="active-card">
+            <div class="ac-pulse"></div>
+            <div class="ac-head">
+                <div class="ac-icon">${a.icon || '💎'}</div>
+                <div class="ac-info">
+                    <div class="ac-name">${a.name || a.plan_code}</div>
+                    <div class="ac-status">${canClaim ? '✅ READY TO CLAIM' : '⏳ MATURING'}</div>
+                </div>
+                <div class="ac-return">+₹${a.return_amount}</div>
+            </div>
+            <div class="ac-progress-wrap">
+                <div class="ac-progress-bar">
+                    <div class="ac-progress-fill" style="width:${progress}%"></div>
+                </div>
+                <div class="ac-progress-text">
+                    <span>${progress.toFixed(0)}% Complete</span>
+                    <span>${formatTimeLeft(timeLeft)}</span>
+                </div>
+            </div>
+            <div class="ac-stats-row">
+                <div class="ac-stat">
+                    <div class="acs-label">Invested</div>
+                    <div class="acs-value">₹${a.invested_amount}</div>
+                </div>
+                <div class="ac-stat">
+                    <div class="acs-label">Profit</div>
+                    <div class="acs-value" style="color:#10b981;">+₹${(a.return_amount - a.invested_amount).toFixed(0)}</div>
+                </div>
+                <div class="ac-stat">
+                    <div class="acs-label">Total</div>
+                    <div class="acs-value">₹${a.return_amount}</div>
+                </div>
+            </div>
+            <button class="ac-claim-btn ${canClaim ? 'ready' : 'waiting'}" ${canClaim ? '' : 'disabled'} onclick="claimInvest(${a.id})">
+                ${canClaim ? '🎁 CLAIM ₹' + a.return_amount + ' NOW' : '⏳ Maturing in ' + formatTimeLeft(timeLeft)}
+            </button>
+        </div>
+    `;
+}
+
+function openInvest(planId) {
     var plan = allData.plans.find(p => p.id === planId);
     if (!plan) return;
     
     selectedPlan = plan;
-    document.getElementById('modalPlanName').textContent = plan.icon + ' ' + plan.name;
-    document.getElementById('modalReturn').textContent = plan.return_percent;
-    document.getElementById('modalDuration').textContent = formatDuration(plan.duration_hours);
-    document.getElementById('investAmount').value = plan.min_amount;
-    document.getElementById('investAmount').min = plan.min_amount;
-    document.getElementById('investAmount').max = plan.max_amount;
-    updateReturn();
+    var cat = getPlanCategory(plan.duration_hours);
     
-    document.getElementById('investModal').style.display = 'flex';
+    document.getElementById('confirmBox').className = 'confirm-box ' + cat;
+    document.getElementById('cbConfirmBtn').className = 'cb-confirm ' + cat;
+    document.getElementById('cbIcon').textContent = plan.icon || '💎';
+    document.getElementById('cbPlanName').textContent = plan.name;
+    document.getElementById('cbDuration').textContent = formatDuration(plan.duration_hours);
+    document.getElementById('cbAmount').value = plan.min_amount;
+    document.getElementById('cbAmount').min = plan.min_amount;
+    document.getElementById('cbAmount').max = plan.max_amount;
+    document.getElementById('cbRange').textContent = 'Min: ₹' + plan.min_amount + ' | Max: ₹' + plan.max_amount;
+    document.getElementById('cbReturnPct').textContent = '+' + plan.return_percent + '%';
+    document.getElementById('cbDurationText').textContent = formatDuration(plan.duration_hours);
+    document.getElementById('cbType').textContent = cat.charAt(0).toUpperCase() + cat.slice(1) + ' Term';
+    
+    var mature = new Date(Date.now() + plan.duration_hours * 3600000);
+    document.getElementById('cbMaturity').textContent = mature.toLocaleString('en-IN', {day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+    
+    updateReturn();
+    document.getElementById('confirmOverlay').style.display = 'flex';
 }
 
-function closeModal() {
-    document.getElementById('investModal').style.display = 'none';
-    selectedPlan = null;
+function updateReturn() {
+    if (!selectedPlan) return;
+    var amt = parseFloat(document.getElementById('cbAmount').value) || 0;
+    var ret = (amt * selectedPlan.return_amount) / selectedPlan.min_amount;
+    var profit = ret - amt;
+    document.getElementById('cbReturnAmt').textContent = ret.toFixed(0);
+    document.getElementById('cbProfit').textContent = profit.toFixed(0);
 }
 
-function setAmt(type) {
+function setQuickAmt(type) {
     if (!selectedPlan) return;
     var amt;
     if (type === 'min') amt = selectedPlan.min_amount;
     else if (type === 'max') amt = Math.min(selectedPlan.max_amount, allData.balance);
-    else amt = (selectedPlan.min_amount + selectedPlan.max_amount) / 2;
-    document.getElementById('investAmount').value = Math.floor(amt);
+    else if (type === 'half') amt = (selectedPlan.min_amount + selectedPlan.max_amount) / 2;
+    else if (type === 'balance') amt = Math.min(selectedPlan.max_amount, allData.balance);
+    document.getElementById('cbAmount').value = Math.floor(amt);
     updateReturn();
 }
 
-document.getElementById('investAmount').addEventListener('input', updateReturn);
-
-function updateReturn() {
-    if (!selectedPlan) return;
-    var amt = parseFloat(document.getElementById('investAmount').value) || 0;
-    var ret = (amt * selectedPlan.return_amount) / selectedPlan.min_amount;
-    document.getElementById('modalReturnAmt').textContent = ret.toFixed(0);
+function closeConfirm() {
+    document.getElementById('confirmOverlay').style.display = 'none';
+    selectedPlan = null;
 }
 
-async function confirmInvest() {
+async function doInvest() {
     if (!selectedPlan) return;
-    var amt = parseFloat(document.getElementById('investAmount').value);
-    if (!amt || amt < selectedPlan.min_amount) {
-        aToast('Min ₹' + selectedPlan.min_amount, 'error');
-        return;
-    }
-    if (amt > selectedPlan.max_amount) {
-        aToast('Max ₹' + selectedPlan.max_amount, 'error');
-        return;
-    }
-    if (amt > allData.balance) {
-        aToast('Insufficient balance', 'error');
-        return;
-    }
+    var amt = parseFloat(document.getElementById('cbAmount').value);
+    if (!amt || amt < selectedPlan.min_amount) { iToast('Min ₹' + selectedPlan.min_amount, 'error'); return; }
+    if (amt > selectedPlan.max_amount) { iToast('Max ₹' + selectedPlan.max_amount, 'error'); return; }
+    if (amt > allData.balance) { iToast('Insufficient balance!', 'error'); return; }
     
-    var btn = document.getElementById('confirmBtn');
+    var btn = document.getElementById('cbConfirmBtn');
     btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
     btn.disabled = true;
     
     try {
         var res = await fetch('/api/invest/create', {
-            method: 'POST',
-            headers: {'Content-Type':'application/json'},
-            body: JSON.stringify({plan_id: selectedPlan.id, amount: amt})
+            method:'POST', headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({plan_id:selectedPlan.id, amount:amt})
         });
         var data = await res.json();
-        
         if (data.success) {
-            closeModal();
-            showSuccess('🎉', 'Invested Successfully!', '₹' + amt, data.message);
+            closeConfirm();
+            showSuccess('🎉', 'Investment Created!', '₹' + amt, 
+                'You will receive <strong>₹' + data.return_amount + '</strong> on maturity!',
+                data.message);
             loadPlans();
         } else {
-            aToast(data.message, 'error');
-            btn.innerHTML = '<i class="fas fa-check"></i> Invest Now';
-            btn.disabled = false;
+            iToast(data.message, 'error');
         }
-    } catch(e) {
-        aToast('Failed', 'error');
-        btn.innerHTML = '<i class="fas fa-check"></i> Invest Now';
-        btn.disabled = false;
-    }
+    } catch(e) { iToast('Failed', 'error'); }
+    
+    btn.innerHTML = '<i class="fas fa-rocket"></i> Confirm Invest';
+    btn.disabled = false;
 }
 
-async function claimInvestment(invId) {
+async function claimInvest(id) {
     if (!confirm('Claim this investment?')) return;
     try {
-        var res = await fetch('/api/invest/claim/' + invId, {method: 'POST'});
+        var res = await fetch('/api/invest/claim/' + id, {method:'POST'});
         var data = await res.json();
         if (data.success) {
-            showSuccess('💰', 'Claimed!', '+₹' + data.amount.toFixed(0), data.message);
+            showSuccess('💰', 'Claimed Successfully!', '+₹' + data.amount.toFixed(0), 
+                'Money has been added to your wallet!', '');
             loadPlans();
         } else {
-            aToast(data.message, 'error');
+            iToast(data.message, 'error');
         }
-    } catch(e) { aToast('Failed', 'error'); }
+    } catch(e) { iToast('Failed', 'error'); }
 }
 
-function showSuccess(icon, title, amount, msg) {
-    document.getElementById('successIcon').textContent = icon;
-    document.getElementById('successTitle').textContent = title;
-    document.getElementById('successAmount').textContent = amount;
-    document.getElementById('successMsg').textContent = msg;
-    document.getElementById('successPopup').style.display = 'flex';
+function showSuccess(emoji, title, amount, msg, info) {
+    document.getElementById('sbEmoji').textContent = emoji;
+    document.getElementById('sbTitle').textContent = title;
+    document.getElementById('sbAmount').textContent = amount;
+    document.getElementById('sbMsg').innerHTML = msg;
+    document.getElementById('sbInfo').innerHTML = info;
+    document.getElementById('sbInfo').style.display = info ? 'block' : 'none';
+    document.getElementById('successOverlay').style.display = 'flex';
 }
 
 function closeSuccess() {
-    document.getElementById('successPopup').style.display = 'none';
+    document.getElementById('successOverlay').style.display = 'none';
 }
 
 loadPlans();
-setInterval(loadPlans, 30000); // Refresh every 30 sec
+setInterval(loadPlans, 30000);
 </script>
 
 </body>
