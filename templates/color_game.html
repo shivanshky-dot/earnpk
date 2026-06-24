@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Color Game — EarnPK Pro</title>
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='logo.png') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'Inter',sans-serif;background:linear-gradient(180deg,#0a0f1e,#1a0a3e,#0a0f1e);color:#f1f5f9;min-height:100vh;padding-bottom:80px;}
+    
+    .game-header{background:linear-gradient(135deg,#1a1040,#0d1a3d);padding:14px 20px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;border-bottom:1px solid rgba(99,102,241,0.3);}
+    .gh-back{background:none;border:none;color:#fff;font-size:20px;cursor:pointer;}
+    .gh-title{font-size:18px;font-weight:800;text-align:center;}
+    .gh-balance{display:flex;align-items:center;gap:5px;background:rgba(16,185,129,0.15);border:1px solid rgba(16,185,129,0.3);padding:6px 12px;border-radius:20px;font-weight:700;color:#10b981;}
+    
+    .winner-ticker{background:linear-gradient(90deg,#dc2626,#f59e0b,#dc2626);padding:8px 0;overflow:hidden;position:relative;}
+    .ticker-content{display:flex;gap:30px;white-space:nowrap;animation:scrollTicker 30s linear infinite;}
+    @keyframes scrollTicker{from{transform:translateX(100%);}to{transform:translateX(-100%);}}
+    .ticker-item{display:inline-flex;align-items:center;gap:6px;color:#fff;font-size:13px;font-weight:600;}
+    .ticker-item .amount{color:#fef3c7;font-weight:800;}
+    
+    .container{max-width:600px;margin:0 auto;padding:16px;}
+    
+    .mode-tabs{display:flex;background:#1a2235;border:1px solid rgba(255,255,255,0.1);border-radius:12px;padding:4px;margin-bottom:16px;}
+    .mode-tab{flex:1;padding:10px;border:none;background:none;color:#94a3b8;font-size:13px;font-weight:700;border-radius:8px;cursor:pointer;transition:all 0.3s;}
+    .mode-tab.active{background:linear-gradient(135deg,#6366f1,#4f46e5);color:#fff;}
+    
+    .round-info{background:linear-gradient(135deg,#1a1040,#0d1a3d);border:1px solid rgba(99,102,241,0.3);border-radius:14px;padding:20px;margin-bottom:16px;text-align:center;}
+    .ri-label{font-size:11px;color:#94a3b8;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;}
+    .ri-number{font-size:14px;color:#fbbf24;font-weight:700;margin-bottom:14px;}
+    .timer-circle{position:relative;width:120px;height:120px;margin:0 auto 16px;}
+    .timer-svg{transform:rotate(-90deg);}
+    .timer-bg{fill:none;stroke:rgba(255,255,255,0.1);stroke-width:6;}
+    .timer-progress{fill:none;stroke:#10b981;stroke-width:6;stroke-linecap:round;transition:stroke-dashoffset 1s linear;}
+    .timer-text{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;}
+    .timer-num{font-size:36px;font-weight:900;color:#fff;line-height:1;}
+    .timer-lbl{font-size:11px;color:#94a3b8;text-transform:uppercase;letter-spacing:1px;margin-top:4px;}
+    .lucky-badge{background:linear-gradient(135deg,#f59e0b,#fbbf24);color:#fff;padding:4px 12px;border-radius:20px;font-size:11px;font-weight:800;display:inline-block;margin-top:8px;animation:pulse 2s infinite;}
+    @keyframes pulse{0%,100%{transform:scale(1);}50%{transform:scale(1.05);}}
+    
+    .colors-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px;}
+    .color-btn{position:relative;border-radius:14px;padding:24px 12px;border:none;cursor:pointer;color:#fff;font-weight:800;transition:all 0.3s;overflow:hidden;min-height:120px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;}
+    .color-btn:hover{transform:translateY(-4px);box-shadow:0 12px 30px rgba(0,0,0,0.4);}
+    .color-btn.red{background:linear-gradient(135deg,#dc2626,#7f1d1d);}
+    .color-btn.green{background:linear-gradient(135deg,#10b981,#065f46);}
+    .color-btn.violet{background:linear-gradient(135deg,#8b5cf6,#581c87);}
+    .cb-icon{font-size:32px;}
+    .cb-name{font-size:16px;text-transform:uppercase;letter-spacing:1px;}
+    .cb-mult{font-size:14px;background:rgba(0,0,0,0.3);padding:3px 10px;border-radius:20px;font-weight:700;}
+    .cb-mybet{font-size:11px;background:rgba(255,255,255,0.2);padding:2px 8px;border-radius:10px;margin-top:4px;}
+    
+    .bet-amount-section{background:#1a2235;border:1px solid rgba(255,255,255,0.1);border-radius:14px;padding:16px;margin-bottom:16px;}
+    .bas-label{font-size:11px;color:#94a3b8;text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;}
+    .bet-amounts{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;}
+    .bet-amt-btn{flex:1;min-width:60px;padding:10px;background:#0a0f1e;border:1.5px solid rgba(255,255,255,0.1);color:#fff;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;transition:all 0.2s;}
+    .bet-amt-btn:hover,.bet-amt-btn.active{border-color:#6366f1;background:rgba(99,102,241,0.15);}
+    .custom-amount-wrap{display:flex;gap:8px;}
+    .custom-amount-wrap input{flex:1;padding:12px;background:#0a0f1e;border:1.5px solid rgba(255,255,255,0.1);color:#fff;border-radius:10px;font-size:15px;outline:none;}
+    
+    .last-result{background:linear-gradient(135deg,rgba(245,158,11,0.1),rgba(239,68,68,0.05));border:1px solid rgba(245,158,11,0.3);border-radius:12px;padding:14px;margin-bottom:16px;text-align:center;}
+    .lr-title{font-size:12px;color:#fbbf24;font-weight:700;margin-bottom:6px;}
+    .lr-text{font-size:14px;color:#fff;}
+    .lr-text strong{color:#fbbf24;}
+    
+    .history-section{background:#1a2235;border:1px solid rgba(255,255,255,0.1);border-radius:14px;padding:16px;margin-bottom:16px;}
+    .hs-title{font-size:13px;color:#94a3b8;text-transform:uppercase;margin-bottom:12px;font-weight:700;}
+    .history-list{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;}
+    .h-item{flex-shrink:0;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#fff;}
+    .h-item.red{background:#dc2626;}
+    .h-item.green{background:#10b981;}
+    .h-item.violet{background:#8b5cf6;}
+    
+    .info-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px;}
+    .info-c{background:#1a2235;border:1px solid rgba(255,255,255,0.1);border-radius:10px;padding:12px;text-align:center;}
+    .ic-icon{font-size:20px;margin-bottom:4px;}
+    .ic-label{font-size:11px;color:#94a3b8;}
+    .ic-value{font-size:14px;font-weight:700;}
+    
+    .closed-msg{background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);color:#fca5a5;padding:14px;border-radius:10px;text-align:center;margin:10px 0;font-size:13px;}
+    
+    .result-popup{position:fixed;inset:0;background:rgba(0,0,0,0.9);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;}
+    .result-box{background:linear-gradient(145deg,#0d1117,#141d2e);border:2px solid;border-radius:24px;padding:40px 30px;text-align:center;max-width:380px;width:100%;animation:popIn 0.5s;}
+    .result-box.win{border-color:#10b981;}
+    .result-box.lose{border-color:#ef4444;}
+    @keyframes popIn{from{transform:scale(0.5);opacity:0;}to{transform:scale(1);opacity:1;}}
+    .result-icon{font-size:80px;margin-bottom:16px;}
+    .result-title{font-size:28px;font-weight:900;margin-bottom:10px;}
+    .result-amount{font-size:48px;font-weight:900;margin-bottom:8px;}
+    .result-amount.win{color:#10b981;}
+    .result-amount.lose{color:#ef4444;}
+    .result-msg{font-size:14px;color:#94a3b8;margin-bottom:20px;}
+    .result-btn{background:linear-gradient(135deg,#6366f1,#4f46e5);border:none;color:#fff;padding:14px 32px;border-radius:12px;font-size:14px;font-weight:700;cursor:pointer;width:100%;}
+    
+    #aToast{position:fixed;bottom:24px;right:24px;min-width:280px;z-index:9999;display:none;border-radius:10px;overflow:hidden;}
+    .at-inner{padding:14px 18px;display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600;}
+    .at-s{background:#065f46;color:#34d399;}
+    .at-e{background:#7f1d1d;color:#fca5a5;}
+    .at-i{background:#1e3a5f;color:#93c5fd;}
+    
+    @media(max-width:600px){
+        .container{padding:12px;}
+        .color-btn{min-height:100px;padding:16px 8px;}
+        .cb-icon{font-size:26px;}
+        .cb-name{font-size:14px;}
+    }
+    </style>
+</head>
+<body>
+
+<div class="game-header">
+    <button class="gh-back" onclick="window.location.href='/'">
+        <i class="fas fa-arrow-left"></i>
+    </button>
+    <div class="gh-title">🎮 Color Prediction</div>
+    <div class="gh-balance">
+        <i class="fas fa-wallet"></i>
+        <span id="userBalance">{{ "%.0f"|format(user.balance) }}</span>
+    </div>
+</div>
+
+<!-- Winner Ticker -->
+<div class="winner-ticker">
+    <div class="ticker-content" id="tickerContent">
+        <span class="ticker-item">🎉 Loading winners...</span>
+    </div>
+</div>
+
+<div class="container">
+
+    <!-- Mode Tabs -->
+    <div class="mode-tabs">
+        <button class="mode-tab active" onclick="switchMode('fast', this)">⚡ Fast (1 min)</button>
+        <button class="mode-tab" onclick="switchMode('slow', this)">🐢 Slow (3 min)</button>
+    </div>
+
+    <!-- Round Info -->
+    <div class="round-info">
+        <div class="ri-label">Round Number</div>
+        <div class="ri-number" id="roundNumber">#000000</div>
+        
+        <div class="timer-circle">
+            <svg class="timer-svg" width="120" height="120">
+                <circle class="timer-bg" cx="60" cy="60" r="54"/>
+                <circle class="timer-progress" id="timerProgress" cx="60" cy="60" r="54" 
+                    stroke-dasharray="339.292" stroke-dashoffset="0"/>
+            </svg>
+            <div class="timer-text">
+                <div class="timer-num" id="timerNum">60</div>
+                <div class="timer-lbl">seconds</div>
+            </div>
+        </div>
+        
+        <div id="luckyBadge" style="display:none;">
+            <div class="lucky-badge">⭐ LUCKY ROUND! Higher chances!</div>
+        </div>
+    </div>
+
+    <!-- Last Result (Near Miss) -->
+    <div class="last-result" id="lastResult" style="display:none;">
+        <div class="lr-title">📊 Last Round Result</div>
+        <div class="lr-text" id="lastResultText"></div>
+    </div>
+
+    <!-- Closed Message -->
+    <div class="closed-msg" id="closedMsg" style="display:none;">
+        <i class="fas fa-lock"></i> Betting closed for this round
+    </div>
+
+    <!-- Colors Grid -->
+    <div class="colors-grid" id="colorsGrid">
+        <button class="color-btn red" onclick="selectColor('red')">
+            <span class="cb-icon">🔴</span>
+            <span class="cb-name">Red</span>
+            <span class="cb-mult">2x</span>
+            <span class="cb-mybet" id="bet_red" style="display:none;"></span>
+        </button>
+        <button class="color-btn green" onclick="selectColor('green')">
+            <span class="cb-icon">🟢</span>
+            <span class="cb-name">Green</span>
+            <span class="cb-mult">2x</span>
+            <span class="cb-mybet" id="bet_green" style="display:none;"></span>
+        </button>
+        <button class="color-btn violet" onclick="selectColor('violet')">
+            <span class="cb-icon">🟣</span>
+            <span class="cb-name">Violet</span>
+            <span class="cb-mult">4.5x</span>
+            <span class="cb-mybet" id="bet_violet" style="display:none;"></span>
+        </button>
+    </div>
+
+    <!-- Bet Amount Section -->
+    <div class="bet-amount-section">
+        <div class="bas-label">💰 Choose Bet Amount</div>
+        <div class="bet-amounts">
+            <button class="bet-amt-btn" onclick="setBetAmount(10)">₹10</button>
+            <button class="bet-amt-btn" onclick="setBetAmount(50)">₹50</button>
+            <button class="bet-amt-btn" onclick="setBetAmount(100)">₹100</button>
+            <button class="bet-amt-btn" onclick="setBetAmount(500)">₹500</button>
+            <button class="bet-amt-btn" onclick="setBetAmount(1000)">₹1K</button>
+            <button class="bet-amt-btn" onclick="setBetAmount(5000)">₹5K</button>
+        </div>
+        <div class="custom-amount-wrap">
+            <input type="number" id="customAmount" placeholder="Custom amount" min="10" max="5000" value="10">
+        </div>
+    </div>
+
+    <!-- Info Cards -->
+    <div class="info-cards">
+        <div class="info-c">
+            <div class="ic-icon">💰</div>
+            <div class="ic-label">Min</div>
+            <div class="ic-value">₹{{ min_bet }}</div>
+        </div>
+        <div class="info-c">
+            <div class="ic-icon">🎯</div>
+            <div class="ic-label">Max</div>
+            <div class="ic-value">₹{{ max_bet }}</div>
+        </div>
+        <div class="info-c">
+            <div class="ic-icon">⭐</div>
+            <div class="ic-label">Bonus</div>
+            <div class="ic-value">2x Daily</div>
+        </div>
+    </div>
+
+    <!-- History -->
+    <div class="history-section">
+        <div class="hs-title">📜 Recent Results</div>
+        <div class="history-list" id="historyList">
+            <div class="h-item red">--</div>
+        </div>
+    </div>
+
+</div>
+
+<!-- Result Popup -->
+<div id="resultPopup" class="result-popup" style="display:none;">
+    <div class="result-box" id="resultBox">
+        <div class="result-icon" id="resultIcon">🎉</div>
+        <div class="result-title" id="resultTitle">You Won!</div>
+        <div class="result-amount" id="resultAmount">+₹0</div>
+        <div class="result-msg" id="resultMsg">Keep playing to win more!</div>
+        <button class="result-btn" onclick="closeResult()">Continue Playing</button>
+    </div>
+</div>
+
+<div id="aToast"><div class="at-inner" id="aToastInner"></div></div>
+
+<script>
+var currentMode = 'fast';
+var currentRound = null;
+var selectedAmount = 10;
+var timerInterval = null;
+var roundUpdateInterval = null;
+var tickerInterval = null;
+var lastShownRound = null;
+
+function aToast(msg, type) {
+    type = type || 'success';
+    var t = document.getElementById('aToast');
+    var i = document.getElementById('aToastInner');
+    var icons = {success:'fa-check-circle',error:'fa-times-circle',info:'fa-info-circle'};
+    var cls = {success:'at-s',error:'at-e',info:'at-i'};
+    i.className = 'at-inner ' + cls[type];
+    i.innerHTML = '<i class="fas '+icons[type]+'"></i> ' + msg;
+    t.style.display = 'block';
+    setTimeout(() => t.style.display = 'none', 3000);
+}
+
+function switchMode(mode, btn) {
+    currentMode = mode;
+    document.querySelectorAll('.mode-tab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    updateRound();
+}
+
+function setBetAmount(amount) {
+    selectedAmount = amount;
+    document.getElementById('customAmount').value = amount;
+    document.querySelectorAll('.bet-amt-btn').forEach(b => b.classList.remove('active'));
+    event.target.classList.add('active');
+}
+
+document.getElementById('customAmount').addEventListener('input', function() {
+    selectedAmount = parseFloat(this.value) || 0;
+});
+
+async function updateRound() {
+    try {
+        var res = await fetch('/api/color/round?mode=' + currentMode);
+        var data = await res.json();
+        if (!data.success) return;
+        
+        currentRound = data;
+        document.getElementById('roundNumber').textContent = '#' + data.round_number;
+        
+        var maxTime = currentMode === 'fast' ? 60 : 180;
+        updateTimer(data.time_left, maxTime);
+        
+        // Update history
+        if (data.history && data.history.length > 0) {
+            document.getElementById('historyList').innerHTML = 
+                data.history.map(h => '<div class="h-item ' + h.color + '">' + 
+                    (h.color === 'violet' ? 'V' : h.color === 'red' ? 'R' : 'G') + '</div>').join('');
+        }
+        
+        // Show lucky badge
+        document.getElementById('luckyBadge').style.display = data.is_lucky ? 'block' : 'none';
+        
+        // Show user's bets
+        ['red', 'green', 'violet'].forEach(c => {
+            var el = document.getElementById('bet_' + c);
+            var bet = data.user_bets ? data.user_bets.find(b => b.color === c) : null;
+            if (bet && el) {
+                el.style.display = 'inline-block';
+                el.textContent = '₹' + bet.amount.toFixed(0);
+            } else if (el) {
+                el.style.display = 'none';
+            }
+        });
+        
+        // Check for last round result (near miss / win)
+        if (data.last_bet && data.last_bet.color && data.last_bet.winning !== lastShownRound) {
+            lastShownRound = data.last_bet.winning;
+            showLastResult(data.last_bet);
+        }
+        
+        // Closed message
+        document.getElementById('closedMsg').style.display = data.time_left < 5 ? 'block' : 'none';
+        document.getElementById('colorsGrid').style.opacity = data.time_left < 5 ? '0.4' : '1';
+    } catch(e) {}
+}
+
+function updateTimer(seconds, maxTime) {
+    document.getElementById('timerNum').textContent = seconds;
+    var circumference = 339.292;
+    var offset = circumference - (seconds / maxTime) * circumference;
+    document.getElementById('timerProgress').style.strokeDashoffset = offset;
+    
+    var color = seconds < 10 ? '#ef4444' : seconds < 20 ? '#f59e0b' : '#10b981';
+    document.getElementById('timerProgress').style.stroke = color;
+}
+
+function showLastResult(bet) {
+    if (bet.won) {
+        showResultPopup(true, bet.win_amount, 'You won ₹' + bet.win_amount.toFixed(0) + '! 🎉');
+    } else {
+        // Near miss display
+        var diff = bet.amount * 2;
+        document.getElementById('lastResult').style.display = 'block';
+        document.getElementById('lastResultText').innerHTML = 
+            'You bet <strong>' + bet.color.toUpperCase() + '</strong>, but <strong>' + 
+            bet.winning.toUpperCase() + '</strong> won! Try again — you almost won ₹' + diff.toFixed(0) + '! 💪';
+        setTimeout(() => {
+            document.getElementById('lastResult').style.display = 'none';
+        }, 8000);
+    }
+}
+
+function showResultPopup(won, amount, msg) {
+    var box = document.getElementById('resultBox');
+    box.className = 'result-box ' + (won ? 'win' : 'lose');
+    document.getElementById('resultIcon').textContent = won ? '🎉' : '😔';
+    document.getElementById('resultTitle').textContent = won ? 'You Won!' : 'Try Again!';
+    document.getElementById('resultAmount').textContent = (won ? '+₹' : '₹') + amount.toFixed(0);
+    document.getElementById('resultAmount').className = 'result-amount ' + (won ? 'win' : 'lose');
+    document.getElementById('resultMsg').textContent = msg;
+    document.getElementById('resultPopup').style.display = 'flex';
+}
+
+function closeResult() {
+    document.getElementById('resultPopup').style.display = 'none';
+}
+
+async function selectColor(color) {
+    if (!currentRound || currentRound.time_left < 5) {
+        aToast('Betting closed for this round', 'error');
+        return;
+    }
+    
+    var amount = parseFloat(document.getElementById('customAmount').value) || selectedAmount;
+    if (amount < 10) { aToast('Min bet ₹10', 'error'); return; }
+    if (amount > 5000) { aToast('Max bet ₹5000', 'error'); return; }
+    
+    try {
+        var res = await fetch('/api/color/bet', {
+            method: 'POST',
+            headers: {'Content-Type':'application/json'},
+            body: JSON.stringify({color, amount, mode: currentMode})
+        });
+        var data = await res.json();
+        
+        if (data.success) {
+            aToast(data.message + (data.is_bonus ? ' (2x BONUS!)' : ''), 'success');
+            document.getElementById('userBalance').textContent = parseFloat(data.new_balance).toFixed(0);
+            updateRound();
+        } else {
+            aToast(data.message, 'error');
+        }
+    } catch(e) {
+        aToast('Connection error', 'error');
+    }
+}
+
+async function updateTicker() {
+    try {
+        var res = await fetch('/api/color/ticker');
+        var data = await res.json();
+        if (data.success && data.winners.length > 0) {
+            var html = data.winners.map(w => 
+                '<span class="ticker-item">🎉 ' + w.name + ' won <span class="amount">₹' + 
+                w.amount.toFixed(0) + '</span></span>'
+            ).join('');
+            document.getElementById('tickerContent').innerHTML = html + html; // duplicate for smooth scroll
+        }
+    } catch(e) {}
+}
+
+// Start everything
+updateRound();
+updateTicker();
+
+// Update round every second
+setInterval(() => {
+    if (currentRound) {
+        currentRound.time_left--;
+        if (currentRound.time_left <= 0) {
+            updateRound();
+        } else {
+            var maxTime = currentMode === 'fast' ? 60 : 180;
+            updateTimer(currentRound.time_left, maxTime);
+        }
+    }
+}, 1000);
+
+// Refresh round data every 5 seconds
+setInterval(updateRound, 5000);
+
+// Refresh ticker every 30 seconds
+setInterval(updateTicker, 30000);
+</script>
+
+</body>
+</html>
