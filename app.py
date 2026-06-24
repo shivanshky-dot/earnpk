@@ -1694,7 +1694,431 @@ def invest_plans():
     except Exception as e:
         return jsonify({'success': False})
 
+# ================================================================
+# COLOR PREDICTION GAME - COMPLETE LOGIC
+# ================================================================
+import threading
 
+# Game lock for thread safety
+game_lock = threading.Lock()
+
+def get_or_create_round(mode='fast'):
+    """Get current active round or create new one"""
+    conn = get_db()
+    cur = conn.cursor()
+    try:
+        seconds = int(get_setting(f'color_game_{mode}_seconds', '60' if mode=='fast' else '180'))
+        now = datetime.datetime.utcnow()
+        epoch = int(now.timestamp())
+        round_num = epoch // seconds
+        time_left = seconds - (epoch % seconds)
+        
+        # Check if round exists
+        cur.execute(
+            'SELECT * FROM color_rounds WHERE round_number = %s AND mode = %s',
+            (round_num, mode)
+        )
+        round_data = cur.fetchone()
+        
+        if not round_data:
+            # Create new round
+            ends_at = now + datetime.timedelta(seconds=time_left)
+            cur.execute('''
+                INSERT INTO color_rounds 
+                (round_number, mode, status, starts_at, ends_at)
+                VALUES (%s, %s, 'open', %s, %s)
+                RETURNING *
+            ''', (round_num, mode, now, ends_at))
+            round_data = cur.fetchone()
+            conn.commit()
+        
+        return dict(round_data), time_left
+    finally:
+        cur.close()
+        conn.close()
+
+
+def calculate_winning_color(round_id):
+    """Smart algorithm - picks color where house profits most"""
+    conn = get_db()
+    cur = conn.cursor()
+    try:
+        # Get all bets for this round
+        cur.execute('''
+            SELECT color, SUM(amount) as total, SUM(potential_win) as payout
+            FROM color_bets WHERE round_id = %s GROUP BY color
+        ''', (round_id,))
+        bets = cur.fetchall()
+        
+        payouts = {'red': 0, 'green': 0, 'violet': 0}
+        for b in bets:
+            payouts[b['color']] = float(b['payout'] or 0)
+        
+        # Get house edge setting (30 means 30% house edge)
+        house_edge = float(get_setting('color_game_house_edge', '30')) / 100
+        
+        # Check if it's a "lucky round" (every 5th round)
+        cur.execute('SELECT round_number FROM color_rounds WHERE id = %s', (round_id,))
+        round_info = cur.fetchone()
+        lucky_interval = int(get_setting('color_game_lucky_round', '5'))
+        is_lucky = (round_info['round_number'] % lucky_interval == 0)
+        
+        # If lucky round, give bigger color a win sometimes
+        if is_lucky and random.random() < 0.6:
+            # 60% chance on lucky round to let highest bet color win
+            colors_by_bet = sorted(payouts.items(), key=lambda x: x[1], reverse=True)
+            if colors_by_bet[0][1] > 0:
+                return colors_by_bet[0][0]
+        
+        # Normal logic: Pick color where YOU profit MOST (least payout)
+        # If no bets at all, random
+        total_bets = sum(payouts.values())
+        if total_bets == 0:
+            return random.choice(['red', 'green', 'violet'])
+        
+        # Sort by payout (ascending = least payout first = most profit for us)
+        colors_sorted = sorted(payouts.items(), key=lambda x: x[1])
+        
+        # Apply house edge - sometimes pick mid color for fairness
+        if random.random() < house_edge:
+            return colors_sorted[0][0]  # Most profit color
+        elif random.random() < 0.7:
+            return colors_sorted[1][0] if len(colors_sorted) > 1 else colors_sorted[0][0]
+        else:
+            return colors_sorted[2][0] if len(colors_sorted) > 2 else colors_sorted[0][0]
+    finally:
+        cur.close()
+        conn.close()
+
+
+def settle_round(round_id):
+    """Settle a round - distribute winnings"""
+    with game_lock:
+        conn = get_db()
+        cur = conn.cursor()
+        try:
+            # Check if already settled
+            cur.execute('SELECT * FROM color_rounds WHERE id = %s', (round_id,))
+            round_data = cur.fetchone()
+            if not round_data or round_data['status'] == 'settled':
+                return None
+            
+            # Determine winning color
+            winning_color = calculate_winning_color(round_id)
+            
+            # Update round
+            cur.execute('''
+                UPDATE color_rounds 
+                SET status='settled', winning_color=%s, settled_at=NOW()
+                WHERE id=%s
+            ''', (winning_color, round_id))
+            
+            # Get all bets
+            cur.execute('SELECT * FROM color_bets WHERE round_id = %s', (round_id,))
+            bets = cur.fetchall()
+            
+            total_payout = 0
+            for bet in bets:
+                if bet['color'] == winning_color:
+                    # Winner!
+                    win_amount = bet['potential_win']
+                    cur.execute(
+                        'UPDATE color_bets SET status=%s, actual_win=%s WHERE id=%s',
+                        ('won', win_amount, bet['id'])
+                    )
+                    # Credit user
+                    cur.execute(
+                        'UPDATE users SET balance=balance+%s, game_wins=game_wins+1, '
+                        'game_total_won=game_total_won+%s WHERE id=%s',
+                        (win_amount, win_amount, bet['user_id'])
+                    )
+                    total_payout += win_amount
+                    
+                    # Add to winner ticker
+                    cur.execute('SELECT username FROM users WHERE id=%s', (bet['user_id'],))
+                    user = cur.fetchone()
+                    if user:
+                        cur.execute(
+                            'INSERT INTO winner_ticker (username, amount, game_type) VALUES (%s,%s,%s)',
+                            (user['username'], win_amount, 'color')
+                        )
+                else:
+                    # Loser
+                    cur.execute(
+                        'UPDATE color_bets SET status=%s WHERE id=%s',
+                        ('lost', bet['id'])
+                    )
+                    cur.execute(
+                        'UPDATE users SET game_losses=game_losses+1 WHERE id=%s',
+                        (bet['user_id'],)
+                    )
+            
+            cur.execute(
+                'UPDATE color_rounds SET total_payout=%s WHERE id=%s',
+                (total_payout, round_id)
+            )
+            
+            conn.commit()
+            return winning_color
+        except Exception as e:
+            conn.rollback()
+            logger.error(f"settle_round: {e}")
+            return None
+        finally:
+            cur.close()
+            conn.close()
+
+
+@app.route('/api/color/round')
+@login_required
+def color_round():
+    """Get current round status"""
+    try:
+        if get_setting('color_game_enabled', 'false').lower() != 'true':
+            return jsonify({'success': False, 'message': 'Game disabled'})
+        
+        mode = request.args.get('mode', 'fast')
+        round_data, time_left = get_or_create_round(mode)
+        
+        # Settle previous round if needed
+        seconds = int(get_setting(f'color_game_{mode}_seconds', '60'))
+        prev_round_num = round_data['round_number'] - 1
+        
+        conn = get_db()
+        cur = conn.cursor()
+        cur.execute(
+            'SELECT * FROM color_rounds WHERE round_number = %s AND mode = %s AND status = %s',
+            (prev_round_num, mode, 'open')
+        )
+        prev_round = cur.fetchone()
+        if prev_round:
+            settle_round(prev_round['id'])
+        
+        # Get last 10 results
+        cur.execute('''
+            SELECT round_number, winning_color, settled_at 
+            FROM color_rounds 
+            WHERE mode = %s AND status = 'settled'
+            ORDER BY round_number DESC LIMIT 10
+        ''', (mode,))
+        history = cur.fetchall()
+        
+        # Get user's current round bets
+        cur.execute('''
+            SELECT color, SUM(amount) as total, SUM(potential_win) as potential
+            FROM color_bets 
+            WHERE user_id = %s AND round_id = %s
+            GROUP BY color
+        ''', (session['user_id'], round_data['id']))
+        user_bets = cur.fetchall()
+        
+        # Get last round result for near-miss display
+        cur.execute('''
+            SELECT cb.*, cr.winning_color FROM color_bets cb
+            JOIN color_rounds cr ON cr.id = cb.round_id
+            WHERE cb.user_id = %s AND cr.status = 'settled'
+            ORDER BY cb.created_at DESC LIMIT 1
+        ''', (session['user_id'],))
+        last_bet = cur.fetchone()
+        
+        cur.close()
+        conn.close()
+        
+        result = {
+            'success': True,
+            'round_id': round_data['id'],
+            'round_number': round_data['round_number'],
+            'mode': mode,
+            'time_left': time_left,
+            'min_bet': float(get_setting('color_game_min_bet', '10')),
+            'max_bet': float(get_setting('color_game_max_bet', '5000')),
+            'history': [{'round': h['round_number'], 'color': h['winning_color']} for h in history],
+            'user_bets': [{'color': b['color'], 'amount': float(b['total']), 'potential': float(b['potential'])} for b in user_bets],
+            'is_lucky': (round_data['round_number'] % int(get_setting('color_game_lucky_round', '5')) == 0),
+        }
+        
+        if last_bet:
+            result['last_bet'] = {
+                'color': last_bet['color'],
+                'winning': last_bet['winning_color'],
+                'amount': float(last_bet['amount']),
+                'won': last_bet['status'] == 'won',
+                'win_amount': float(last_bet['actual_win'])
+            }
+        
+        return jsonify(result)
+    except Exception as e:
+        logger.error(f"color_round: {e}")
+        return jsonify({'success': False, 'message': str(e)})
+
+
+@app.route('/api/color/bet', methods=['POST'])
+@login_required
+def color_bet():
+    """Place a bet on color"""
+    try:
+        if get_setting('color_game_enabled', 'false').lower() != 'true':
+            return jsonify({'success': False, 'message': 'Game disabled'})
+        
+        data = request.json or {}
+        color = data.get('color', '').lower()
+        amount = float(data.get('amount', 0))
+        mode = data.get('mode', 'fast')
+        
+        if color not in ['red', 'green', 'violet']:
+            return jsonify({'success': False, 'message': 'Invalid color'})
+        
+        min_bet = float(get_setting('color_game_min_bet', '10'))
+        max_bet = float(get_setting('color_game_max_bet', '5000'))
+        
+        if amount < min_bet:
+            return jsonify({'success': False, 'message': f'Minimum bet ₹{min_bet:.0f}'})
+        if amount > max_bet:
+            return jsonify({'success': False, 'message': f'Maximum bet ₹{max_bet:.0f}'})
+        
+        # Get current round
+        round_data, time_left = get_or_create_round(mode)
+        
+        # Don't allow bets in last 5 seconds
+        if time_left < 5:
+            return jsonify({'success': False, 'message': 'Betting closed for this round'})
+        
+        # Check user balance
+        conn = get_db()
+        cur = conn.cursor()
+        cur.execute('SELECT balance, last_daily_bonus FROM users WHERE id = %s', (session['user_id'],))
+        user = cur.fetchone()
+        
+        if user['balance'] < amount:
+            cur.close(); conn.close()
+            return jsonify({'success': False, 'message': 'Insufficient balance. Please deposit.'})
+        
+        # Calculate multiplier
+        multiplier = 4.5 if color == 'violet' else 2.0
+        potential_win = amount * multiplier
+        
+        # Check daily bonus (first bet of day = 2x multiplier on win)
+        is_bonus = False
+        now = datetime.datetime.utcnow()
+        if user['last_daily_bonus']:
+            last = user['last_daily_bonus']
+            if hasattr(last, 'tzinfo') and last.tzinfo:
+                last = last.replace(tzinfo=None)
+            if (now - last).total_seconds() > 86400:
+                is_bonus = True
+        else:
+            is_bonus = True
+        
+        if is_bonus:
+            potential_win = potential_win * 2
+            cur.execute('UPDATE users SET last_daily_bonus = %s WHERE id = %s',
+                       (now, session['user_id']))
+        
+        # Deduct balance and create bet
+        cur.execute(
+            'UPDATE users SET balance = balance - %s, game_total_bet = game_total_bet + %s WHERE id = %s',
+            (amount, amount, session['user_id'])
+        )
+        
+        cur.execute('''
+            INSERT INTO color_bets 
+            (user_id, round_id, round_number, color, amount, multiplier, potential_win, is_bonus)
+            VALUES (%s,%s,%s,%s,%s,%s,%s,%s)
+        ''', (session['user_id'], round_data['id'], round_data['round_number'],
+              color, amount, multiplier, potential_win, is_bonus))
+        
+        # Update round total
+        cur.execute(
+            f'UPDATE color_rounds SET total_bets = total_bets + %s, bets_{color} = bets_{color} + %s WHERE id = %s',
+            (amount, amount, round_data['id'])
+        )
+        
+        conn.commit()
+        
+        # Get updated balance
+        cur.execute('SELECT balance FROM users WHERE id = %s', (session['user_id'],))
+        new_balance = cur.fetchone()['balance']
+        
+        cur.close()
+        conn.close()
+        
+        return jsonify({
+            'success': True,
+            'message': f'Bet placed: ₹{amount:.0f} on {color.upper()}',
+            'is_bonus': is_bonus,
+            'potential_win': potential_win,
+            'new_balance': new_balance,
+            'multiplier': multiplier * (2 if is_bonus else 1)
+        })
+    except Exception as e:
+        logger.error(f"color_bet: {e}")
+        return jsonify({'success': False, 'message': 'Failed'})
+
+
+@app.route('/api/color/ticker')
+@login_required
+def color_ticker():
+    """Get live winners ticker"""
+    try:
+        conn = get_db()
+        cur = conn.cursor()
+        
+        # Get real winners from last 30 mins
+        cur.execute('''
+            SELECT username, amount, created_at 
+            FROM winner_ticker 
+            WHERE is_fake = FALSE 
+            AND created_at > NOW() - INTERVAL '30 minutes'
+            ORDER BY created_at DESC LIMIT 10
+        ''')
+        real_winners = cur.fetchall()
+        
+        cur.close()
+        conn.close()
+        
+        # Add fake winners if needed
+        fake_names = ['Rahul', 'Priya', 'Amit', 'Sneha', 'Vikas', 'Neha', 'Rajesh', 'Pooja', 'Suresh', 'Anjali']
+        fake_amounts = [120, 250, 480, 750, 1200, 1850, 2500, 3200, 4500, 5800]
+        
+        ticker = []
+        for w in real_winners:
+            ticker.append({'name': w['username'], 'amount': float(w['amount']), 'real': True})
+        
+        # Add some fake winners
+        if get_setting('ticker_fake_winners', 'true').lower() == 'true':
+            for _ in range(5):
+                ticker.append({
+                    'name': random.choice(fake_names),
+                    'amount': random.choice(fake_amounts),
+                    'real': False
+                })
+        
+        random.shuffle(ticker)
+        return jsonify({'success': True, 'winners': ticker[:15]})
+    except Exception as e:
+        return jsonify({'success': False, 'winners': []})
+
+
+@app.route('/color-game')
+@login_required
+def color_game_page():
+    """Render color game page"""
+    if get_setting('color_game_enabled', 'false').lower() != 'true':
+        return redirect(url_for('index'))
+    
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute('SELECT balance FROM users WHERE id = %s', (session['user_id'],))
+    user = cur.fetchone()
+    cur.close(); conn.close()
+    
+    return render_template('color_game.html', 
+        user=dict(user),
+        min_bet=get_setting('color_game_min_bet', '10'),
+        max_bet=get_setting('color_game_max_bet', '5000'),
+        support_telegram=get_setting('support_telegram', 'https://t.me/yourusername')
+    )
+  
 # ================================================================
 # START
 # ================================================================
