@@ -1,23 +1,22 @@
-I'll create an ultra-premium, world-class redesign of your Color Prediction Game as a single standalone HTML file. Keeping all your API endpoints, Jinja placeholders, branding intact — but elevating the design to luxury casino-grade with confetti wins, sound effects, premium typography, animated aurora background, and silky micro-interactions.
-Action: file_editor create /app/color_game.html --file-text "<!DOCTYPE html>
-<html lang=\"en\">
+<!DOCTYPE html>
+<html lang="en">
 <head>
-<meta charset=\"UTF-8\">
-<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0, viewport-fit=cover\">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Color Prediction — EarnPK Pro</title>
-<link rel=\"icon\" type=\"image/png\" href=\"{{ url_for('static', filename='logo.png') }}\">
+<link rel="icon" type="image/png" href="{{ url_for('static', filename='logo.png') }}">
 
 <!-- Premium type stack: Bricolage Grotesque (display) + Manrope (UI) + JetBrains Mono (numerals) -->
-<link rel=\"preconnect\" href=\"https://fonts.googleapis.com\">
-<link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin>
-<link href=\"https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700;12..96,800&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap\" rel=\"stylesheet\">
-<link rel=\"stylesheet\" href=\"https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css\">
-<meta http-equiv=\"Content-Security-Policy\" content=\"upgrade-insecure-requests\">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700;12..96,800&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests">
 
 <style>
 /* =========================================================
    EarnPK Pro — Color Prediction
-   Premium \"Royal Vault\" aesthetic
+   Premium "Royal Vault" aesthetic
    ========================================================= */
 :root{
   --bg-0:#06040d;
@@ -82,7 +81,7 @@ body{
 /* Grain overlay */
 .grain{
   position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.18;mix-blend-mode:overlay;
-  background-image:url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>\");
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
 }
 
 /* =========== HEADER =========== */
@@ -109,7 +108,7 @@ body{
   box-shadow:0 8px 24px -8px rgba(124,77,255,.5), inset 0 0 0 1.5px rgba(0,0,0,.4);
   position:relative;
 }
-.brand-mark::after{content:\"\";position:absolute;inset:4px;border-radius:8px;background:var(--bg-0)}
+.brand-mark::after{content:"";position:absolute;inset:4px;border-radius:8px;background:var(--bg-0)}
 .brand-mark i{position:relative;z-index:1;font-size:14px;color:var(--gold-0)}
 .brand-name{
   font-family:'Bricolage Grotesque',serif;font-weight:700;font-size:18px;line-height:1;
@@ -139,7 +138,7 @@ body{
   padding:10px 0;
 }
 .ticker::before,.ticker::after{
-  content:\"\";position:absolute;top:0;bottom:0;width:60px;z-index:2;pointer-events:none;
+  content:"";position:absolute;top:0;bottom:0;width:60px;z-index:2;pointer-events:none;
 }
 .ticker::before{left:0;background:linear-gradient(90deg,var(--bg-0),transparent)}
 .ticker::after{right:0;background:linear-gradient(-90deg,var(--bg-0),transparent)}
@@ -199,7 +198,7 @@ body{
   overflow:hidden;
 }
 .round-card::before{
-  content:\"\";position:absolute;inset:-1px;border-radius:inherit;padding:1px;
+  content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1px;
   background:linear-gradient(180deg, rgba(244,210,122,.35), transparent 40%);
   -webkit-mask:linear-gradient(#000,#000) content-box, linear-gradient(#000,#000);
   -webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none;
@@ -265,7 +264,7 @@ body{
   display:flex;align-items:center;gap:10px;margin:0 4px 12px;
   font-size:10.5px;letter-spacing:.3em;text-transform:uppercase;color:var(--ink-2);font-weight:700;
 }
-.s-label::after{content:\"\";flex:1;height:1px;background:linear-gradient(90deg, var(--line-2), transparent)}
+.s-label::after{content:"";flex:1;height:1px;background:linear-gradient(90deg, var(--line-2), transparent)}
 
 /* Color cards */
 .colors{display:grid;grid-template-columns:repeat(3, 1fr);gap:12px;margin-bottom:18px}
@@ -281,12 +280,12 @@ body{
   user-select:none;
 }
 .cc::before{
-  content:\"\";position:absolute;inset:0;z-index:-1;border-radius:inherit;
+  content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;
   background:var(--cc-bg);
   opacity:.95;
 }
 .cc::after{
-  content:\"\";position:absolute;inset:0;z-index:-1;border-radius:inherit;
+  content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;
   background:radial-gradient(120% 80% at 50% 0%, rgba(255,255,255,.25), transparent 60%);
   mix-blend-mode:overlay;
 }
@@ -303,7 +302,7 @@ body{
   position:relative;
 }
 .cc-orb::after{
-  content:\"\";position:absolute;top:6px;left:10px;width:14px;height:8px;border-radius:50%;
+  content:"";position:absolute;top:6px;left:10px;width:14px;height:8px;border-radius:50%;
   background:rgba(255,255,255,.55);filter:blur(2px);
 }
 .cc-name{
@@ -513,7 +512,7 @@ body{
   animation:modalPop .4s cubic-bezier(.34,1.56,.64,1);
 }
 .modal::before{
-  content:\"\";position:absolute;inset:0;border-radius:inherit;padding:1px;
+  content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;
   background:linear-gradient(180deg, var(--accent,rgba(244,210,122,.4)), transparent 50%);
   -webkit-mask:linear-gradient(#000,#000) content-box, linear-gradient(#000,#000);
   -webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none;
@@ -580,7 +579,7 @@ body{
 .result-modal.win{border-color:rgba(74,222,138,.5);box-shadow:0 30px 80px -20px rgba(74,222,138,.4)}
 .result-modal.lose{border-color:rgba(255,91,108,.45);box-shadow:0 30px 80px -20px rgba(255,91,108,.3)}
 .result-modal::before{
-  content:\"\";position:absolute;inset:-50%;
+  content:"";position:absolute;inset:-50%;
   background:radial-gradient(circle at 50% 0%, var(--rm-glow), transparent 55%);
   pointer-events:none;
 }
@@ -639,645 +638,3 @@ body{
 .toast-inner.e{background:rgba(255,91,108,.92);color:#fff}
 .toast-inner.i{background:rgba(124,77,255,.92);color:#fff}
 
-/* Mobile */
-@media(max-width:600px){
-  .shell{padding:14px 12px 80px}
-  .cc{min-height:138px;padding:14px 8px 14px;border-radius:18px}
-  .cc-orb{width:38px;height:38px}
-  .cc-name{font-size:15px;letter-spacing:.16em}
-  .cc-mult{font-size:13px;padding:3px 10px}
-  .timer-wrap{width:148px;height:148px}
-  .timer-num{font-size:46px}
-  .chips{grid-template-columns:repeat(3,1fr)}
-  .rm-amount{font-size:48px}
-  .rm-title{font-size:28px}
-}
-
-/* Reduced motion */
-@media (prefers-reduced-motion: reduce){
-  *,*::before,*::after{animation-duration:0.01ms!important;animation-iteration-count:1!important;transition-duration:0.01ms!important}
-}
-</style>
-</head>
-<body>
-
-<div class=\"aurora\"></div>
-<div class=\"grain\"></div>
-
-<!-- HEADER -->
-<header class=\"app-header\" data-testid=\"app-header\">
-  <button class=\"hdr-back\" onclick=\"window.location.href='/'\" data-testid=\"back-btn\" aria-label=\"Back\">
-    <i class=\"fas fa-chevron-left\"></i>
-  </button>
-  <div class=\"hdr-brand\">
-    <div class=\"brand-mark\"><i class=\"fas fa-gem\"></i></div>
-    <div class=\"brand-name\">Color Prediction <small>EARNPK · PRO</small></div>
-  </div>
-  <div class=\"hdr-bal\" data-testid=\"balance-pill\">
-    <i class=\"fas fa-wallet\"></i> ₹<span id=\"userBal\">{{ \"%.0f\"|format(user.balance) }}</span>
-  </div>
-</header>
-
-<!-- WINNER TICKER -->
-<div class=\"ticker\" data-testid=\"winner-ticker\">
-  <div class=\"ticker-track\" id=\"tickerTrack\">
-    <span class=\"ticker-item\"><span class=\"dot\"></span><span class=\"name\">Loading</span> won <span class=\"amt\">₹…</span></span>
-  </div>
-</div>
-
-<main class=\"shell\">
-
-  <!-- MODE SWITCH -->
-  <div class=\"mode-switch\" id=\"modeSwitch\" data-testid=\"mode-switch\">
-    <div class=\"mode-slider\" id=\"modeSlider\"></div>
-    <button class=\"mode-tab active\" onclick=\"switchMode('fast',this)\" data-testid=\"mode-fast\">
-      <i class=\"fas fa-bolt\"></i> Fast · 60s
-    </button>
-    <button class=\"mode-tab\" onclick=\"switchMode('slow',this)\" data-testid=\"mode-slow\">
-      <i class=\"fas fa-hourglass-half\"></i> Slow · 3m
-    </button>
-  </div>
-
-  <!-- ROUND CARD -->
-  <section class=\"round-card\" data-testid=\"round-card\">
-    <div class=\"rc-meta\">
-      <div class=\"rc-meta-left\">
-        <span class=\"rc-label\">Round</span>
-        <span class=\"rc-round\" id=\"roundNum\">#000000</span>
-      </div>
-      <div class=\"rc-meta-right\">
-        <span class=\"rc-status\" id=\"roundStatus\"><span class=\"pulse\"></span> Live · Open</span>
-      </div>
-    </div>
-
-    <div class=\"timer-wrap\">
-      <svg class=\"timer-svg\" viewBox=\"0 0 140 140\" aria-hidden=\"true\">
-        <defs>
-          <linearGradient id=\"timerGrad\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\">
-            <stop offset=\"0%\" stop-color=\"#f4d27a\"/>
-            <stop offset=\"50%\" stop-color=\"#b08cff\"/>
-            <stop offset=\"100%\" stop-color=\"#4ade8a\"/>
-          </linearGradient>
-        </defs>
-        <circle class=\"timer-bg\" cx=\"70\" cy=\"70\" r=\"62\"/>
-        <circle class=\"timer-glow\" id=\"timerGlow\" cx=\"70\" cy=\"70\" r=\"62\" stroke=\"#7c4dff\" stroke-dasharray=\"389.56\" stroke-dashoffset=\"0\"/>
-        <circle class=\"timer-track\" id=\"timerProg\" cx=\"70\" cy=\"70\" r=\"62\" stroke-dasharray=\"389.56\" stroke-dashoffset=\"0\"/>
-      </svg>
-      <div class=\"timer-center\">
-        <div class=\"timer-num\" id=\"timerNum\">60</div>
-        <div class=\"timer-lbl\">seconds</div>
-      </div>
-    </div>
-
-    <div style=\"text-align:center\" id=\"luckyBadge\">
-      <div class=\"lucky-pill\" style=\"display:none;\"><i class=\"fas fa-star\"></i> Lucky Round · 2x Bonus</div>
-    </div>
-  </section>
-
-  <!-- LAST RESULT STRIP -->
-  <div id=\"lastResultStrip\"></div>
-
-  <!-- CLOSED BANNER -->
-  <div id=\"closedBanner\" class=\"closed-banner\" data-testid=\"closed-banner\">
-    <i class=\"fas fa-lock\"></i> Betting closed — awaiting result
-  </div>
-
-  <!-- COLORS -->
-  <div class=\"s-label\"><i class=\"fas fa-hand-pointer\"></i> Choose your color</div>
-  <div class=\"colors\" id=\"colorsGrid\" data-testid=\"colors-grid\">
-    <button class=\"cc red\" onclick=\"openConfirm('red')\" data-testid=\"color-red\">
-      <div class=\"cc-orb\"></div>
-      <div class=\"cc-name\">Red</div>
-      <div class=\"cc-mult\">×2.00</div>
-      <span class=\"cc-mybet\" id=\"mybetRed\"></span>
-    </button>
-    <button class=\"cc green\" onclick=\"openConfirm('green')\" data-testid=\"color-green\">
-      <div class=\"cc-orb\"></div>
-      <div class=\"cc-name\">Green</div>
-      <div class=\"cc-mult\">×2.00</div>
-      <span class=\"cc-mybet\" id=\"mybetGreen\"></span>
-    </button>
-    <button class=\"cc violet\" onclick=\"openConfirm('violet')\" data-testid=\"color-violet\">
-      <div class=\"cc-orb\"></div>
-      <div class=\"cc-name\">Violet</div>
-      <div class=\"cc-mult\">×4.50</div>
-      <span class=\"cc-mybet\" id=\"mybetViolet\"></span>
-    </button>
-  </div>
-
-  <!-- BET PANEL -->
-  <section class=\"bet-panel\" data-testid=\"bet-panel\">
-    <div class=\"s-label\" style=\"margin-left:0\"><i class=\"fas fa-coins\"></i> Bet amount</div>
-    <div class=\"chips\" id=\"betChips\">
-      <button class=\"chip\" onclick=\"setAmt(10,this)\" data-testid=\"chip-10\">₹10</button>
-      <button class=\"chip active\" onclick=\"setAmt(50,this)\" data-testid=\"chip-50\">₹50</button>
-      <button class=\"chip\" onclick=\"setAmt(100,this)\" data-testid=\"chip-100\">₹100</button>
-      <button class=\"chip\" onclick=\"setAmt(500,this)\" data-testid=\"chip-500\">₹500</button>
-      <button class=\"chip\" onclick=\"setAmt(1000,this)\" data-testid=\"chip-1000\">₹1K</button>
-      <button class=\"chip\" onclick=\"setAmt(5000,this)\" data-testid=\"chip-5000\">₹5K</button>
-    </div>
-    <div class=\"bet-input-row\">
-      <button class=\"qa-btn\" onclick=\"adjustAmt(-10)\" data-testid=\"dec-amt\"><i class=\"fas fa-minus\"></i></button>
-      <div class=\"bet-input\">
-        <span class=\"cur\">₹</span>
-        <input type=\"number\" id=\"betAmt\" value=\"50\" min=\"10\" max=\"5000\" placeholder=\"Enter amount\" data-testid=\"bet-input\">
-      </div>
-      <button class=\"qa-btn\" onclick=\"adjustAmt(10)\" data-testid=\"inc-amt\"><i class=\"fas fa-plus\"></i></button>
-    </div>
-  </section>
-
-  <!-- MY BETS -->
-  <section class=\"mybets\" id=\"myBetsSection\" data-testid=\"mybets-section\">
-    <div class=\"mb-head\"><i class=\"fas fa-receipt\"></i> My bets · this round</div>
-    <div id=\"myBetsList\"></div>
-    <div class=\"waiting\" id=\"waitingAnim\">
-      <div class=\"dots\"><span></span><span></span><span></span></div>
-      <div class=\"txt\">Drawing winner…</div>
-    </div>
-  </section>
-
-  <!-- INFO -->
-  <div class=\"info-row\">
-    <div class=\"info-card\">
-      <div class=\"ic-ic a\"><i class=\"fas fa-arrow-down\"></i></div>
-      <div class=\"ic-lbl\">Min bet</div>
-      <div class=\"ic-val\">₹{{ min_bet }}</div>
-    </div>
-    <div class=\"info-card\">
-      <div class=\"ic-ic b\"><i class=\"fas fa-arrow-up\"></i></div>
-      <div class=\"ic-lbl\">Max bet</div>
-      <div class=\"ic-val\">₹{{ max_bet }}</div>
-    </div>
-    <div class=\"info-card\">
-      <div class=\"ic-ic c\"><i class=\"fas fa-star\"></i></div>
-      <div class=\"ic-lbl\">1st bet</div>
-      <div class=\"ic-val g\">2× Bonus</div>
-    </div>
-  </div>
-
-  <!-- HISTORY -->
-  <section class=\"h-card\" data-testid=\"history-card\">
-    <div class=\"h-head\">
-      <div class=\"h-title\"><i class=\"fas fa-chart-line\"></i> Recent results</div>
-      <div class=\"h-legend\">
-        <span><i class=\"lr\"></i>Red</span>
-        <span><i class=\"lg\"></i>Green</span>
-        <span><i class=\"lv\"></i>Violet</span>
-      </div>
-    </div>
-    <div class=\"h-dots\" id=\"historyDots\"></div>
-  </section>
-
-  <!-- BET HISTORY -->
-  <section class=\"bh\" id=\"betHistorySection\" data-testid=\"bet-history\">
-    <div class=\"h-title\" style=\"margin-bottom:12px\"><i class=\"fas fa-clock-rotate-left\"></i> My bet history</div>
-    <div id=\"betHistoryList\"></div>
-  </section>
-
-</main>
-
-<!-- CONFIRM MODAL -->
-<div class=\"overlay\" id=\"confirmOverlay\" data-testid=\"confirm-overlay\">
-  <div class=\"modal\" id=\"confirmBox\">
-    <div class=\"modal-head\">Confirm your bet</div>
-    <div class=\"modal-orb\"></div>
-    <div class=\"modal-color-name\" id=\"confirmColorName\">RED</div>
-    <div class=\"modal-mult\">Win <span id=\"confirmMult\">×2</span> your bet</div>
-    <div class=\"modal-bonus\" id=\"confirmBonusTag\"><i class=\"fas fa-gift\"></i> Daily bonus · 2× reward</div>
-    <div class=\"modal-info\">
-      <div class=\"mi-box\">
-        <div class=\"mi-lbl\">Your bet</div>
-        <div class=\"mi-val\">₹<span id=\"confirmBetAmt\">50</span></div>
-      </div>
-      <div class=\"mi-box\">
-        <div class=\"mi-lbl\">Potential win</div>
-        <div class=\"mi-val green\">₹<span id=\"confirmWinAmt\">100</span></div>
-      </div>
-    </div>
-    <div class=\"modal-actions\">
-      <button class=\"btn-cancel\" onclick=\"closeConfirm()\" data-testid=\"confirm-cancel\">Cancel</button>
-      <button class=\"btn-confirm red\" id=\"confirmBetBtn\" onclick=\"placeBet()\" data-testid=\"confirm-place-bet\">
-        <i class=\"fas fa-check\"></i> Place bet
-      </button>
-    </div>
-  </div>
-</div>
-
-<!-- RESULT MODAL -->
-<div class=\"overlay\" id=\"resultOverlay\" data-testid=\"result-overlay\">
-  <div class=\"result-modal\" id=\"resultBox\">
-    <div class=\"rm-body\">
-      <span class=\"rm-emoji\" id=\"rbEmoji\">🎉</span>
-      <div class=\"rm-title\" id=\"rbTitle\">You won!</div>
-      <div class=\"rm-sub\" id=\"rbSub\">Round result</div>
-      <div class=\"rm-color-row\" id=\"rbColorResult\"></div>
-      <div class=\"rm-amount\" id=\"rbAmount\">+₹100</div>
-      <div class=\"rm-msg\" id=\"rbMsg\">Great job!</div>
-      <div class=\"rm-tip\" id=\"rbTip\"></div>
-      <button class=\"rm-btn\" onclick=\"closeResult()\" data-testid=\"result-continue\">
-        <i class=\"fas fa-gamepad\"></i> Continue playing
-      </button>
-    </div>
-  </div>
-</div>
-
-<canvas id=\"confettiCanvas\"></canvas>
-<div id=\"toast\"><div class=\"toast-inner\" id=\"toastInner\"></div></div>
-
-<script>
-/* ================= EarnPK Pro · Color Prediction ================= */
-var mode = 'fast';
-var round = null;
-var betAmount = 50;
-var pendingColor = null;
-var lastShownResult = null;
-var betHistory = [];
-var soundOn = true;
-
-/* ============ Sound (Web Audio) ============ */
-var audioCtx = null;
-function audio(){ if(!audioCtx){ try{ audioCtx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } return audioCtx; }
-function tone(freq, dur, type, vol){
-  if(!soundOn) return;
-  var ctx = audio(); if(!ctx) return;
-  var o = ctx.createOscillator(), g = ctx.createGain();
-  o.type = type || 'sine'; o.frequency.value = freq;
-  g.gain.value = vol || 0.06;
-  g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + dur);
-  o.connect(g); g.connect(ctx.destination);
-  o.start(); o.stop(ctx.currentTime + dur);
-}
-function sfxClick(){ tone(420, .08, 'triangle', .05); }
-function sfxBet(){ tone(660, .12, 'sine', .07); setTimeout(()=>tone(880,.14,'sine',.05),80); }
-function sfxWin(){
-  [523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.22,'triangle',.08),i*90));
-}
-function sfxLose(){ tone(220,.25,'sawtooth',.06); setTimeout(()=>tone(165,.35,'sawtooth',.05),140); }
-function sfxTick(){ tone(880,.04,'square',.03); }
-
-/* ============ Toast ============ */
-function toast(msg, type){
-  type = type || 'success';
-  var t = document.getElementById('toast');
-  var i = document.getElementById('toastInner');
-  i.className = 'toast-inner ' + type[0];
-  var icon = type==='success'?'check-circle':type==='error'?'times-circle':'info-circle';
-  i.innerHTML = '<i class=\"fas fa-'+icon+'\"></i> '+msg;
-  t.classList.add('show');
-  clearTimeout(t._t);
-  t._t = setTimeout(()=>t.classList.remove('show'), 2800);
-}
-
-/* ============ Mode ============ */
-function switchMode(m, btn){
-  if(mode === m) return;
-  sfxClick();
-  mode = m;
-  document.querySelectorAll('.mode-tab').forEach(b=>b.classList.remove('active'));
-  btn.classList.add('active');
-  document.getElementById('modeSwitch').classList.toggle('slow', m==='slow');
-  fetchRound();
-}
-
-/* ============ Bet amount ============ */
-function setAmt(amt, btn){
-  sfxClick();
-  betAmount = amt;
-  document.getElementById('betAmt').value = amt;
-  document.querySelectorAll('.chip').forEach(b=>b.classList.remove('active'));
-  if(btn) btn.classList.add('active');
-}
-function adjustAmt(delta){
-  var inp = document.getElementById('betAmt');
-  var v = (parseFloat(inp.value)||0) + delta;
-  if(v < 10) v = 10; if(v > 5000) v = 5000;
-  inp.value = v; betAmount = v;
-  document.querySelectorAll('.chip').forEach(b=>b.classList.remove('active'));
-  sfxClick();
-}
-document.getElementById('betAmt').addEventListener('input', function(){
-  betAmount = parseFloat(this.value) || 0;
-  document.querySelectorAll('.chip').forEach(b=>b.classList.remove('active'));
-});
-
-/* ============ Confirm modal ============ */
-function openConfirm(color){
-  if(round && round.time_left < 5){ toast('Betting closed for this round','error'); return; }
-  var amt = parseFloat(document.getElementById('betAmt').value) || betAmount;
-  if(amt < 10){ toast('Minimum bet ₹10','error'); return; }
-  if(amt > 5000){ toast('Maximum bet ₹5000','error'); return; }
-  sfxClick();
-  pendingColor = color;
-  var mults = {red:2, green:2, violet:4.5};
-  var potential = (amt * mults[color]).toFixed(0);
-
-  document.getElementById('confirmColorName').textContent = color.toUpperCase();
-  document.getElementById('confirmMult').textContent = '×' + mults[color];
-  document.getElementById('confirmBetAmt').textContent = amt;
-  document.getElementById('confirmWinAmt').textContent = potential;
-  document.getElementById('confirmBox').className = 'modal ' + color;
-  document.getElementById('confirmBetBtn').className = 'btn-confirm ' + color;
-  document.getElementById('confirmOverlay').classList.add('show');
-}
-function closeConfirm(){
-  document.getElementById('confirmOverlay').classList.remove('show');
-  pendingColor = null;
-}
-
-/* ============ Place bet ============ */
-async function placeBet(){
-  if(!pendingColor) return;
-  var amt = parseFloat(document.getElementById('confirmBetAmt').textContent);
-  var btn = document.getElementById('confirmBetBtn');
-  var original = btn.innerHTML;
-  btn.innerHTML = '<i class=\"fas fa-spinner fa-spin\"></i> Placing…';
-  btn.disabled = true;
-  try{
-    var res = await fetch('/api/color/bet', {
-      method:'POST', headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({color:pendingColor, amount:amt, mode:mode})
-    });
-    var data = await res.json();
-    if(data.success){
-      sfxBet();
-      toast((data.message||'Bet placed!') + (data.is_bonus?' · 2× Bonus!':''), 'success');
-      document.getElementById('userBal').textContent = parseFloat(data.new_balance).toFixed(0);
-      closeConfirm();
-      fetchRound();
-      betHistory.unshift({
-        round: round ? round.round_number : '-',
-        color: pendingColor, amount: amt,
-        potential: data.potential_win, status:'waiting'
-      });
-      renderBetHistory();
-    } else {
-      toast(data.message || 'Bet failed', 'error');
-    }
-  }catch(e){ toast('Connection error','error'); }
-  btn.innerHTML = original; btn.disabled = false;
-}
-
-/* ============ Fetch round ============ */
-async function fetchRound(){
-  try{
-    var res = await fetch('/api/color/round?mode=' + mode);
-    var data = await res.json();
-    if(!data.success) return;
-    round = data;
-
-    document.getElementById('roundNum').textContent = '#' + data.round_number;
-    var lp = document.querySelector('#luckyBadge .lucky-pill');
-    if(lp) lp.style.display = data.is_lucky ? 'inline-flex' : 'none';
-
-    var maxTime = mode === 'fast' ? 60 : 180;
-    updateTimer(data.time_left, maxTime);
-
-    var isClosed = data.time_left < 5;
-    document.getElementById('closedBanner').classList.toggle('show', isClosed);
-    document.getElementById('colorsGrid').className = 'colors' + (isClosed ? ' locked' : '');
-    var st = document.getElementById('roundStatus');
-    st.classList.toggle('closed', isClosed);
-    st.innerHTML = '<span class=\"pulse\"></span> ' + (isClosed ? 'Drawing' : 'Live · Open');
-
-    var hasBets = data.user_bets && data.user_bets.length > 0;
-    document.getElementById('waitingAnim').classList.toggle('show', isClosed && hasBets);
-
-    // Bet badges
-    ['red','green','violet'].forEach(c=>{
-      var el = document.getElementById('mybet' + c.charAt(0).toUpperCase() + c.slice(1));
-      if(!el) return;
-      var bet = data.user_bets ? data.user_bets.find(b=>b.color===c) : null;
-      if(bet){ el.classList.add('show'); el.innerHTML = '<i class=\"fas fa-check\"></i> ₹' + bet.amount; }
-      else el.classList.remove('show');
-    });
-
-    // My bets list
-    var mbs = document.getElementById('myBetsSection');
-    if(hasBets){
-      mbs.classList.add('show');
-      document.getElementById('myBetsList').innerHTML = data.user_bets.map(b=>`
-        <div class=\"mb-item\">
-          <div class=\"mb-left\">
-            <div class=\"mb-dot ${b.color}\"></div>
-            <div class=\"mb-color\">${b.color}</div>
-          </div>
-          <div class=\"mb-right\">
-            <div class=\"mb-bet\">Bet ₹${b.amount}</div>
-            <div class=\"mb-pot\">Win ₹${b.potential}</div>
-            <div class=\"mb-status\"><span class=\"blink\"></span> Waiting</div>
-          </div>
-        </div>
-      `).join('');
-    } else {
-      mbs.classList.remove('show');
-    }
-
-    // History
-    if(data.history && data.history.length){
-      document.getElementById('historyDots').innerHTML = data.history.map(h=>
-        `<div class=\"h-dot ${h.color}\" title=\"${h.color}\">${h.color==='violet'?'V':h.color==='red'?'R':'G'}</div>`
-      ).join('');
-    }
-
-    // Last result trigger
-    if(data.last_bet && data.last_bet.winning && data.last_bet.winning !== lastShownResult){
-      lastShownResult = data.last_bet.winning;
-      showResult(data.last_bet);
-      renderLastStrip(data.last_bet);
-    }
-  }catch(e){}
-}
-
-function renderLastStrip(bet){
-  var el = document.getElementById('lastResultStrip');
-  var winningName = (bet.winning||'').toUpperCase();
-  if(bet.won){
-    el.innerHTML = `<div class=\"last-strip win\"><div class=\"icn\"><i class=\"fas fa-trophy\"></i></div>
-      <div>Previous round · <strong>${winningName}</strong> won. You earned <strong>₹${(bet.win_amount||0).toFixed(0)}</strong>.</div></div>`;
-  } else {
-    el.innerHTML = `<div class=\"last-strip lose\"><div class=\"icn\"><i class=\"fas fa-circle-info\"></i></div>
-      <div>Previous round · <strong>${winningName}</strong> won. Better luck this round!</div></div>`;
-  }
-}
-
-/* ============ Timer ============ */
-function updateTimer(secs, maxTime){
-  var num = document.getElementById('timerNum');
-  num.textContent = secs;
-  num.classList.toggle('urgent', secs <= 5);
-  var c = 389.56;
-  var offset = c - (secs / maxTime) * c;
-  document.getElementById('timerProg').style.strokeDashoffset = offset;
-  document.getElementById('timerGlow').style.strokeDashoffset = offset;
-  var glowColor = secs < 10 ? '#ff5b6c' : secs < 20 ? '#f4d27a' : '#7c4dff';
-  document.getElementById('timerGlow').style.stroke = glowColor;
-  if(secs <= 5 && secs > 0) sfxTick();
-}
-
-/* ============ Result ============ */
-function showResult(bet){
-  var won = bet.won;
-  var box = document.getElementById('resultBox');
-  box.className = 'result-modal ' + (won ? 'win' : 'lose');
-  document.getElementById('rbEmoji').textContent = won ? '🏆' : '💫';
-  document.getElementById('rbTitle').textContent = won ? 'You won!' : 'Try again!';
-  document.getElementById('rbTitle').className = 'rm-title ' + (won?'win':'lose');
-  document.getElementById('rbSub').textContent = 'Round #' + (round ? round.round_number : '');
-  document.getElementById('rbAmount').textContent = won ? '+₹' + (bet.win_amount||0).toFixed(0) : '−₹' + (bet.amount||0).toFixed(0);
-  document.getElementById('rbAmount').className = 'rm-amount ' + (won?'win':'lose');
-
-  var colors = ['red','green','violet'];
-  document.getElementById('rbColorResult').innerHTML = colors.map(c=>
-    `<div class=\"rm-color-dot ${c} ${c===bet.winning?'winning':''}\"></div>`
-  ).join('');
-
-  var tip = document.getElementById('rbTip');
-  if(won){
-    document.getElementById('rbMsg').textContent = '₹' + (bet.win_amount||0).toFixed(0) + ' has been added to your wallet';
-    tip.classList.remove('show');
-  } else {
-    document.getElementById('rbMsg').textContent = 'You bet ' + (bet.color||'').toUpperCase() + ' but ' + (bet.winning||'').toUpperCase() + ' won.';
-    tip.textContent = 'So close! Stay sharp — your next streak is one round away.';
-    tip.classList.add('show');
-  }
-
-  document.getElementById('resultOverlay').classList.add('show');
-
-  if(won){ sfxWin(); fireConfetti(); }
-  else sfxLose();
-
-  // Update bet history statuses
-  betHistory = betHistory.map(b=>{
-    if(b.status === 'waiting') return Object.assign({}, b, {status: won?'won':'lost', actual: won?bet.win_amount:0});
-    return b;
-  });
-  renderBetHistory();
-}
-function closeResult(){
-  document.getElementById('resultOverlay').classList.remove('show');
-  fetchRound();
-}
-
-/* ============ Bet history render ============ */
-function renderBetHistory(){
-  if(betHistory.length === 0) return;
-  document.getElementById('betHistorySection').classList.add('show');
-  var html = betHistory.slice(0, 20).map(b=>{
-    var st = b.status;
-    var amt = st==='won' ? '+₹' + ((b.actual||0)).toFixed(0)
-            : st==='lost' ? '−₹' + b.amount.toFixed(0)
-            : '⏳ Waiting';
-    return `<div class=\"bh-item ${st}\">
-      <div class=\"bh-left\">
-        <span class=\"bh-round\">#${b.round}</span>
-        <span class=\"bh-color ${b.color}\"></span>
-        <span class=\"bh-desc\">${b.color.toUpperCase()} · ₹${b.amount}</span>
-      </div>
-      <div class=\"bh-amt ${st}\">${amt}</div>
-    </div>`;
-  }).join('');
-  document.getElementById('betHistoryList').innerHTML = html;
-}
-
-/* ============ Ticker ============ */
-async function loadTicker(){
-  try{
-    var res = await fetch('/api/color/ticker');
-    var data = await res.json();
-    if(data.success && data.winners && data.winners.length){
-      var html = data.winners.map(w=>
-        `<span class=\"ticker-item\"><span class=\"dot\"></span><span class=\"name\">${w.name}</span> won <span class=\"amt\">₹${w.amount}</span></span>`
-      ).join('');
-      document.getElementById('tickerTrack').innerHTML = html + html;
-    }
-  }catch(e){}
-}
-
-/* ============ Confetti ============ */
-var confettiPieces = [];
-var confettiCanvas, confettiCtx, confettiRAF;
-function fireConfetti(){
-  confettiCanvas = document.getElementById('confettiCanvas');
-  confettiCanvas.style.display = 'block';
-  confettiCanvas.width = window.innerWidth;
-  confettiCanvas.height = window.innerHeight;
-  confettiCtx = confettiCanvas.getContext('2d');
-  var palette = ['#f4d27a','#e8b647','#4ade8a','#ff5b6c','#b08cff','#ffffff'];
-  confettiPieces = [];
-  for(var i=0;i<140;i++){
-    confettiPieces.push({
-      x: window.innerWidth/2 + (Math.random()-.5)*240,
-      y: window.innerHeight/2 - 100,
-      vx: (Math.random()-.5)*8,
-      vy: -Math.random()*9 - 3,
-      g: 0.22 + Math.random()*0.08,
-      size: 4 + Math.random()*6,
-      rot: Math.random()*Math.PI*2,
-      vr: (Math.random()-.5)*0.3,
-      color: palette[Math.floor(Math.random()*palette.length)],
-      life: 0
-    });
-  }
-  cancelAnimationFrame(confettiRAF);
-  animateConfetti();
-}
-function animateConfetti(){
-  confettiCtx.clearRect(0,0,confettiCanvas.width,confettiCanvas.height);
-  var alive = 0;
-  confettiPieces.forEach(p=>{
-    p.life++;
-    p.vy += p.g;
-    p.x += p.vx;
-    p.y += p.vy;
-    p.rot += p.vr;
-    if(p.y < confettiCanvas.height + 40){
-      alive++;
-      confettiCtx.save();
-      confettiCtx.translate(p.x, p.y);
-      confettiCtx.rotate(p.rot);
-      confettiCtx.fillStyle = p.color;
-      confettiCtx.fillRect(-p.size/2, -p.size/2, p.size, p.size*0.6);
-      confettiCtx.restore();
-    }
-  });
-  if(alive > 0) confettiRAF = requestAnimationFrame(animateConfetti);
-  else { confettiCanvas.style.display = 'none'; }
-}
-
-/* ============ Initialize ============ */
-fetchRound();
-loadTicker();
-
-// Per-second client tick
-setInterval(()=>{
-  if(round){
-    round.time_left--;
-    if(round.time_left <= 0){ fetchRound(); }
-    else {
-      var maxTime = mode === 'fast' ? 60 : 180;
-      updateTimer(round.time_left, maxTime);
-      if(round.time_left < 5){
-        document.getElementById('closedBanner').classList.add('show');
-        document.getElementById('colorsGrid').className = 'colors locked';
-        var hasBets = !!document.getElementById('myBetsList').children.length;
-        if(hasBets) document.getElementById('waitingAnim').classList.add('show');
-      }
-    }
-  }
-}, 1000);
-
-// Refresh from server
-setInterval(fetchRound, 5000);
-setInterval(loadTicker, 30000);
-
-// Resume audio context on first user gesture (mobile)
-document.addEventListener('click', function once(){
-  if(audio()) audio().resume();
-  document.removeEventListener('click', once);
-});
-</script>
-
-</body>
-</html>
-"
-Observation: Create successful: /app/color_game.html
