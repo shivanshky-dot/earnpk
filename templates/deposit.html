@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Deposit — EarnPK Pro</title>
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='logo.png') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'Inter',sans-serif;background:linear-gradient(180deg,#0a0f1e,#1a0a0e,#0a0f1e);color:#f1f5f9;min-height:100vh;padding-bottom:80px;}
+    
+    .header{background:linear-gradient(135deg,#9a3412,#ea580c);padding:14px 20px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;}
+    .back-btn{background:none;border:none;color:#fff;font-size:20px;cursor:pointer;}
+    .header-title{font-size:18px;font-weight:800;}
+    .balance-pill{display:flex;align-items:center;gap:5px;background:rgba(255,255,255,0.2);padding:6px 12px;border-radius:20px;font-weight:700;}
+    
+    .container{max-width:600px;margin:0 auto;padding:16px;}
+    
+    .deposit-card{background:linear-gradient(135deg,#1a2235,#0d1a3d);border:1px solid rgba(234,88,12,0.3);border-radius:18px;padding:24px;margin-bottom:16px;text-align:center;}
+    .upi-box{background:rgba(234,88,12,0.1);border:2px dashed rgba(234,88,12,0.4);border-radius:14px;padding:20px;margin-bottom:16px;}
+    .upi-label{font-size:11px;color:#94a3b8;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;}
+    .upi-id{font-size:24px;font-weight:900;color:#ea580c;margin-bottom:6px;font-family:monospace;letter-spacing:1px;}
+    .upi-name{font-size:13px;color:#94a3b8;}
+    .copy-btn{margin-top:10px;background:linear-gradient(135deg,#ea580c,#9a3412);border:none;color:#fff;padding:10px 24px;border-radius:10px;font-weight:700;cursor:pointer;font-size:13px;}
+    
+    .steps-card{background:#1a2235;border:1px solid rgba(255,255,255,0.1);border-radius:14px;padding:20px;margin-bottom:16px;}
+    .steps-title{font-size:15px;font-weight:700;margin-bottom:14px;display:flex;align-items:center;gap:8px;}
+    .step{display:flex;gap:12px;margin-bottom:14px;}
+    .step:last-child{margin-bottom:0;}
+    .step-num{flex-shrink:0;width:32px;height:32px;background:linear-gradient(135deg,#ea580c,#9a3412);border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;}
+    .step-content{flex:1;}
+    .step-title{font-size:14px;font-weight:700;margin-bottom:4px;}
+    .step-desc{font-size:12px;color:#94a3b8;line-height:1.5;}
+    
+    .form-card{background:#1a2235;border:1px solid rgba(255,255,255,0.1);border-radius:14px;padding:20px;margin-bottom:16px;}
+    .form-title{font-size:16px;font-weight:700;margin-bottom:16px;}
+    .input-grp{margin-bottom:14px;}
+    .input-grp label{display:block;font-size:12px;color:#94a3b8;margin-bottom:6px;font-weight:600;}
+    .input-grp input{width:100%;padding:14px;background:#0a0f1e;border:1.5px solid rgba(255,255,255,0.1);color:#fff;border-radius:10px;font-size:16px;outline:none;}
+    .input-grp input:focus{border-color:#ea580c;}
+    .quick-amts{display:flex;gap:6px;margin-top:8px;}
+    .qa-btn{flex:1;padding:8px;background:#0a0f1e;border:1px solid rgba(255,255,255,0.1);color:#94a3b8;border-radius:8px;font-size:12px;cursor:pointer;}
+    .submit-btn{width:100%;padding:14px;background:linear-gradient(135deg,#ea580c,#9a3412);border:none;color:#fff;border-radius:12px;font-size:15px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;}
+    .submit-btn:disabled{opacity:0.6;cursor:not-allowed;}
+    
+    .info-note{background:rgba(59,130,246,0.1);border:1px solid rgba(59,130,246,0.3);border-radius:10px;padding:12px;margin-top:12px;font-size:13px;color:#93c5fd;display:flex;gap:10px;}
+    
+    .history-card{background:#1a2235;border:1px solid rgba(255,255,255,0.1);border-radius:14px;overflow:hidden;}
+    .hc-title{padding:16px 20px;border-bottom:1px solid rgba(255,255,255,0.1);font-size:15px;font-weight:700;}
+    .dep-item{padding:14px 20px;border-bottom:1px solid rgba(255,255,255,0.05);display:flex;justify-content:space-between;align-items:center;}
+    .dep-item:last-child{border-bottom:none;}
+    .di-info strong{display:block;font-size:14px;}
+    .di-info small{font-size:11px;color:#64748b;}
+    .di-amount{font-size:16px;font-weight:800;color:#10b981;}
+    .di-status{font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px;}
+    .di-status.pending{background:rgba(245,158,11,0.15);color:#f59e0b;}
+    .di-status.approved{background:rgba(16,185,129,0.15);color:#10b981;}
+    .di-status.rejected{background:rgba(239,68,68,0.15);color:#ef4444;}
+    
+    .success-popup{position:fixed;inset:0;background:rgba(0,0,0,0.9);z-index:9999;display:none;align-items:center;justify-content:center;padding:20px;}
+    .sp-box{background:#141d2e;border:2px solid #10b981;border-radius:24px;padding:40px 30px;text-align:center;max-width:380px;width:100%;}
+    .sp-icon{font-size:60px;margin-bottom:14px;}
+    .sp-title{font-size:24px;font-weight:900;color:#10b981;margin-bottom:10px;}
+    .sp-msg{font-size:14px;color:#94a3b8;margin-bottom:20px;}
+    .sp-btn{background:linear-gradient(135deg,#10b981,#059669);border:none;color:#fff;padding:14px 32px;border-radius:12px;font-weight:700;cursor:pointer;}
+    
+    #aToast{position:fixed;bottom:24px;right:24px;min-width:280px;z-index:9999;display:none;border-radius:10px;overflow:hidden;}
+    .at-inner{padding:14px 18px;display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600;}
+    .at-s{background:#065f46;color:#34d399;}
+    .at-e{background:#7f1d1d;color:#fca5a5;}
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <button class="back-btn" onclick="window.location.href='/'"><i class="fas fa-arrow-left"></i></button>
+    <div class="header-title">💳 Deposit Money</div>
+    <div class="balance-pill"><i class="fas fa-wallet"></i> {{ "%.0f"|format(user.balance) }}</div>
+</div>
+
+<div class="container">
+
+    <div class="deposit-card">
+        <h2 style="font-size:22px;margin-bottom:8px;">💰 Add Money to Wallet</h2>
+        <p style="color:#94a3b8;font-size:13px;margin-bottom:20px;">Send money to UPI and submit details</p>
+        
+        <div class="upi-box">
+            <div class="upi-label">📲 Send Money To</div>
+            <div class="upi-id" id="upiId">{{ deposit_upi }}</div>
+            <div class="upi-name">{{ deposit_upi_name }}</div>
+            <button class="copy-btn" onclick="copyUpi()">
+                <i class="fas fa-copy"></i> Copy UPI ID
+            </button>
+        </div>
+    </div>
+
+    <div class="steps-card">
+        <div class="steps-title">📋 How to Deposit?</div>
+        <div class="step">
+            <div class="step-num">1</div>
+            <div class="step-content">
+                <div class="step-title">Copy UPI ID</div>
+                <div class="step-desc">Tap "Copy UPI ID" button above</div>
+            </div>
+        </div>
+        <div class="step">
+            <div class="step-num">2</div>
+            <div class="step-content">
+                <div class="step-title">Open UPI App</div>
+                <div class="step-desc">Open PhonePe, GPay, Paytm or any UPI app</div>
+            </div>
+        </div>
+        <div class="step">
+            <div class="step-num">3</div>
+            <div class="step-content">
+                <div class="step-title">Send Money</div>
+                <div class="step-desc">Paste UPI ID, enter amount and send</div>
+            </div>
+        </div>
+        <div class="step">
+            <div class="step-num">4</div>
+            <div class="step-content">
+                <div class="step-title">Submit UTR</div>
+                <div class="step-desc">Copy UTR/Transaction ID and submit below</div>
+            </div>
+        </div>
+        <div class="step">
+            <div class="step-num">5</div>
+            <div class="step-content">
+                <div class="step-title">Get Approved</div>
+                <div class="step-desc">Money added in 30 minutes after verification</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="form-card">
+        <div class="form-title">📝 Submit Deposit</div>
+        
+        <div class="input-grp">
+            <label>Amount (₹)</label>
+            <input type="number" id="amount" placeholder="Enter amount" min="{{ min_amount }}" max="{{ max_amount }}">
+            <div class="quick-amts">
+                <button class="qa-btn" onclick="setAmount(100)">₹100</button>
+                <button class="qa-btn" onclick="setAmount(500)">₹500</button>
+                <button class="qa-btn" onclick="setAmount(1000)">₹1K</button>
+                <button class="qa-btn" onclick="setAmount(5000)">₹5K</button>
+                <button class="qa-btn" onclick="setAmount(10000)">₹10K</button>
+            </div>
+        </div>
+        
+        <div class="input-grp">
+            <label>UTR / Transaction ID</label>
+            <input type="text" id="utr" placeholder="12 digit UTR number">
+        </div>
+        
+        <div class="info-note">
+            <i class="fas fa-info-circle"></i>
+            <div>Min: ₹{{ min_amount }} | Max: ₹{{ max_amount }}<br>Auto-approved in 30 minutes</div>
+        </div>
+        
+        <button class="submit-btn" onclick="submitDeposit()" id="submitBtn" style="margin-top:16px;">
+            <i class="fas fa-paper-plane"></i> Submit Deposit Request
+        </button>
+    </div>
+
+    {% if deposits %}
+    <div class="history-card">
+        <div class="hc-title"><i class="fas fa-history"></i> Recent Deposits</div>
+        {% for d in deposits %}
+        <div class="dep-item">
+            <div class="di-info">
+                <strong>UTR: {{ d.utr_number }}</strong>
+                <small>{{ d.created_at.strftime('%d %b %Y %H:%M') if d.created_at else 'N/A' }}</small>
+            </div>
+            <div style="text-align:right;">
+                <div class="di-amount">+₹{{ "%.0f"|format(d.amount) }}</div>
+                <span class="di-status {{ d.status }}">{{ d.status.title() }}</span>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+</div>
+
+<div id="successPopup" class="success-popup">
+    <div class="sp-box">
+        <div class="sp-icon">✅</div>
+        <div class="sp-title">Submitted!</div>
+        <div class="sp-msg" id="successMsg">Your deposit will be verified soon</div>
+        <button class="sp-btn" onclick="location.reload()">OK</button>
+    </div>
+</div>
+
+<div id="aToast"><div class="at-inner" id="aToastInner"></div></div>
+
+<script>
+function aToast(msg, type) {
+    type = type || 'success';
+    var t = document.getElementById('aToast');
+    var i = document.getElementById('aToastInner');
+    var icons = {success:'fa-check-circle',error:'fa-times-circle'};
+    var cls = {success:'at-s',error:'at-e'};
+    i.className = 'at-inner ' + cls[type];
+    i.innerHTML = '<i class="fas '+icons[type]+'"></i> ' + msg;
+    t.style.display = 'block';
+    setTimeout(() => t.style.display = 'none', 3000);
+}
+
+function copyUpi() {
+    var upi = document.getElementById('upiId').textContent;
+    navigator.clipboard.writeText(upi).then(() => {
+        aToast('✅ UPI ID copied! Open your UPI app to pay', 'success');
+    }).catch(() => {
+        var inp = document.createElement('input');
+        inp.value = upi;
+        document.body.appendChild(inp);
+        inp.select();
+        document.execCommand('copy');
+        document.body.removeChild(inp);
+        aToast('Copied!', 'success');
+    });
+}
+
+function setAmount(val) {
+    document.getElementById('amount').value = val;
+}
+
+async function submitDeposit() {
+    var amount = parseFloat(document.getElementById('amount').value);
+    var utr = document.getElementById('utr').value.trim();
+    
+    if (!amount || amount < {{ min_amount }}) {
+        aToast('Min ₹{{ min_amount }} required', 'error');
+        return;
+    }
+    if (amount > {{ max_amount }}) {
+        aToast('Max ₹{{ max_amount }} allowed', 'error');
+        return;
+    }
+    if (!utr || utr.length < 6) {
+        aToast('Enter valid UTR number', 'error');
+        return;
+    }
+    
+    var btn = document.getElementById('submitBtn');
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Submitting...';
+    btn.disabled = true;
+    
+    try {
+        var res = await fetch('/deposit/create', {
+            method: 'POST',
+            headers: {'Content-Type':'application/json'},
+            body: JSON.stringify({amount, utr})
+        });
+        var data = await res.json();
+        
+        if (data.success) {
+            document.getElementById('successMsg').textContent = data.message;
+            document.getElementById('successPopup').style.display = 'flex';
+        } else {
+            aToast(data.message, 'error');
+            btn.innerHTML = '<i class="fas fa-paper-plane"></i> Submit Deposit Request';
+            btn.disabled = false;
+        }
+    } catch(e) {
+        aToast('Connection error', 'error');
+        btn.innerHTML = '<i class="fas fa-paper-plane"></i> Submit Deposit Request';
+        btn.disabled = false;
+    }
+}
+</script>
+
+</body>
+</html>
