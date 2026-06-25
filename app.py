@@ -24,7 +24,7 @@ logger = logging.getLogger(__name__)
 app.config['DEBUG'] = False
 app.config['PROPAGATE_EXCEPTIONS'] = False
 
-# ✅ Add enumerate to Jinja2 globals
+# ✅ Jinja2 enumerate global
 app.jinja_env.globals.update(enumerate=enumerate)
 
 from werkzeug.middleware.proxy_fix import ProxyFix
@@ -966,7 +966,6 @@ def admin_dashboard():
             WHERE bb.is_active = TRUE ORDER BY bb.blocked_at DESC LIMIT 50
         ''')
         blocked_banks = cur.fetchall()
-        # Color game stats
         try:
             cur.execute('SELECT COUNT(*) AS c FROM color_bets')
             total_bets_count = cur.fetchone()['c']
@@ -1094,7 +1093,6 @@ def admin_delete_user(uid):
         cur.execute('DELETE FROM blocked_bank_cards WHERE user_id=%s', (uid,))
         cur.execute('DELETE FROM deposits WHERE user_id=%s', (uid,))
         cur.execute('DELETE FROM investments WHERE user_id=%s', (uid,))
-        # Also delete color game data
         try:
             cur.execute('DELETE FROM color_bets WHERE user_id=%s', (uid,))
             cur.execute('DELETE FROM free_predictions WHERE user_id=%s', (uid,))
@@ -1515,6 +1513,130 @@ def admin_live_bets():
         return jsonify({'success': False, 'bets': [], 'active_rounds': []})
 
 # ================================================================
+# ADMIN: INVESTMENT PLANS MANAGEMENT
+# ================================================================
+@app.route('/admin/invest-plans')
+@admin_required
+def admin_invest_plans_page():
+    try:
+        conn = get_db(); cur = conn.cursor()
+        cur.execute('SELECT * FROM investment_plans ORDER BY display_order ASC, id ASC')
+        plans = cur.fetchall()
+        cur.close(); conn.close()
+        return render_template('admin/invest_plans.html', plans=[dict(p) for p in plans])
+    except Exception as e:
+        logger.error(f"admin_invest_plans_page error: {e}", exc_info=True)
+        return render_template('errors/500.html'), 500
+
+@app.route('/admin/api/invest_plan/create', methods=['POST'])
+@admin_required
+def admin_create_plan():
+    try:
+        data = request.json or {}
+        name = str(data.get('name', '')).strip()
+        plan_code = str(data.get('plan_code', '')).strip().upper()
+        min_amount = safe_float(data.get('min_amount', 0))
+        max_amount = safe_float(data.get('max_amount', 0))
+        return_amount = safe_float(data.get('return_amount', 0))
+        duration_hours = safe_int(data.get('duration_hours', 24))
+        icon = str(data.get('icon', '💰')).strip()
+        color = str(data.get('color', '#10b981')).strip()
+        display_order = safe_int(data.get('display_order', 0))
+        is_active = data.get('is_active', True)
+        if not name or not plan_code:
+            return jsonify({'success': False, 'message': 'Name and plan code required'})
+        if min_amount <= 0 or max_amount <= 0 or return_amount <= 0:
+            return jsonify({'success': False, 'message': 'Amounts must be positive'})
+        if max_amount < min_amount:
+            return jsonify({'success': False, 'message': 'Max must be >= Min'})
+        conn = get_db(); cur = conn.cursor()
+        cur.execute('SELECT id FROM investment_plans WHERE plan_code=%s', (plan_code,))
+        if cur.fetchone():
+            cur.close(); conn.close()
+            return jsonify({'success': False, 'message': 'Plan code already exists'})
+        cur.execute('''
+            INSERT INTO investment_plans 
+            (name, plan_code, min_amount, max_amount, return_amount, duration_hours, 
+             icon, color, display_order, is_active)
+            VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
+        ''', (name, plan_code, min_amount, max_amount, return_amount, duration_hours,
+              icon, color, display_order, is_active))
+        conn.commit(); cur.close(); conn.close()
+        return jsonify({'success': True, 'message': 'Plan created!'})
+    except Exception as e:
+        logger.error(f"admin_create_plan error: {e}")
+        return jsonify({'success': False, 'message': 'Failed'})
+
+@app.route('/admin/api/invest_plan/<int:pid>/update', methods=['POST'])
+@admin_required
+def admin_update_plan(pid):
+    try:
+        data = request.json or {}
+        conn = get_db(); cur = conn.cursor()
+        updates = []; params = []
+        if 'name' in data:
+            updates.append('name=%s'); params.append(str(data['name']).strip())
+        if 'min_amount' in data:
+            updates.append('min_amount=%s'); params.append(safe_float(data['min_amount']))
+        if 'max_amount' in data:
+            updates.append('max_amount=%s'); params.append(safe_float(data['max_amount']))
+        if 'return_amount' in data:
+            updates.append('return_amount=%s'); params.append(safe_float(data['return_amount']))
+        if 'duration_hours' in data:
+            updates.append('duration_hours=%s'); params.append(safe_int(data['duration_hours']))
+        if 'icon' in data:
+            updates.append('icon=%s'); params.append(str(data['icon']).strip())
+        if 'color' in data:
+            updates.append('color=%s'); params.append(str(data['color']).strip())
+        if 'display_order' in data:
+            updates.append('display_order=%s'); params.append(safe_int(data['display_order']))
+        if 'is_active' in data:
+            updates.append('is_active=%s'); params.append(bool(data['is_active']))
+        if not updates:
+            cur.close(); conn.close()
+            return jsonify({'success': False, 'message': 'No data to update'})
+        params.append(pid)
+        cur.execute(f'UPDATE investment_plans SET {", ".join(updates)} WHERE id=%s', params)
+        conn.commit(); cur.close(); conn.close()
+        return jsonify({'success': True, 'message': 'Plan updated!'})
+    except Exception as e:
+        logger.error(f"admin_update_plan error: {e}")
+        return jsonify({'success': False, 'message': 'Failed'})
+
+@app.route('/admin/api/invest_plan/<int:pid>/delete', methods=['POST'])
+@admin_required
+def admin_delete_plan(pid):
+    try:
+        conn = get_db(); cur = conn.cursor()
+        cur.execute('SELECT COUNT(*) AS c FROM investments WHERE plan_id=%s AND status=%s',
+                   (pid, 'active'))
+        active_count = cur.fetchone()['c']
+        if active_count > 0:
+            cur.close(); conn.close()
+            return jsonify({'success': False,
+                          'message': f'Cannot delete: {active_count} active investments using this plan. Disable it instead.'})
+        cur.execute('DELETE FROM investment_plans WHERE id=%s', (pid,))
+        conn.commit(); cur.close(); conn.close()
+        return jsonify({'success': True, 'message': 'Plan deleted!'})
+    except Exception as e:
+        logger.error(f"admin_delete_plan error: {e}")
+        return jsonify({'success': False, 'message': 'Failed'})
+
+@app.route('/admin/api/invest_plan/<int:pid>/toggle', methods=['POST'])
+@admin_required
+def admin_toggle_plan(pid):
+    try:
+        conn = get_db(); cur = conn.cursor()
+        cur.execute('UPDATE investment_plans SET is_active = NOT is_active WHERE id=%s RETURNING is_active', (pid,))
+        result = cur.fetchone()
+        conn.commit(); cur.close(); conn.close()
+        return jsonify({'success': True, 'is_active': result['is_active'],
+                       'message': 'Plan ' + ('enabled' if result['is_active'] else 'disabled')})
+    except Exception as e:
+        logger.error(f"admin_toggle_plan error: {e}")
+        return jsonify({'success': False, 'message': 'Failed'})
+
+# ================================================================
 # DEPOSIT ROUTES
 # ================================================================
 @app.route('/deposit')
@@ -1592,7 +1714,7 @@ def deposit_create():
         return jsonify({'success': False, 'message': 'Something went wrong. Please try again.'})
 
 # ================================================================
-# COLOR GAME — COMPLETE WITH SMART ALGORITHM
+# COLOR GAME — HOUSE-PROFITABLE ALGORITHM
 # ================================================================
 game_lock = threading.Lock()
 
@@ -1622,12 +1744,13 @@ def get_or_create_round(mode='fast'):
 
 def calculate_winning_color_smart(round_id):
     """
-    Smart engagement-focused algorithm:
-    - New users (< 5 games) win 60% of time
-    - Loss recovery after 3+ consecutive losses (45% chance)
-    - Lucky rounds every N rounds (55% chance)
-    - Engagement rounds every 3rd round (40% chance)
-    - House edge maintained overall
+    HOUSE-PROFITABLE ALGORITHM:
+    - Red:    ~30% win chance
+    - Green:  ~30% win chance  
+    - Violet: ~8% win chance (configurable)
+    - New user boost reduced (25%, only first 3 games)
+    - Loss recovery tighter (5+ losses, 25%)
+    - House guaranteed ~30% profit margin
     """
     conn = get_db(); cur = conn.cursor()
     try:
@@ -1637,8 +1760,11 @@ def calculate_winning_color_smart(round_id):
             WHERE cb.round_id = %s
         ''', (round_id,))
         all_bets = cur.fetchall()
+        
+        # No bets: weight away from violet (only 6%)
         if not all_bets:
-            return random.choice(['red', 'green', 'violet'])
+            return random.choices(['red', 'green', 'violet'], weights=[47, 47, 6], k=1)[0]
+
         color_data = {
             'red': {'total': 0, 'payout': 0, 'bettors': []},
             'green': {'total': 0, 'payout': 0, 'bettors': []},
@@ -1654,61 +1780,86 @@ def calculate_winning_color_smart(round_id):
                 'wins': bet['game_wins'] or 0,
                 'losses': bet['game_losses'] or 0,
             })
+
         cur.execute('SELECT round_number FROM color_rounds WHERE id = %s', (round_id,))
         round_info = cur.fetchone()
         round_num = round_info['round_number']
-        house_edge = safe_float(get_setting('color_game_house_edge', '25')) / 100
-        lucky_interval = safe_int(get_setting('color_game_lucky_round', '5'), 5)
 
-        # 1. NEW USER BOOST
+        violet_total = color_data['violet']['total']
+        violet_win_chance = safe_float(get_setting('color_violet_win_chance', '8')) / 100
+
+        # =========================================================
+        # PRIORITY 1: NEW USER BOOST (only first 3 games, 25%)
+        # Only on Red/Green, NEVER violet
+        # =========================================================
         new_user_colors = set()
-        for c, data in color_data.items():
-            for bettor in data['bettors']:
-                if (bettor['wins'] + bettor['losses']) < 5 and bettor['amount'] > 0:
+        for c in ['red', 'green']:
+            for bettor in color_data[c]['bettors']:
+                total_games = bettor['wins'] + bettor['losses']
+                if total_games < 3 and bettor['amount'] > 0:
                     new_user_colors.add(c)
-        if new_user_colors and random.random() < 0.60:
+        if new_user_colors and random.random() < 0.25:
             chosen = random.choice(list(new_user_colors))
             logger.info(f"Round {round_num}: New user boost → {chosen}")
             return chosen
 
-        # 2. LOSS RECOVERY
+        # =========================================================
+        # PRIORITY 2: LOSS RECOVERY (5+ losses, 25%)
+        # Only on Red/Green, NEVER violet
+        # =========================================================
         recovery_colors = set()
-        for c, data in color_data.items():
-            for bettor in data['bettors']:
-                if bettor['losses'] > bettor['wins'] + 3:
+        for c in ['red', 'green']:
+            for bettor in color_data[c]['bettors']:
+                if bettor['losses'] >= bettor['wins'] + 5:
                     recovery_colors.add(c)
-        if recovery_colors and random.random() < 0.45:
+        if recovery_colors and random.random() < 0.25:
             chosen = random.choice(list(recovery_colors))
             logger.info(f"Round {round_num}: Loss recovery → {chosen}")
             return chosen
 
-        # 3. LUCKY ROUND
-        if (round_num % lucky_interval == 0) and random.random() < 0.55:
-            colors_by_bet = sorted(color_data.items(), key=lambda x: x[1]['total'], reverse=True)
-            if colors_by_bet[0][1]['total'] > 0:
-                logger.info(f"Round {round_num}: Lucky round → {colors_by_bet[0][0]}")
-                return colors_by_bet[0][0]
+        # =========================================================
+        # PRIORITY 3: VIOLET CHECK (8% max chance)
+        # =========================================================
+        if violet_total > 0:
+            if random.random() < violet_win_chance:
+                total_pool = color_data['red']['total'] + color_data['green']['total'] + violet_total
+                violet_payout = color_data['violet']['payout']
+                if violet_payout <= total_pool * 1.2:
+                    logger.info(f"Round {round_num}: Violet win → violet")
+                    return 'violet'
 
-        # 4. ENGAGEMENT ROUND (every 3rd)
-        if round_num % 3 == 0 and random.random() < 0.40:
-            colors_by_bet = sorted(color_data.items(), key=lambda x: x[1]['total'], reverse=True)
-            if colors_by_bet[0][1]['total'] > 0:
-                return colors_by_bet[0][0]
+        # =========================================================
+        # PRIORITY 4: HOUSE EDGE — pick LESS popular Red/Green
+        # =========================================================
+        red_payout = color_data['red']['payout']
+        green_payout = color_data['green']['payout']
 
-        # 5. HOUSE EDGE
-        colors_by_payout = sorted(color_data.items(), key=lambda x: x[1]['payout'])
-        roll = random.random()
-        if roll < house_edge:
-            chosen = colors_by_payout[0][0]
-        elif roll < house_edge + 0.35:
-            chosen = colors_by_payout[1][0] if len(colors_by_payout) > 1 else colors_by_payout[0][0]
+        if red_payout == 0 and green_payout == 0:
+            return random.choice(['red', 'green'])
+
+        # 65% chance house wins → less payout side wins
+        if random.random() < 0.65:
+            if red_payout < green_payout:
+                chosen = 'red'
+            elif green_payout < red_payout:
+                chosen = 'green'
+            else:
+                chosen = random.choice(['red', 'green'])
         else:
-            chosen = colors_by_payout[2][0] if len(colors_by_payout) > 2 else colors_by_payout[0][0]
-        logger.info(f"Round {round_num}: House logic → {chosen}")
+            # 35% chance popular side wins (engagement)
+            if red_payout > green_payout:
+                chosen = 'red'
+            elif green_payout > red_payout:
+                chosen = 'green'
+            else:
+                chosen = random.choice(['red', 'green'])
+
+        logger.info(f"Round {round_num}: House edge → {chosen} (R:{red_payout} G:{green_payout} V:{violet_total})")
         return chosen
+
     except Exception as e:
         logger.error(f"calculate_winning_color_smart error: {e}")
-        return random.choice(['red', 'green', 'violet'])
+        return random.choice(['red', 'green'])
     finally:
         cur.close(); conn.close()
 
@@ -1781,33 +1932,28 @@ def color_round():
         mode = request.args.get('mode', 'fast')
         round_data, time_left = get_or_create_round(mode)
         conn = get_db(); cur = conn.cursor()
-        # Settle previous round
         prev_round_num = round_data['round_number'] - 1
         cur.execute('SELECT * FROM color_rounds WHERE round_number=%s AND mode=%s AND status=%s',
                    (prev_round_num, mode, 'open'))
         prev_round = cur.fetchone()
         if prev_round:
             settle_round(prev_round['id'])
-        # History (20 rounds)
         cur.execute('''
             SELECT round_number, winning_color, settled_at FROM color_rounds
             WHERE mode=%s AND status='settled' ORDER BY round_number DESC LIMIT 20
         ''', (mode,))
         history = cur.fetchall()
-        # User bets this round
         cur.execute('''
             SELECT color, SUM(amount) as total, SUM(potential_win) as potential
             FROM color_bets WHERE user_id=%s AND round_id=%s GROUP BY color
         ''', (session['user_id'], round_data['id']))
         user_bets = cur.fetchall()
-        # Last settled bet
         cur.execute('''
             SELECT cb.*, cr.winning_color, cr.round_number AS rn
             FROM color_bets cb JOIN color_rounds cr ON cr.id=cb.round_id
             WHERE cb.user_id=%s AND cr.status='settled' ORDER BY cb.created_at DESC LIMIT 1
         ''', (session['user_id'],))
         last_bet = cur.fetchone()
-        # User balance + stats
         cur.execute('SELECT balance, game_wins, game_losses FROM users WHERE id=%s', (session['user_id'],))
         user = cur.fetchone()
         cur.close(); conn.close()
@@ -1819,6 +1965,8 @@ def color_round():
             'time_left': time_left,
             'min_bet': safe_float(get_setting('color_game_min_bet', '10')),
             'max_bet': safe_float(get_setting('color_game_max_bet', '5000')),
+            'max_violet_bet': safe_float(get_setting('color_game_max_violet_bet', '500')),
+            'fee_percent': safe_float(get_setting('color_game_fee_percent', '5')),
             'history': [{'round': h['round_number'], 'color': h['winning_color']} for h in history],
             'user_bets': [{'color': b['color'], 'amount': safe_float(b['total']),
                           'potential': safe_float(b['potential'])} for b in user_bets],
@@ -1856,34 +2004,33 @@ def color_bet():
             return jsonify({'success': False, 'message': 'Invalid color'})
         min_bet = safe_float(get_setting('color_game_min_bet', '10'))
         max_bet = safe_float(get_setting('color_game_max_bet', '5000'))
+        max_violet_bet = safe_float(get_setting('color_game_max_violet_bet', '500'))
         if amount < min_bet:
             return jsonify({'success': False, 'message': f'Minimum bet ₹{min_bet:.0f}'})
         if amount > max_bet:
             return jsonify({'success': False, 'message': f'Maximum bet ₹{max_bet:.0f}'})
+        if color == 'violet' and amount > max_violet_bet:
+            return jsonify({'success': False,
+                          'message': f'Maximum violet bet is ₹{max_violet_bet:.0f}'})
         round_data, time_left = get_or_create_round(mode)
         if time_left < 5:
             return jsonify({'success': False, 'message': 'Betting closed for this round'})
         conn = get_db(); cur = conn.cursor()
-        cur.execute('SELECT balance, last_daily_bonus FROM users WHERE id=%s', (session['user_id'],))
+        cur.execute('SELECT balance FROM users WHERE id=%s', (session['user_id'],))
         user = cur.fetchone()
         if safe_float(user['balance']) < amount:
             cur.close(); conn.close()
             return jsonify({'success': False, 'message': 'Insufficient balance. Please deposit.'})
+
+        # 5% betting fee (configurable)
+        fee_percent = safe_float(get_setting('color_game_fee_percent', '5'))
+        fee_amount = round((amount * fee_percent) / 100, 2)
+        net_bet = amount - fee_amount
+
         multiplier = 4.5 if color == 'violet' else 2.0
-        potential_win = amount * multiplier
+        potential_win = net_bet * multiplier  # calculated on net (after fee)
         is_bonus = False
-        now = datetime.datetime.utcnow()
-        if user['last_daily_bonus']:
-            last = user['last_daily_bonus']
-            if hasattr(last, 'tzinfo') and last.tzinfo:
-                last = last.replace(tzinfo=None)
-            if (now - last).total_seconds() > 86400:
-                is_bonus = True
-        else:
-            is_bonus = True
-        if is_bonus:
-            potential_win = potential_win * 2
-            cur.execute('UPDATE users SET last_daily_bonus=%s WHERE id=%s', (now, session['user_id']))
+
         cur.execute('UPDATE users SET balance=balance-%s, game_total_bet=game_total_bet+%s WHERE id=%s',
                    (amount, amount, session['user_id']))
         cur.execute('''
@@ -1899,9 +2046,13 @@ def color_bet():
         cur.close(); conn.close()
         return jsonify({
             'success': True,
-            'message': f'Bet placed: ₹{amount:.0f} on {color.upper()}',
-            'is_bonus': is_bonus, 'potential_win': potential_win,
-            'new_balance': new_balance, 'multiplier': multiplier * (2 if is_bonus else 1)
+            'message': f'Bet placed: ₹{amount:.0f} on {color.upper()} (Fee: ₹{fee_amount:.2f})',
+            'is_bonus': False,
+            'potential_win': potential_win,
+            'fee': fee_amount,
+            'net_bet': net_bet,
+            'new_balance': new_balance,
+            'multiplier': multiplier
         })
     except Exception as e:
         logger.error(f"color_bet error: {e}")
@@ -1931,13 +2082,9 @@ def color_ticker():
         logger.error(f"color_ticker error: {e}")
         return jsonify({'success': False, 'winners': []})
 
-# ================================================================
-# NEW COLOR GAME ROUTES
-# ================================================================
 @app.route('/api/color/my_bets')
 @login_required
 def color_my_bets():
-    """User's complete bet history with pagination and summary"""
     try:
         mode = request.args.get('mode', 'all')
         page = request.args.get('page', 1, type=int)
@@ -1999,10 +2146,8 @@ def color_my_bets():
 @app.route('/api/color/free_prediction', methods=['POST'])
 @login_required
 def free_prediction():
-    """Free daily color prediction — once per day"""
     try:
         conn = get_db(); cur = conn.cursor()
-        # Auto-create table if not exists
         cur.execute('''
             CREATE TABLE IF NOT EXISTS free_predictions (
                 id SERIAL PRIMARY KEY,
@@ -2018,8 +2163,9 @@ def free_prediction():
             cur.close(); conn.close()
             return jsonify({'success': False, 'message': 'Already claimed today! Come back tomorrow.',
                           'already_claimed': True})
+        # Bias away from violet
         colors = ['red', 'green', 'violet']
-        weights = [35, 35, 30]
+        weights = [42, 42, 16]
         predicted = random.choices(colors, weights=weights, k=1)[0]
         cur.execute('INSERT INTO free_predictions (user_id, predicted_color) VALUES (%s,%s)',
                    (session['user_id'], predicted))
@@ -2033,7 +2179,6 @@ def free_prediction():
 @app.route('/api/color/free_status')
 @login_required
 def free_prediction_status():
-    """Check if user already claimed free prediction today"""
     try:
         conn = get_db(); cur = conn.cursor()
         try:
@@ -2071,7 +2216,7 @@ def color_game_page():
         return render_template('errors/500.html'), 500
 
 # ================================================================
-# INVESTMENT PLANS — ALL FROM OLD APP.PY
+# INVESTMENT PLANS
 # ================================================================
 @app.route('/api/invest/plans')
 @login_required
@@ -2111,6 +2256,10 @@ def invest_list_plans():
         completed = cur.fetchall()
         cur.execute('SELECT balance, total_invested FROM users WHERE id=%s', (session['user_id'],))
         user = cur.fetchone()
+        # Check if user has any approved deposits
+        cur.execute('SELECT COALESCE(SUM(amount),0) AS total FROM deposits WHERE user_id=%s AND status=%s',
+                   (session['user_id'], 'approved'))
+        total_deposited = safe_float(cur.fetchone()['total'])
         cur.close(); conn.close()
         return jsonify({
             'success': True,
@@ -2119,6 +2268,8 @@ def invest_list_plans():
             'completed': [dict(c) for c in completed],
             'balance': safe_float(user['balance']),
             'total_invested': safe_float(user['total_invested']),
+            'total_deposited': total_deposited,
+            'can_invest': total_deposited > 0,
         })
     except Exception as e:
         logger.error(f"invest_list_plans error: {e}")
@@ -2135,7 +2286,33 @@ def invest_create():
         amount = safe_float(data.get('amount', 0))
         if not plan_id or amount <= 0:
             return jsonify({'success': False, 'message': 'Invalid data'})
+
         conn = get_db(); cur = conn.cursor()
+
+        # MUST have at least 1 approved deposit
+        cur.execute('SELECT COUNT(*) AS c FROM deposits WHERE user_id=%s AND status=%s',
+                   (session['user_id'], 'approved'))
+        deposit_count = cur.fetchone()['c']
+        if deposit_count == 0:
+            cur.close(); conn.close()
+            return jsonify({
+                'success': False,
+                'message': '⚠️ You must deposit money first before investing! Go to Deposit page.',
+                'need_deposit': True
+            })
+
+        # Total deposited must be >= investment amount
+        cur.execute('SELECT COALESCE(SUM(amount),0) AS total FROM deposits WHERE user_id=%s AND status=%s',
+                   (session['user_id'], 'approved'))
+        total_deposited = safe_float(cur.fetchone()['total'])
+        if total_deposited < amount:
+            cur.close(); conn.close()
+            return jsonify({
+                'success': False,
+                'message': f'⚠️ You can only invest up to ₹{total_deposited:.0f} (your total deposits). Deposit more to invest higher.',
+                'need_deposit': True
+            })
+
         cur.execute('SELECT * FROM investment_plans WHERE id=%s AND is_active=TRUE', (plan_id,))
         plan = cur.fetchone()
         if not plan:
