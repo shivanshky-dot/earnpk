@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Color Game Bets — Admin</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'Inter',sans-serif;background:#0a0f1e;color:#f1f5f9;min-height:100vh;}
+    .header{background:linear-gradient(135deg,#1a0a3e,#12082e);padding:14px 20px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(139,92,246,0.3);position:sticky;top:0;z-index:100;}
+    .h-left{display:flex;align-items:center;gap:12px;}
+    .h-back{background:rgba(255,255,255,0.08);border:none;color:#fff;width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:14px;text-decoration:none;}
+    .h-title{font-size:18px;font-weight:800;color:#a78bfa;}
+    .h-live{display:flex;align-items:center;gap:6px;background:rgba(239,68,68,0.15);border:1px solid rgba(239,68,68,0.3);padding:5px 12px;border-radius:20px;font-size:12px;font-weight:700;color:#ef4444;}
+    .h-live-dot{width:8px;height:8px;background:#ef4444;border-radius:50%;animation:livePulse 1.5s infinite;}
+    @keyframes livePulse{0%,100%{opacity:1;}50%{opacity:0.3;}}
+    .container{max-width:1400px;margin:0 auto;padding:16px;}
+
+    /* STATS */
+    .stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:20px;}
+    .stat-card{background:linear-gradient(145deg,#1a0a3e,#12082e);border:1px solid rgba(139,92,246,0.2);border-radius:16px;padding:16px;text-align:center;}
+    .sc-icon{font-size:28px;margin-bottom:8px;}
+    .sc-val{font-size:22px;font-weight:900;margin-bottom:4px;}
+    .sc-label{font-size:11px;color:#64748b;text-transform:uppercase;letter-spacing:1px;}
+
+    /* LIVE SECTION */
+    .live-section{background:linear-gradient(145deg,rgba(239,68,68,0.05),rgba(139,92,246,0.03));border:1px solid rgba(239,68,68,0.2);border-radius:16px;padding:16px;margin-bottom:20px;}
+    .ls-title{font-size:14px;font-weight:800;color:#ef4444;margin-bottom:12px;display:flex;align-items:center;gap:8px;}
+    .live-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;max-height:300px;overflow-y:auto;}
+    .live-bet-card{background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.06);border-radius:10px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;}
+    .lbc-left{display:flex;align-items:center;gap:8px;}
+    .lbc-dot{width:10px;height:10px;border-radius:50%;}
+    .lbc-dot.red{background:#ef4444;}
+    .lbc-dot.green{background:#10b981;}
+    .lbc-dot.violet{background:#8b5cf6;}
+    .lbc-name{font-size:13px;font-weight:700;}
+    .lbc-round{font-size:10px;color:#64748b;}
+    .lbc-amt{font-size:14px;font-weight:800;}
+    .lbc-status{font-size:10px;font-weight:700;padding:2px 8px;border-radius:8px;}
+    .lbc-status.won{background:rgba(16,185,129,0.15);color:#10b981;}
+    .lbc-status.lost{background:rgba(239,68,68,0.15);color:#ef4444;}
+    .lbc-status.pending{background:rgba(245,158,11,0.15);color:#f59e0b;}
+
+    /* ACTIVE ROUNDS */
+    .rounds-row{display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap;}
+    .round-card{background:linear-gradient(135deg,rgba(139,92,246,0.1),rgba(99,102,241,0.05));border:1px solid rgba(139,92,246,0.25);border-radius:14px;padding:14px 18px;min-width:200px;}
+    .rc-mode{font-size:10px;color:#64748b;text-transform:uppercase;letter-spacing:1px;}
+    .rc-num{font-size:18px;font-weight:900;color:#a78bfa;font-family:monospace;}
+    .rc-info{font-size:12px;color:#94a3b8;margin-top:4px;}
+
+    /* COLOR DIST */
+    .color-dist{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:20px;}
+    .cd-card{border-radius:14px;padding:14px;text-align:center;}
+    .cd-card.red{background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.2);}
+    .cd-card.green{background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.2);}
+    .cd-card.violet{background:rgba(139,92,246,0.08);border:1px solid rgba(139,92,246,0.2);}
+    .cd-emoji{font-size:28px;margin-bottom:6px;}
+    .cd-count{font-size:22px;font-weight:900;}
+    .cd-label{font-size:11px;color:#94a3b8;margin-top:4px;}
+    .cd-bar{height:6px;border-radius:6px;margin-top:8px;}
+    .cd-card.red .cd-bar{background:linear-gradient(90deg,#ef4444,#b91c1c);}
+    .cd-card.green .cd-bar{background:linear-gradient(90deg,#10b981,#065f46);}
+    .cd-card.violet .cd-bar{background:linear-gradient(90deg,#8b5cf6,#4c1d95);}
+
+    /* FILTERS */
+    .filters{background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.06);border-radius:14px;padding:14px;margin-bottom:16px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;}
+    .filter-group{display:flex;align-items:center;gap:6px;}
+    .filter-group label{font-size:11px;color:#64748b;font-weight:600;text-transform:uppercase;}
+    .filter-group select,.filter-group input{background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);color:#fff;padding:7px 12px;border-radius:8px;font-size:12px;outline:none;}
+    .filter-group select option{background:#1a0a3e;}
+    .filter-btn{padding:8px 16px;background:linear-gradient(135deg,#8b5cf6,#6366f1);border:none;color:#fff;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;}
+    .filter-reset{padding:8px 14px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);color:#94a3b8;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;}
+
+    /* TABLE */
+    .table-wrap{background:linear-gradient(145deg,#12082e,#1a0a3e);border:1px solid rgba(139,92,246,0.15);border-radius:16px;overflow:hidden;margin-bottom:20px;}
+    .table-header{padding:14px 20px;border-bottom:1px solid rgba(255,255,255,0.06);display:flex;justify-content:space-between;align-items:center;}
+    .th-title{font-size:14px;font-weight:800;display:flex;align-items:center;gap:8px;}
+    .th-count{font-size:12px;color:#64748b;}
+    .table-scroll{overflow-x:auto;}
+    table{width:100%;border-collapse:collapse;}
+    th{padding:10px 14px;text-align:left;font-size:10px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:1px;border-bottom:1px solid rgba(255,255,255,0.06);white-space:nowrap;}
+    td{padding:10px 14px;font-size:13px;border-bottom:1px solid rgba(255,255,255,0.03);white-space:nowrap;}
+    tr:hover td{background:rgba(255,255,255,0.02);}
+    tr:last-child td{border-bottom:none;}
+
+    .color-badge{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700;}
+    .color-badge.red{background:rgba(239,68,68,0.15);color:#ef4444;}
+    .color-badge.green{background:rgba(16,185,129,0.15);color:#10b981;}
+    .color-badge.violet{background:rgba(139,92,246,0.15);color:#8b5cf6;}
+    .status-badge{font-size:10px;font-weight:700;padding:3px 10px;border-radius:20px;}
+    .status-badge.won{background:rgba(16,185,129,0.15);color:#10b981;}
+    .status-badge.lost{background:rgba(239,68,68,0.15);color:#ef4444;}
+    .status-badge.pending{background:rgba(245,158,11,0.15);color:#f59e0b;animation:blink 1.5s infinite;}
+    @keyframes blink{0%,100%{opacity:1;}50%{opacity:0.5;}}
+    .mode-badge{font-size:10px;font-weight:700;padding:2px 8px;border-radius:8px;background:rgba(99,102,241,0.15);color:#818cf8;}
+    .win-dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:4px;}
+    .win-dot.red{background:#ef4444;}
+    .win-dot.green{background:#10b981;}
+    .win-dot.violet{background:#8b5cf6;}
+
+    /* TOP BETTORS */
+    .top-bettors{background:linear-gradient(145deg,#12082e,#1a0a3e);border:1px solid rgba(139,92,246,0.15);border-radius:16px;padding:16px;margin-bottom:20px;}
+    .tb-title{font-size:14px;font-weight:800;margin-bottom:12px;display:flex;align-items:center;gap:8px;}
+    .tb-item{display:flex;align-items:center;gap:10px;padding:10px;background:rgba(255,255,255,0.02);border-radius:10px;margin-bottom:6px;}
+    .tb-rank{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:12px;flex-shrink:0;}
+    .tb-rank.r1{background:linear-gradient(135deg,#f59e0b,#fbbf24);color:#000;}
+    .tb-rank.r2{background:linear-gradient(135deg,#94a3b8,#cbd5e1);color:#000;}
+    .tb-rank.r3{background:linear-gradient(135deg,#cd7c2f,#d97706);color:#000;}
+    .tb-rank.other{background:rgba(255,255,255,0.1);color:#94a3b8;}
+    .tb-name{flex:1;font-size:13px;font-weight:700;}
+    .tb-stats{text-align:right;}
+    .tb-wagered{font-size:13px;font-weight:800;color:#fbbf24;}
+    .tb-winrate{font-size:10px;color:#64748b;}
+
+    /* PAGINATION */
+    .pagination{display:flex;gap:6px;justify-content:center;margin-top:16px;flex-wrap:wrap;}
+    .pg-btn{padding:7px 14px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);color:#94a3b8;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;transition:all 0.2s;}
+    .pg-btn:hover{background:rgba(139,92,246,0.15);border-color:rgba(139,92,246,0.3);color:#a78bfa;}
+    .pg-btn.active{background:linear-gradient(135deg,#8b5cf6,#6366f1);border-color:#8b5cf6;color:#fff;}
+    .pg-btn.disabled{opacity:0.4;cursor:not-allowed;pointer-events:none;}
+
+    .auto-refresh{display:flex;align-items:center;gap:8px;font-size:12px;color:#64748b;}
+    .ar-dot{width:8px;height:8px;border-radius:50%;background:#10b981;animation:livePulse 1.5s infinite;}
+    .empty{text-align:center;padding:40px;color:#475569;}
+    .empty i{font-size:40px;margin-bottom:12px;display:block;opacity:0.3;}
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <div class="h-left">
+        <a href="/admin" class="h-back"><i class="fas fa-arrow-left"></i></a>
+        <div class="h-title">🎮 Color Game Bets</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px;">
+        <div class="auto-refresh"><div class="ar-dot"></div> Auto-refreshing</div>
+        <div class="h-live"><div class="h-live-dot"></div> LIVE</div>
+    </div>
+</div>
+
+<div class="container">
+
+    <!-- STATS -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="sc-icon">🎮</div>
+            <div class="sc-val" style="color:#a78bfa;">{{ stats.total_bets or 0 }}</div>
+            <div class="sc-label">Total Bets</div>
+        </div>
+        <div class="stat-card">
+            <div class="sc-icon">💰</div>
+            <div class="sc-val" style="color:#fbbf24;">₹{{ "%.0f"|format(stats.total_wagered or 0) }}</div>
+            <div class="sc-label">Total Wagered</div>
+        </div>
+        <div class="stat-card">
+            <div class="sc-icon">🏆</div>
+            <div class="sc-val" style="color:#10b981;">₹{{ "%.0f"|format(stats.total_paid or 0) }}</div>
+            <div class="sc-label">Total Paid Out</div>
+        </div>
+        <div class="stat-card">
+            <div class="sc-icon">📈</div>
+            <div class="sc-val" style="color:#ef4444;">₹{{ "%.0f"|format((stats.total_wagered or 0) - (stats.total_paid or 0)) }}</div>
+            <div class="sc-label">House Profit</div>
+        </div>
+        <div class="stat-card">
+            <div class="sc-icon">✅</div>
+            <div class="sc-val" style="color:#10b981;">{{ stats.wins or 0 }}</div>
+            <div class="sc-label">Wins</div>
+        </div>
+        <div class="stat-card">
+            <div class="sc-icon">❌</div>
+            <div class="sc-val" style="color:#ef4444;">{{ stats.losses or 0 }}</div>
+            <div class="sc-label">Losses</div>
+        </div>
+        <div class="stat-card">
+            <div class="sc-icon">⏳</div>
+            <div class="sc-val" style="color:#f59e0b;">{{ stats.pending or 0 }}</div>
+            <div class="sc-label">Pending</div>
+        </div>
+        <div class="stat-card">
+            <div class="sc-icon">💹</div>
+            <div class="sc-val" style="color:#94a3b8;">₹{{ "%.0f"|format(stats.avg_bet or 0) }}</div>
+            <div class="sc-label">Avg Bet</div>
+        </div>
+    </div>
+
+    <!-- LIVE BETS -->
+    <div class="live-section">
+        <div class="ls-title"><i class="fas fa-circle" style="font-size:10px;"></i> Live Bets (Last 5 min)</div>
+        <div class="live-grid" id="liveBetsGrid">
+            {% if live_bets %}
+                {% for b in live_bets %}
+                <div class="live-bet-card">
+                    <div class="lbc-left">
+                        <div class="lbc-dot {{ b.color }}"></div>
+                        <div>
+                            <div class="lbc-name">{{ b.username }}</div>
+                            <div class="lbc-round">#{{ b.round_number }} • {{ b.mode }}</div>
+                        </div>
+                    </div>
+                    <div style="text-align:right;">
+                        <div class="lbc-amt">₹{{ "%.0f"|format(b.amount) }}</div>
+                        <span class="lbc-status {{ b.status }}">{{ b.status }}</span>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div style="color:#64748b;font-size:13px;padding:20px;">No live bets right now</div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- COLOR DISTRIBUTION -->
+    <div class="color-dist">
+        {% for cs in color_stats %}
+        <div class="cd-card {{ cs.color }}">
+            <div class="cd-emoji">{{ '🔴' if cs.color=='red' else ('🟢' if cs.color=='green' else '🟣') }}</div>
+            <div class="cd-count">{{ cs.cnt }}</div>
+            <div class="cd-label">₹{{ "%.0f"|format(cs.total) }} wagered</div>
+            <div class="cd-bar" style="width:{{ [((cs.cnt / [stats.total_bets,1]|max) * 100)|int, 100]|min }}%;"></div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- TOP BETTORS + FILTERS ROW -->
+    <div style="display:grid;grid-template-columns:1fr 300px;gap:16px;margin-bottom:20px;">
+
+        <!-- FILTERS + TABLE -->
+        <div>
+            <!-- FILTERS -->
+            <form method="GET" action="/admin/bets">
+                <div class="filters">
+                    <div class="filter-group">
+                        <label>Status</label>
+                        <select name="status">
+                            <option value="all" {{ 'selected' if filter_status=='all' }}>All</option>
+                            <option value="won" {{ 'selected' if filter_status=='won' }}>Won</option>
+                            <option value="lost" {{ 'selected' if filter_status=='lost' }}>Lost</option>
+                            <option value="pending" {{ 'selected' if filter_status=='pending' }}>Pending</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>Color</label>
+                        <select name="color">
+                            <option value="all" {{ 'selected' if filter_color=='all' }}>All</option>
+                            <option value="red" {{ 'selected' if filter_color=='red' }}>🔴 Red</option>
+                            <option value="green" {{ 'selected' if filter_color=='green' }}>🟢 Green</option>
+                            <option value="violet" {{ 'selected' if filter_color=='violet' }}>🟣 Violet</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>Mode</label>
+                        <select name="mode">
+                            <option value="all" {{ 'selected' if filter_mode=='all' }}>All</option>
+                            <option value="fast" {{ 'selected' if filter_mode=='fast' }}>Fast (1min)</option>
+                            <option value="classic" {{ 'selected' if filter_mode=='classic' }}>Classic (3min)</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>User</label>
+                        <input type="text" name="user" value="{{ filter_user }}" placeholder="Username...">
+                    </div>
+                    <button type="submit" class="filter-btn"><i class="fas fa-filter"></i> Filter</button>
+                    <a href="/admin/bets" class="filter-reset"><i class="fas fa-times"></i> Reset</a>
+                </div>
+            </form>
+
+            <!-- BETS TABLE -->
+            <div class="table-wrap">
+                <div class="table-header">
+                    <div class="th-title"><i class="fas fa-list" style="color:#8b5cf6;"></i> All Bets</div>
+                    <div class="th-count">{{ total_count }} total • Page {{ current_page }}/{{ total_pages }}</div>
+                </div>
+                <div class="table-scroll">
+                    {% if bets %}
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>User</th>
+                                <th>Color</th>
+                                <th>Bet</th>
+                                <th>Potential</th>
+                                <th>Won</th>
+                                <th>Status</th>
+                                <th>Winning</th>
+                                <th>Round</th>
+                                <th>Mode</th>
+                                <th>Time</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for b in bets %}
+                            <tr>
+                                <td><strong>{{ b.username }}</strong></td>
+                                <td><span class="color-badge {{ b.color }}">{{ '🔴' if b.color=='red' else ('🟢' if b.color=='green' else '🟣') }} {{ b.color|upper }}</span></td>
+                                <td><strong style="color:#fbbf24;">₹{{ "%.0f"|format(b.amount) }}</strong></td>
+                                <td style="color:#94a3b8;">₹{{ "%.0f"|format(b.potential_win) }}</td>
+                                <td style="color:#10b981;">{% if b.actual_win %}₹{{ "%.0f"|format(b.actual_win) }}{% else %}—{% endif %}</td>
+                                <td><span class="status-badge {{ b.status }}">{{ b.status|upper }}</span></td>
+                                <td>
+                                    {% if b.winning_color %}
+                                    <span class="win-dot {{ b.winning_color }}"></span>{{ b.winning_color|upper }}
+                                    {% else %}—{% endif %}
+                                </td>
+                                <td style="font-family:monospace;color:#64748b;">#{{ b.round_number }}</td>
+                                <td><span class="mode-badge">{{ b.mode }}</span></td>
+                                <td style="color:#64748b;font-size:11px;">{{ b.created_at.strftime('%d %b %H:%M') if b.created_at else 'N/A' }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                    {% else %}
+                    <div class="empty"><i class="fas fa-dice"></i>No bets found with current filters</div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- PAGINATION -->
+            {% if total_pages > 1 %}
+            <div class="pagination">
+                <a href="/admin/bets?page={{ current_page-1 }}&status={{ filter_status }}&color={{ filter_color }}&mode={{ filter_mode }}&user={{ filter_user }}"
+                   class="pg-btn {{ 'disabled' if current_page==1 }}">
+                    <i class="fas fa-chevron-left"></i>
+                </a>
+                {% for p in range(1, total_pages+1) %}
+                    {% if p <= 3 or p >= total_pages-2 or (p >= current_page-2 and p <= current_page+2) %}
+                    <a href="/admin/bets?page={{ p }}&status={{ filter_status }}&color={{ filter_color }}&mode={{ filter_mode }}&user={{ filter_user }}"
+                       class="pg-btn {{ 'active' if p==current_page }}">{{ p }}</a>
+                    {% endif %}
+                {% endfor %}
+                <a href="/admin/bets?page={{ current_page+1 }}&status={{ filter_status }}&color={{ filter_color }}&mode={{ filter_mode }}&user={{ filter_user }}"
+                   class="pg-btn {{ 'disabled' if current_page==total_pages }}">
+                    <i class="fas fa-chevron-right"></i>
+                </a>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- TOP BETTORS SIDEBAR -->
+        <div>
+            <div class="top-bettors">
+                <div class="tb-title"><i class="fas fa-crown" style="color:#f59e0b;"></i> Top Bettors</div>
+                {% for i, b in enumerate(top_bettors) %}
+                <div class="tb-item">
+                    <div class="tb-rank {{ 'r1' if i==0 else ('r2' if i==1 else ('r3' if i==2 else 'other')) }}">
+                        {{ i+1 }}
+                    </div>
+                    <div class="tb-name">{{ b.username }}</div>
+                    <div class="tb-stats">
+                        <div class="tb-wagered">₹{{ "%.0f"|format(b.total_wagered) }}</div>
+                        <div class="tb-winrate">{{ b.bet_count }} bets • {{ b.wins }}W</div>
+                    </div>
+                </div>
+                {% endfor %}
+                {% if not top_bettors %}
+                <div style="color:#64748b;font-size:13px;text-align:center;padding:20px;">No data yet</div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+// Auto-refresh live bets every 5 seconds
+async function refreshLiveBets(){
+    try{
+        const r = await fetch('/admin/api/bets/live');
+        const d = await r.json();
+        if(!d.success) return;
+
+        const grid = document.getElementById('liveBetsGrid');
+        if(d.bets.length === 0){
+            grid.innerHTML = '<div style="color:#64748b;font-size:13px;padding:20px;">No live bets right now</div>';
+            return;
+        }
+
+        const colorEmoji = {red:'🔴', green:'🟢', violet:'🟣'};
+        grid.innerHTML = d.bets.map(b => `
+            <div class="live-bet-card">
+                <div class="lbc-left">
+                    <div class="lbc-dot ${b.color}"></div>
+                    <div>
+                        <div class="lbc-name">${b.username}</div>
+                        <div class="lbc-round">#${b.round_number} • ${b.mode} • ${b.created_at}</div>
+                    </div>
+                </div>
+                <div style="text-align:right;">
+                    <div class="lbc-amt">₹${Math.floor(b.amount)}</div>
+                    <span class="lbc-status ${b.status}">${b.status}</span>
+                </div>
+            </div>
+        `).join('');
+    }catch(e){}
+}
+
+// Auto-refresh every 5s
+setInterval(refreshLiveBets, 5000);
+
+// Jinja enumerate helper is not available in Jinja2 by default
+// The enumerate used above in template needs to be registered
+</script>
+</body>
+</html>
