@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Investment Plans — Admin</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'Inter',sans-serif;background:#0a0f1e;color:#f1f5f9;min-height:100vh;}
+    .header{background:linear-gradient(135deg,#065f46,#047857);padding:14px 20px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(16,185,129,0.3);position:sticky;top:0;z-index:100;}
+    .h-back{background:rgba(255,255,255,0.1);border:none;color:#fff;width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;cursor:pointer;text-decoration:none;}
+    .h-title{font-size:18px;font-weight:800;}
+    .new-btn{background:linear-gradient(135deg,#10b981,#059669);border:none;color:#fff;padding:10px 18px;border-radius:10px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:6px;}
+    .container{max-width:1300px;margin:0 auto;padding:20px;}
+    .plans-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px;}
+    .plan-card{background:linear-gradient(145deg,#12082e,#1a0a3e);border:1px solid rgba(16,185,129,0.2);border-radius:18px;padding:20px;position:relative;overflow:hidden;}
+    .plan-card.inactive{opacity:0.5;border-color:rgba(239,68,68,0.3);}
+    .pc-top{display:flex;align-items:center;gap:12px;margin-bottom:14px;}
+    .pc-icon{font-size:32px;width:54px;height:54px;border-radius:14px;background:rgba(16,185,129,0.1);display:flex;align-items:center;justify-content:center;}
+    .pc-name{flex:1;}
+    .pc-name h3{font-size:16px;font-weight:800;margin-bottom:2px;}
+    .pc-code{font-size:11px;color:#94a3b8;font-family:monospace;}
+    .pc-status{font-size:10px;padding:3px 10px;border-radius:20px;font-weight:700;}
+    .pc-status.on{background:rgba(16,185,129,0.15);color:#10b981;}
+    .pc-status.off{background:rgba(239,68,68,0.15);color:#ef4444;}
+    .pc-details{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;}
+    .pc-item{background:rgba(255,255,255,0.04);border-radius:10px;padding:10px;text-align:center;}
+    .pc-item-lbl{font-size:10px;color:#64748b;text-transform:uppercase;letter-spacing:1px;margin-bottom:4px;}
+    .pc-item-val{font-size:15px;font-weight:800;color:#fbbf24;}
+    .pc-roi{background:linear-gradient(135deg,rgba(16,185,129,0.1),rgba(59,130,246,0.05));border:1px solid rgba(16,185,129,0.2);border-radius:10px;padding:10px;text-align:center;margin-bottom:14px;}
+    .pc-roi-val{font-size:20px;font-weight:900;color:#10b981;}
+    .pc-roi-lbl{font-size:10px;color:#94a3b8;text-transform:uppercase;}
+    .pc-actions{display:flex;gap:8px;}
+    .pc-btn{flex:1;padding:9px;border:none;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;}
+    .pc-btn.edit{background:rgba(59,130,246,0.15);color:#3b82f6;}
+    .pc-btn.toggle{background:rgba(245,158,11,0.15);color:#f59e0b;}
+    .pc-btn.delete{background:rgba(239,68,68,0.15);color:#ef4444;}
+    .pc-btn:hover{transform:translateY(-2px);}
+    
+    /* MODAL */
+    .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:9999;display:none;align-items:center;justify-content:center;padding:20px;}
+    .modal-overlay.show{display:flex;}
+    .modal-box{background:#12082e;border:1px solid rgba(16,185,129,0.3);border-radius:20px;padding:24px;max-width:500px;width:100%;max-height:90vh;overflow-y:auto;}
+    .modal-title{font-size:18px;font-weight:800;margin-bottom:18px;display:flex;align-items:center;gap:8px;}
+    .form-grp{margin-bottom:14px;}
+    .form-grp label{display:block;font-size:11px;color:#94a3b8;margin-bottom:6px;font-weight:700;text-transform:uppercase;}
+    .form-grp input,.form-grp select{width:100%;padding:11px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);color:#fff;border-radius:10px;font-size:14px;outline:none;}
+    .form-grp input:focus{border-color:#10b981;}
+    .form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+    .modal-actions{display:flex;gap:10px;margin-top:18px;}
+    .m-btn{flex:1;padding:13px;border:none;border-radius:12px;font-weight:700;cursor:pointer;font-size:14px;}
+    .m-cancel{background:rgba(255,255,255,0.08);color:#94a3b8;}
+    .m-save{background:linear-gradient(135deg,#10b981,#059669);color:#fff;}
+    
+    #toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);min-width:280px;z-index:99999;display:none;border-radius:12px;overflow:hidden;}
+    .t-inner{padding:14px 18px;font-size:14px;font-weight:600;}
+    .t-s{background:#065f46;color:#34d399;}
+    .t-e{background:#7f1d1d;color:#fca5a5;}
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <div style="display:flex;align-items:center;gap:12px;">
+        <a href="/admin" class="h-back"><i class="fas fa-arrow-left"></i></a>
+        <div class="h-title">💎 Investment Plans</div>
+    </div>
+    <button class="new-btn" onclick="openModal()"><i class="fas fa-plus"></i> New Plan</button>
+</div>
+
+<div class="container">
+    {% if plans %}
+    <div class="plans-grid">
+        {% for p in plans %}
+        <div class="plan-card {% if not p.is_active %}inactive{% endif %}">
+            <div class="pc-top">
+                <div class="pc-icon">{{ p.icon or '💰' }}</div>
+                <div class="pc-name">
+                    <h3>{{ p.name }}</h3>
+                    <div class="pc-code">{{ p.plan_code }}</div>
+                </div>
+                <div class="pc-status {{ 'on' if p.is_active else 'off' }}">
+                    {{ 'ACTIVE' if p.is_active else 'OFF' }}
+                </div>
+            </div>
+            
+            <div class="pc-details">
+                <div class="pc-item">
+                    <div class="pc-item-lbl">Min</div>
+                    <div class="pc-item-val">₹{{ "%.0f"|format(p.min_amount) }}</div>
+                </div>
+                <div class="pc-item">
+                    <div class="pc-item-lbl">Max</div>
+                    <div class="pc-item-val">₹{{ "%.0f"|format(p.max_amount) }}</div>
+                </div>
+                <div class="pc-item">
+                    <div class="pc-item-lbl">Returns</div>
+                    <div class="pc-item-val">₹{{ "%.0f"|format(p.return_amount) }}</div>
+                </div>
+                <div class="pc-item">
+                    <div class="pc-item-lbl">Duration</div>
+                    <div class="pc-item-val">{{ p.duration_hours }}h</div>
+                </div>
+            </div>
+            
+            <div class="pc-roi">
+                <div class="pc-roi-val">
+                    {{ "%.1f"|format(((p.return_amount - p.min_amount) / p.min_amount) * 100) }}% ROI
+                </div>
+                <div class="pc-roi-lbl">on minimum amount</div>
+            </div>
+            
+            <div class="pc-actions">
+                <button class="pc-btn edit" onclick='editPlan({{ p|tojson }})'>
+                    <i class="fas fa-edit"></i> Edit
+                </button>
+                <button class="pc-btn toggle" onclick="togglePlan({{ p.id }})">
+                    <i class="fas fa-power-off"></i> {{ 'Disable' if p.is_active else 'Enable' }}
+                </button>
+                <button class="pc-btn delete" onclick="deletePlan({{ p.id }}, '{{ p.name }}')">
+                    <i class="fas fa-trash"></i>
+                </button>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div style="text-align:center;padding:60px 20px;color:#64748b;">
+        <i class="fas fa-inbox" style="font-size:60px;opacity:0.3;margin-bottom:16px;display:block;"></i>
+        <h3>No investment plans yet</h3>
+        <p style="margin-top:8px;">Click "New Plan" to create your first one</p>
+    </div>
+    {% endif %}
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal">
+    <div class="modal-box">
+        <div class="modal-title">
+            <i class="fas fa-edit" style="color:#10b981;"></i>
+            <span id="modalTitle">New Investment Plan</span>
+        </div>
+        
+        <input type="hidden" id="planId">
+        
+        <div class="form-grp">
+            <label>Plan Name</label>
+            <input type="text" id="name" placeholder="e.g. Gold Plan">
+        </div>
+        
+        <div class="form-row">
+            <div class="form-grp">
+                <label>Plan Code (unique)</label>
+                <input type="text" id="planCode" placeholder="GOLD_01">
+            </div>
+            <div class="form-grp">
+                <label>Display Order</label>
+                <input type="number" id="displayOrder" value="0">
+            </div>
+        </div>
+        
+        <div class="form-row">
+            <div class="form-grp">
+                <label>Min Amount (₹)</label>
+                <input type="number" id="minAmount" placeholder="100">
+            </div>
+            <div class="form-grp">
+                <label>Max Amount (₹)</label>
+                <input type="number" id="maxAmount" placeholder="10000">
+            </div>
+        </div>
+        
+        <div class="form-row">
+            <div class="form-grp">
+                <label>Return Amount (on min)</label>
+                <input type="number" id="returnAmount" placeholder="150">
+            </div>
+            <div class="form-grp">
+                <label>Duration (hours)</label>
+                <input type="number" id="durationHours" value="24">
+            </div>
+        </div>
+        
+        <div class="form-row">
+            <div class="form-grp">
+                <label>Icon (emoji)</label>
+                <input type="text" id="icon" placeholder="💎" maxlength="4">
+            </div>
+            <div class="form-grp">
+                <label>Color (hex)</label>
+                <input type="text" id="color" placeholder="#10b981">
+            </div>
+        </div>
+        
+        <div class="form-grp">
+            <label>Status</label>
+            <select id="isActive">
+                <option value="true">Active</option>
+                <option value="false">Inactive</option>
+            </select>
+        </div>
+        
+        <div class="modal-actions">
+            <button class="m-btn m-cancel" onclick="closeModal()">Cancel</button>
+            <button class="m-btn m-save" onclick="savePlan()" id="saveBtn">
+                <i class="fas fa-save"></i> Save Plan
+            </button>
+        </div>
+    </div>
+</div>
+
+<div id="toast"><div class="t-inner" id="toastInner"></div></div>
+
+<script>
+let editingId = null;
+
+function showToast(msg, type='success'){
+    const t = document.getElementById('toast');
+    const i = document.getElementById('toastInner');
+    i.className = 't-inner ' + (type === 'success' ? 't-s' : 't-e');
+    i.textContent = msg;
+    t.style.display = 'block';
+    setTimeout(()=>t.style.display='none', 3000);
+}
+
+function openModal(){
+    editingId = null;
+    document.getElementById('modalTitle').textContent = 'New Investment Plan';
+    document.getElementById('planId').value = '';
+    document.getElementById('name').value = '';
+    document.getElementById('planCode').value = '';
+    document.getElementById('minAmount').value = '';
+    document.getElementById('maxAmount').value = '';
+    document.getElementById('returnAmount').value = '';
+    document.getElementById('durationHours').value = '24';
+    document.getElementById('icon').value = '💎';
+    document.getElementById('color').value = '#10b981';
+    document.getElementById('displayOrder').value = '0';
+    document.getElementById('isActive').value = 'true';
+    document.getElementById('planCode').disabled = false;
+    document.getElementById('modal').classList.add('show');
+}
+
+function editPlan(p){
+    editingId = p.id;
+    document.getElementById('modalTitle').textContent = 'Edit: ' + p.name;
+    document.getElementById('planId').value = p.id;
+    document.getElementById('name').value = p.name || '';
+    document.getElementById('planCode').value = p.plan_code || '';
+    document.getElementById('planCode').disabled = true;
+    document.getElementById('minAmount').value = p.min_amount || '';
+    document.getElementById('maxAmount').value = p.max_amount || '';
+    document.getElementById('returnAmount').value = p.return_amount || '';
+    document.getElementById('durationHours').value = p.duration_hours || 24;
+    document.getElementById('icon').value = p.icon || '💎';
+    document.getElementById('color').value = p.color || '#10b981';
+    document.getElementById('displayOrder').value = p.display_order || 0;
+    document.getElementById('isActive').value = p.is_active ? 'true' : 'false';
+    document.getElementById('modal').classList.add('show');
+}
+
+function closeModal(){
+    document.getElementById('modal').classList.remove('show');
+}
+
+async function savePlan(){
+    const data = {
+        name: document.getElementById('name').value.trim(),
+        plan_code: document.getElementById('planCode').value.trim().toUpperCase(),
+        min_amount: parseFloat(document.getElementById('minAmount').value),
+        max_amount: parseFloat(document.getElementById('maxAmount').value),
+        return_amount: parseFloat(document.getElementById('returnAmount').value),
+        duration_hours: parseInt(document.getElementById('durationHours').value),
+        icon: document.getElementById('icon').value.trim() || '💎',
+        color: document.getElementById('color').value.trim() || '#10b981',
+        display_order: parseInt(document.getElementById('displayOrder').value) || 0,
+        is_active: document.getElementById('isActive').value === 'true'
+    };
+    
+    if(!data.name || !data.plan_code){
+        showToast('Name and plan code required', 'error');
+        return;
+    }
+    
+    const btn = document.getElementById('saveBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving...';
+    
+    const url = editingId 
+        ? `/admin/api/invest_plan/${editingId}/update`
+        : '/admin/api/invest_plan/create';
+    
+    try {
+        const r = await fetch(url, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(data)
+        });
+        const d = await r.json();
+        
+        if(d.success){
+            showToast(d.message, 'success');
+            setTimeout(()=>location.reload(), 800);
+        } else {
+            showToast(d.message || 'Failed', 'error');
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fas fa-save"></i> Save Plan';
+        }
+    } catch(e){
+        showToast('Connection error', 'error');
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-save"></i> Save Plan';
+    }
+}
+
+async function togglePlan(id){
+    try {
+        const r = await fetch(`/admin/api/invest_plan/${id}/toggle`, {method: 'POST'});
+        const d = await r.json();
+        if(d.success){
+            showToast(d.message, 'success');
+            setTimeout(()=>location.reload(), 600);
+        }
+    } catch(e){
+        showToast('Failed', 'error');
+    }
+}
+
+async function deletePlan(id, name){
+    if(!confirm(`Delete plan "${name}"? This cannot be undone!`)) return;
+    try {
+        const r = await fetch(`/admin/api/invest_plan/${id}/delete`, {method: 'POST'});
+        const d = await r.json();
+        if(d.success){
+            showToast(d.message, 'success');
+            setTimeout(()=>location.reload(), 600);
+        } else {
+            showToast(d.message, 'error');
+        }
+    } catch(e){
+        showToast('Failed', 'error');
+    }
+}
+</script>
+</body>
+</html>
