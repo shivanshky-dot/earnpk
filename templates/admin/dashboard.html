@@ -31,11 +31,20 @@ button{cursor:pointer;font-family:inherit;}
 .adm-logo-txt{font-size:16px;font-weight:800;}
 .adm-logo-txt span{color:#ef4444;}
 .adm-nav{flex:1;padding:10px 8px;display:flex;flex-direction:column;gap:2px;}
-.adm-nav-item{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:8px;background:none;border:none;color:var(--text2);font-size:14px;font-weight:500;width:100%;text-align:left;transition:all 0.2s;}
+.adm-nav-item{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:8px;background:none;border:none;color:var(--text2);font-size:14px;font-weight:500;width:100%;text-align:left;transition:all 0.2s;text-decoration:none;}
 .adm-nav-item i{width:18px;text-align:center;}
 .adm-nav-item:hover{background:var(--bg3);color:var(--text);}
 .adm-nav-item.active{background:rgba(239,68,68,0.1);color:#ef4444;border:1px solid rgba(239,68,68,0.2);}
+.adm-nav-link{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:8px;color:var(--text2);font-size:14px;font-weight:500;text-decoration:none;transition:all 0.2s;}
+.adm-nav-link:hover{background:var(--bg3);color:var(--text);}
+.adm-nav-link.green{color:#10b981;background:rgba(16,185,129,0.08);}
+.adm-nav-link.green:hover{background:rgba(16,185,129,0.15);}
+.adm-nav-link.blue{color:#3b82f6;background:rgba(59,130,246,0.08);}
+.adm-nav-link.blue:hover{background:rgba(59,130,246,0.15);}
+.adm-nav-link.purple{color:#8b5cf6;background:rgba(139,92,246,0.08);}
+.adm-nav-link.purple:hover{background:rgba(139,92,246,0.15);}
 .adm-badge{margin-left:auto;background:var(--orange);color:#fff;font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;}
+.adm-section-label{font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:1px;padding:10px 12px 6px;margin-top:8px;}
 .adm-sb-foot{padding:12px;border-top:1px solid var(--border);}
 .adm-logout{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:8px;color:var(--red);font-size:14px;font-weight:600;text-decoration:none;transition:all 0.2s;}
 .adm-logout:hover{background:rgba(239,68,68,0.1);}
@@ -103,6 +112,7 @@ code{background:var(--bg3);border:1px solid var(--border2);border-radius:4px;pad
 .ab-reject{background:rgba(239,68,68,0.15);color:#ef4444;}
 .ab-block{background:rgba(239,68,68,0.15);color:#ef4444;}
 .ab-unblock{background:rgba(16,185,129,0.15);color:#10b981;}
+.ab-pass{background:rgba(245,158,11,0.15);color:#f59e0b;}
 
 .modal-ov{position:fixed;inset:0;background:rgba(0,0,0,0.72);z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(4px);}
 .modal{background:var(--card);border:1px solid var(--border2);border-radius:14px;width:100%;max-width:640px;max-height:90vh;overflow-y:auto;}
@@ -131,6 +141,7 @@ code{background:var(--bg3);border:1px solid var(--border2);border-radius:4px;pad
 .btn-pri{background:linear-gradient(135deg,var(--primary),var(--primary-d));border:none;border-radius:8px;color:#fff;font-size:14px;font-weight:700;padding:11px 20px;display:flex;align-items:center;gap:8px;cursor:pointer;}
 .btn-sec{background:var(--bg3);border:1px solid var(--border2);border-radius:8px;color:var(--text2);font-size:14px;font-weight:600;padding:10px 18px;cursor:pointer;}
 .btn-danger{background:linear-gradient(135deg,#ef4444,#dc2626);border:none;border-radius:8px;color:#fff;font-size:14px;font-weight:700;padding:11px 20px;display:flex;align-items:center;gap:8px;cursor:pointer;}
+.btn-orange{background:linear-gradient(135deg,#f59e0b,#d97706);border:none;border-radius:8px;color:#fff;font-size:13px;font-weight:700;padding:10px 16px;display:flex;align-items:center;gap:6px;cursor:pointer;}
 
 .settings-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;}
 .setting-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:22px;}
@@ -184,6 +195,31 @@ code{background:var(--bg3);border:1px solid var(--border2);border-radius:4px;pad
 
 .deposit-screenshot{max-width:100%;border-radius:8px;margin:10px 0;border:1px solid var(--border);}
 
+/* RESET PASSWORD STYLES */
+.pass-section{background:rgba(245,158,11,0.06);border:1px solid rgba(245,158,11,0.2);border-radius:12px;padding:16px;margin-top:14px;}
+.pass-section-title{font-size:13px;font-weight:800;color:#f59e0b;margin-bottom:10px;display:flex;align-items:center;gap:8px;}
+.pass-input-row{display:flex;gap:8px;margin-bottom:10px;}
+.pass-input-row input{flex:1;padding:10px;background:var(--bg);border:1px solid var(--border2);color:var(--text);border-radius:8px;font-size:13px;outline:none;font-family:inherit;}
+.pass-warn{font-size:11px;color:var(--text2);margin-top:8px;line-height:1.5;}
+
+/* PASSWORD REVEAL POPUP */
+.pass-popup-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:99999;display:none;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(8px);}
+.pass-popup-overlay.show{display:flex;}
+.pass-popup-box{background:linear-gradient(145deg,#0d2818,#0d1117);border:2px solid #10b981;border-radius:20px;padding:30px;max-width:450px;width:100%;text-align:center;animation:passPopIn 0.4s cubic-bezier(0.34,1.56,0.64,1);}
+@keyframes passPopIn{from{transform:scale(0.7);opacity:0;}to{transform:scale(1);opacity:1;}}
+.pp-emoji{font-size:50px;margin-bottom:12px;}
+.pp-title{font-size:22px;font-weight:900;color:#10b981;margin-bottom:8px;}
+.pp-sub{font-size:13px;color:var(--text2);margin-bottom:20px;}
+.pp-info-box{background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.1);border-radius:12px;padding:16px;margin-bottom:14px;text-align:left;}
+.pp-info-label{font-size:11px;color:var(--text3);text-transform:uppercase;margin-bottom:4px;}
+.pp-info-value{font-size:15px;font-weight:700;color:#fff;margin-bottom:12px;}
+.pp-info-value:last-child{margin-bottom:0;}
+.pp-password-display{background:rgba(16,185,129,0.1);border:1px dashed #10b981;border-radius:8px;padding:12px;font-family:'Courier New',monospace;font-size:18px;font-weight:800;color:#10b981;letter-spacing:1px;word-break:break-all;}
+.pp-actions{display:flex;gap:8px;}
+.pp-btn-copy{flex:1;padding:12px;background:linear-gradient(135deg,#3b82f6,#2563eb);border:none;color:#fff;border-radius:10px;font-weight:700;cursor:pointer;font-size:13px;}
+.pp-btn-done{flex:1;padding:12px;background:linear-gradient(135deg,#10b981,#059669);border:none;color:#fff;border-radius:10px;font-weight:700;cursor:pointer;font-size:13px;}
+.pp-warning{font-size:11px;color:#fbbf24;margin-top:12px;}
+
 @media(max-width:768px){
 .adm-sb{display:none;}
 .adm-main{margin-left:0;}
@@ -221,49 +257,6 @@ code{background:var(--bg3);border:1px solid var(--border2);border-radius:4px;pad
 <button class="adm-nav-item" id="anav-blocked" onclick="showSec('blocked',this)">
 <i class="fas fa-ban"></i> Blocked Banks
 </button>
-
-        <a href="/admin/investments" style="display:inline-flex;align-items:center;gap:8px;padding:12px 24px;background:linear-gradient(135deg,#10b981,#059669);color:#fff;border-radius:12px;font-weight:700;text-decoration:none;font-size:14px;margin:8px;">
-    📊 All Investments
-</a>
-
-<a href="/admin/invest-plans" style="display:inline-flex;align-items:center;gap:8px;padding:12px 24px;background:linear-gradient(135deg,#3b82f6,#2563eb);color:#fff;border-radius:12px;font-weight:700;text-decoration:none;font-size:14px;margin:8px;">
-    ⚙️ Manage Plans
-</a>
-
-<a href="/admin/bets" style="display:inline-flex;align-items:center;gap:8px;padding:12px 24px;background:linear-gradient(135deg,#8b5cf6,#6366f1);color:#fff;border-radius:12px;font-weight:700;text-decoration:none;font-size:14px;margin:8px;">
-    🎮 Color Game Bets
-</a>
-<a href="/admin/invest-plans" style="
- display:inline-flex;
- align-items:center;
- gap:8px;
- padding:12px 24px;
- background:linear-gradient(135deg,#10b981,#059669);
- color:#fff;
- border-radius:12px;
- font-weight:700;
- text-decoration:none;
- font-size:14px;
- margin:8px;
- border:none;
- cursor:pointer;">
-💎 Manage Investment Plans
-</a>
-
-<a href="/admin/bets" style="
- display:inline-flex;
- align-items:center;
- gap:8px;
- padding:12px 24px;
- background:linear-gradient(135deg,#8b5cf6,#6366f1);
- color:#fff;
- border-radius:12px;
- font-weight:700;
- text-decoration:none;
- font-size:14px;
- margin:8px;">
-🎮 Color Game Bets
-</a>
 <button class="adm-nav-item" id="anav-tasks" onclick="showSec('tasks',this)">
 <i class="fas fa-tasks"></i> Tasks
 </button>
@@ -273,6 +266,19 @@ code{background:var(--bg3);border:1px solid var(--border2);border-radius:4px;pad
 <button class="adm-nav-item" id="anav-settings" onclick="showSec('settings',this)">
 <i class="fas fa-cog"></i> Settings
 </button>
+
+<div class="adm-section-label">External Pages</div>
+
+<a href="/admin/investments" class="adm-nav-link green">
+<i class="fas fa-chart-pie"></i> All Investments
+</a>
+<a href="/admin/invest-plans" class="adm-nav-link blue">
+<i class="fas fa-gem"></i> Manage Plans
+</a>
+<a href="/admin/bets" class="adm-nav-link purple">
+<i class="fas fa-dice"></i> Color Game Bets
+</a>
+
 </nav>
 <div class="adm-sb-foot">
 <a href="/admin/logout" class="adm-logout">
@@ -517,6 +523,7 @@ code{background:var(--bg3);border:1px solid var(--border2);border-radius:4px;pad
 <div class="act-btns">
 <button class="act-btn ab-view" onclick="viewUser({{ u.id }})" title="View"><i class="fas fa-eye"></i></button>
 <button class="act-btn ab-edit" onclick="editUser({{ u.id }})" title="Edit"><i class="fas fa-edit"></i></button>
+<button class="act-btn ab-pass" onclick="quickResetPassword({{ u.id }},'{{ u.username }}')" title="Reset Password"><i class="fas fa-key"></i></button>
 <button class="act-btn ab-add" onclick="addBalModal({{ u.id }},'{{ u.username }}')" title="Add Balance"><i class="fas fa-plus"></i>₹</button>
 {% if u.bank_blocked %}
 <button class="act-btn ab-unblock" onclick="unblockBank({{ u.id }})" title="Unblock Bank"><i class="fas fa-unlock"></i></button>
@@ -627,9 +634,7 @@ code{background:var(--bg3);border:1px solid var(--border2);border-radius:4px;pad
 </div>
 </div>
 </div>
-<a href="/admin/bets" style="display:inline-flex;align-items:center;gap:8px;padding:10px 20px;background:linear-gradient(135deg,#8b5cf6,#6366f1);border:none;color:#fff;border-radius:12px;font-weight:700;text-decoration:none;font-size:14px;">
-🎮 View Color Game Bets
-</a>
+
 <!-- BLOCKED BANKS -->
 <div class="adm-section" id="asec-blocked">
 <div class="tbl-card">
@@ -821,6 +826,29 @@ code{background:var(--bg3);border:1px solid var(--border2);border-radius:4px;pad
 <div class="fg"><label>Balance (₹)</label><input type="number" id="eu_balance" step="0.01"></div>
 <div class="fg"><label>Notes</label><input type="text" id="eu_notes"></div>
 </div>
+
+<!-- RESET PASSWORD SECTION -->
+<div class="pass-section">
+<div class="pass-section-title">
+🔑 RESET PASSWORD
+</div>
+
+<div class="pass-input-row">
+<input type="text" id="newPasswordInput" placeholder="Enter new password (min 6 chars)">
+<button class="btn-orange" onclick="setCustomPassword()">
+<i class="fas fa-save"></i> Set
+</button>
+</div>
+
+<button class="btn-pri" onclick="generateRandomPassword()" style="width:100%;background:linear-gradient(135deg,#3b82f6,#2563eb);">
+<i class="fas fa-dice"></i> Generate Random Password
+</button>
+
+<div class="pass-warn">
+⚠️ User won't be notified. Share password securely via WhatsApp/Telegram.
+</div>
+</div>
+
 </div>
 <div class="modal-foot">
 <button class="btn-sec" onclick="closeModal('editModal')">Cancel</button>
@@ -964,6 +992,39 @@ code{background:var(--bg3);border:1px solid var(--border2);border-radius:4px;pad
 </div>
 </div>
 
+<!-- PASSWORD REVEAL POPUP -->
+<div class="pass-popup-overlay" id="passPopup">
+<div class="pass-popup-box">
+<div class="pp-emoji">🔑</div>
+<div class="pp-title">Password Reset!</div>
+<div class="pp-sub">Share with user securely</div>
+
+<div class="pp-info-box">
+<div class="pp-info-label">Username</div>
+<div class="pp-info-value" id="ppUsername">—</div>
+
+<div class="pp-info-label">Email</div>
+<div class="pp-info-value" id="ppEmail">—</div>
+
+<div class="pp-info-label">New Password</div>
+<div class="pp-password-display" id="ppPassword">—</div>
+</div>
+
+<div class="pp-actions">
+<button class="pp-btn-copy" onclick="copyPasswordFromPopup()" id="ppCopyBtn">
+📋 Copy Password
+</button>
+<button class="pp-btn-done" onclick="closePassPopup()">
+✅ Done
+</button>
+</div>
+
+<div class="pp-warning">
+⚠️ Save this password now! It won't be shown again.
+</div>
+</div>
+</div>
+
 <div id="aToast"><div class="at-inner" id="aToastInner"></div></div>
 
 <script>
@@ -1053,9 +1114,15 @@ document.getElementById('vmBody').innerHTML =
 } catch(e) { document.getElementById('vmBody').innerHTML = '<p style="color:var(--red);">Failed to load</p>'; }
 }
 
+// ============ RESET PASSWORD FUNCTIONS ============
+var _currentEditUserId = null;
+var _currentPassword = '';
+
 async function editUser(uid) {
 openModal('editModal');
 document.getElementById('editUid').value = uid;
+_currentEditUserId = uid;  // Set for password reset
+document.getElementById('newPasswordInput').value = '';
 try {
 var res = await fetch('/admin/api/user/'+uid);
 var data = await res.json();
@@ -1066,6 +1133,122 @@ document.getElementById('eu_balance').value = u.balance||0;
 document.getElementById('eu_notes').value = c.notes||'';
 } catch(e) { aToast('Failed', 'error'); }
 }
+
+// Quick reset from user table row (without opening modal)
+async function quickResetPassword(uid, username){
+var newPass = prompt('Enter new password for "'+username+'":\n(min 6 characters)\n\nOr leave empty for random password');
+
+if (newPass === null) return; // cancelled
+
+if (newPass === '' || !newPass.trim()) {
+// Generate random
+if (!confirm('Generate random password for "'+username+'"?')) return;
+try {
+var res = await fetch('/admin/api/user/'+uid+'/random_password', {method: 'POST'});
+var data = await res.json();
+if (data.success) {
+showPasswordPopup(data.username, data.email, data.new_password);
+} else {
+aToast(data.message || 'Failed', 'error');
+}
+} catch(e){ aToast('Connection error', 'error'); }
+return;
+}
+
+newPass = newPass.trim();
+if (newPass.length < 6) { aToast('Password must be at least 6 characters', 'error'); return; }
+
+if (!confirm('Reset password for "'+username+'" to:\n\n"'+newPass+'"\n\nProceed?')) return;
+
+try {
+var res = await fetch('/admin/api/user/'+uid+'/reset_password', {
+method: 'POST',
+headers: {'Content-Type': 'application/json'},
+body: JSON.stringify({new_password: newPass})
+});
+var data = await res.json();
+if (data.success) {
+showPasswordPopup(data.username, data.email, data.new_password);
+} else {
+aToast(data.message || 'Failed', 'error');
+}
+} catch(e){ aToast('Connection error', 'error'); }
+}
+
+// Set custom password from edit modal
+async function setCustomPassword(){
+var newPass = document.getElementById('newPasswordInput').value.trim();
+
+if (!newPass || newPass.length < 6) { aToast('Password must be at least 6 characters', 'error'); return; }
+if (!_currentEditUserId) { aToast('No user selected', 'error'); return; }
+
+if (!confirm('Reset password to:\n\n"'+newPass+'"\n\nProceed?')) return;
+
+try {
+var res = await fetch('/admin/api/user/'+_currentEditUserId+'/reset_password', {
+method: 'POST',
+headers: {'Content-Type': 'application/json'},
+body: JSON.stringify({new_password: newPass})
+});
+var data = await res.json();
+if (data.success) {
+showPasswordPopup(data.username, data.email, data.new_password);
+document.getElementById('newPasswordInput').value = '';
+} else {
+aToast(data.message || 'Failed', 'error');
+}
+} catch(e){ aToast('Connection error', 'error'); }
+}
+
+// Generate random password from edit modal
+async function generateRandomPassword(){
+if (!_currentEditUserId) { aToast('No user selected', 'error'); return; }
+if (!confirm('Generate a NEW random password?\n\nThe old password will stop working immediately.')) return;
+
+try {
+var res = await fetch('/admin/api/user/'+_currentEditUserId+'/random_password', {method: 'POST'});
+var data = await res.json();
+if (data.success) {
+showPasswordPopup(data.username, data.email, data.new_password);
+} else {
+aToast(data.message || 'Failed', 'error');
+}
+} catch(e){ aToast('Connection error', 'error'); }
+}
+
+// Show password reveal popup
+function showPasswordPopup(username, email, password){
+_currentPassword = password;
+document.getElementById('ppUsername').textContent = username;
+document.getElementById('ppEmail').textContent = email;
+document.getElementById('ppPassword').textContent = password;
+document.getElementById('ppCopyBtn').innerHTML = '📋 Copy Password';
+document.getElementById('passPopup').classList.add('show');
+}
+
+function closePassPopup(){
+document.getElementById('passPopup').classList.remove('show');
+}
+
+function copyPasswordFromPopup(){
+navigator.clipboard.writeText(_currentPassword).then(function(){
+var btn = document.getElementById('ppCopyBtn');
+btn.innerHTML = '✅ Copied!';
+setTimeout(function(){ btn.innerHTML = '📋 Copy Password'; }, 1500);
+}).catch(function(){
+// Fallback
+var inp = document.createElement('input');
+inp.value = _currentPassword;
+document.body.appendChild(inp);
+inp.select();
+document.execCommand('copy');
+document.body.removeChild(inp);
+var btn = document.getElementById('ppCopyBtn');
+btn.innerHTML = '✅ Copied!';
+setTimeout(function(){ btn.innerHTML = '📋 Copy Password'; }, 1500);
+});
+}
+// ============ END RESET PASSWORD ============
 
 async function saveUser() {
 var uid = document.getElementById('editUid').value;
