@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Investments — Admin</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'Inter',sans-serif;background:#0a0f1e;color:#f1f5f9;min-height:100vh;}
+    .header{background:linear-gradient(135deg,#065f46,#047857);padding:14px 20px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(16,185,129,0.3);position:sticky;top:0;z-index:100;}
+    .h-left{display:flex;align-items:center;gap:12px;}
+    .h-back{background:rgba(255,255,255,0.1);border:none;color:#fff;width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:14px;text-decoration:none;}
+    .h-title{font-size:18px;font-weight:800;}
+    .h-live{display:flex;align-items:center;gap:6px;background:rgba(16,185,129,0.15);border:1px solid rgba(16,185,129,0.3);padding:5px 12px;border-radius:20px;font-size:12px;font-weight:700;color:#10b981;}
+    .h-live-dot{width:8px;height:8px;background:#10b981;border-radius:50%;animation:pulse 1.5s infinite;}
+    @keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.3;}}
+    .container{max-width:1500px;margin:0 auto;padding:16px;}
+
+    /* STATS */
+    .stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:20px;}
+    .stat-card{background:linear-gradient(145deg,#12082e,#1a0a3e);border:1px solid rgba(16,185,129,0.2);border-radius:16px;padding:16px;text-align:center;position:relative;overflow:hidden;}
+    .sc-icon{font-size:28px;margin-bottom:8px;}
+    .sc-val{font-size:22px;font-weight:900;margin-bottom:4px;}
+    .sc-label{font-size:10px;color:#64748b;text-transform:uppercase;letter-spacing:1px;}
+
+    /* TODAY ACTIVITY */
+    .today-banner{background:linear-gradient(135deg,rgba(16,185,129,0.1),rgba(59,130,246,0.05));border:1px solid rgba(16,185,129,0.3);border-radius:14px;padding:16px 20px;display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;}
+    .tb-left{display:flex;align-items:center;gap:14px;}
+    .tb-icon{font-size:36px;}
+    .tb-text h3{font-size:16px;font-weight:800;color:#10b981;}
+    .tb-text p{font-size:12px;color:#94a3b8;margin-top:2px;}
+    .tb-right{text-align:right;}
+    .tb-amount{font-size:24px;font-weight:900;color:#fbbf24;}
+    .tb-count{font-size:11px;color:#94a3b8;}
+
+    /* LAYOUT */
+    .main-grid{display:grid;grid-template-columns:1fr 320px;gap:16px;}
+    @media(max-width:1100px){.main-grid{grid-template-columns:1fr;}}
+
+    /* PLAN POPULARITY */
+    .plans-section{background:linear-gradient(145deg,#12082e,#1a0a3e);border:1px solid rgba(16,185,129,0.15);border-radius:16px;padding:18px;margin-bottom:20px;}
+    .ps-title{font-size:14px;font-weight:800;margin-bottom:14px;display:flex;align-items:center;gap:8px;}
+    .plans-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;}
+    .plan-card{background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:14px;transition:all 0.3s;}
+    .plan-card:hover{transform:translateY(-2px);border-color:rgba(16,185,129,0.3);}
+    .pc-head{display:flex;align-items:center;gap:10px;margin-bottom:12px;}
+    .pc-icon{font-size:28px;width:46px;height:46px;border-radius:12px;background:rgba(16,185,129,0.1);display:flex;align-items:center;justify-content:center;}
+    .pc-info{flex:1;}
+    .pc-info h4{font-size:14px;font-weight:800;margin-bottom:2px;}
+    .pc-info small{font-size:10px;color:#64748b;}
+    .pc-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;}
+    .pc-stat{background:rgba(255,255,255,0.03);border-radius:8px;padding:8px;text-align:center;}
+    .pc-stat-val{font-size:15px;font-weight:800;color:#fbbf24;}
+    .pc-stat-lbl{font-size:9px;color:#64748b;text-transform:uppercase;margin-top:2px;}
+    .pc-bar{height:6px;background:rgba(255,255,255,0.06);border-radius:6px;overflow:hidden;margin-top:8px;}
+    .pc-bar-fill{height:100%;background:linear-gradient(90deg,#10b981,#059669);border-radius:6px;}
+    .pc-footer{display:flex;justify-content:space-between;font-size:11px;color:#94a3b8;margin-top:8px;}
+
+    /* RECENT ACTIVITY */
+    .activity-section{background:linear-gradient(145deg,rgba(16,185,129,0.05),rgba(59,130,246,0.03));border:1px solid rgba(16,185,129,0.2);border-radius:16px;padding:16px;margin-bottom:20px;}
+    .as-title{font-size:14px;font-weight:800;color:#10b981;margin-bottom:12px;display:flex;align-items:center;gap:8px;}
+    .activity-list{max-height:280px;overflow-y:auto;display:grid;gap:8px;}
+    .activity-item{background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.05);border-radius:10px;padding:10px 14px;display:flex;align-items:center;gap:10px;}
+    .ai-icon{font-size:22px;}
+    .ai-info{flex:1;}
+    .ai-name{font-size:13px;font-weight:700;}
+    .ai-plan{font-size:10px;color:#94a3b8;}
+    .ai-amount{text-align:right;}
+    .ai-amount strong{font-size:14px;color:#10b981;}
+    .ai-time{font-size:9px;color:#64748b;}
+
+    /* FILTERS */
+    .filters{background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.06);border-radius:14px;padding:14px;margin-bottom:16px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;}
+    .filter-group{display:flex;align-items:center;gap:6px;}
+    .filter-group label{font-size:11px;color:#64748b;font-weight:600;text-transform:uppercase;}
+    .filter-group select,.filter-group input{background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);color:#fff;padding:7px 12px;border-radius:8px;font-size:12px;outline:none;}
+    .filter-group select option{background:#1a0a3e;}
+    .filter-btn{padding:8px 16px;background:linear-gradient(135deg,#10b981,#059669);border:none;color:#fff;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;}
+    .filter-reset{padding:8px 14px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);color:#94a3b8;border-radius:8px;font-size:12px;font-weight:700;text-decoration:none;display:inline-flex;align-items:center;}
+
+    /* TABLE */
+    .table-wrap{background:linear-gradient(145deg,#12082e,#1a0a3e);border:1px solid rgba(16,185,129,0.15);border-radius:16px;overflow:hidden;margin-bottom:20px;}
+    .table-header{padding:14px 20px;border-bottom:1px solid rgba(255,255,255,0.06);display:flex;justify-content:space-between;align-items:center;}
+    .th-title{font-size:14px;font-weight:800;display:flex;align-items:center;gap:8px;}
+    .th-count{font-size:12px;color:#64748b;}
+    .table-scroll{overflow-x:auto;}
+    table{width:100%;border-collapse:collapse;}
+    th{padding:10px 14px;text-align:left;font-size:10px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:1px;border-bottom:1px solid rgba(255,255,255,0.06);white-space:nowrap;}
+    td{padding:10px 14px;font-size:13px;border-bottom:1px solid rgba(255,255,255,0.03);white-space:nowrap;}
+    tr:hover td{background:rgba(255,255,255,0.02);}
+    tr:last-child td{border-bottom:none;}
+
+    .status-badge{font-size:10px;font-weight:700;padding:3px 10px;border-radius:20px;text-transform:uppercase;}
+    .status-badge.active{background:rgba(245,158,11,0.15);color:#f59e0b;}
+    .status-badge.claimed{background:rgba(16,185,129,0.15);color:#10b981;}
+    .status-badge.cancelled{background:rgba(239,68,68,0.15);color:#ef4444;}
+
+    .plan-pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;background:rgba(16,185,129,0.1);border-radius:8px;font-size:11px;font-weight:700;color:#10b981;}
+
+    .action-btn{padding:6px 12px;border:none;border-radius:7px;font-size:11px;font-weight:700;cursor:pointer;margin-right:4px;}
+    .action-btn.mature{background:rgba(16,185,129,0.15);color:#10b981;}
+    .action-btn.cancel{background:rgba(239,68,68,0.15);color:#ef4444;}
+    .action-btn:hover{transform:scale(1.05);}
+
+    /* TOP INVESTORS */
+    .top-investors{background:linear-gradient(145deg,#12082e,#1a0a3e);border:1px solid rgba(16,185,129,0.15);border-radius:16px;padding:16px;}
+    .ti-title{font-size:14px;font-weight:800;margin-bottom:12px;display:flex;align-items:center;gap:8px;}
+    .ti-item{display:flex;align-items:center;gap:10px;padding:10px;background:rgba(255,255,255,0.02);border-radius:10px;margin-bottom:6px;}
+    .ti-rank{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;flex-shrink:0;}
+    .ti-rank.r1{background:linear-gradient(135deg,#f59e0b,#fbbf24);color:#000;}
+    .ti-rank.r2{background:linear-gradient(135deg,#94a3b8,#cbd5e1);color:#000;}
+    .ti-rank.r3{background:linear-gradient(135deg,#cd7c2f,#d97706);color:#000;}
+    .ti-rank.other{background:rgba(255,255,255,0.1);color:#94a3b8;}
+    .ti-name{flex:1;}
+    .ti-name-text{font-size:13px;font-weight:700;}
+    .ti-email{font-size:10px;color:#64748b;}
+    .ti-amount{text-align:right;}
+    .ti-amount strong{font-size:14px;color:#fbbf24;}
+    .ti-amount small{font-size:10px;color:#64748b;display:block;}
+
+    /* PAGINATION */
+    .pagination{display:flex;gap:6px;justify-content:center;margin-top:16px;flex-wrap:wrap;}
+    .pg-btn{padding:7px 14px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);color:#94a3b8;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;}
+    .pg-btn:hover{background:rgba(16,185,129,0.15);border-color:rgba(16,185,129,0.3);color:#10b981;}
+    .pg-btn.active{background:linear-gradient(135deg,#10b981,#059669);border-color:#10b981;color:#fff;}
+    .pg-btn.disabled{opacity:0.4;pointer-events:none;}
+
+    .empty{text-align:center;padding:40px;color:#475569;}
+    .empty i{font-size:40px;margin-bottom:12px;display:block;opacity:0.3;}
+
+    /* TOAST */
+    #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);min-width:280px;z-index:9999;display:none;border-radius:12px;overflow:hidden;}
+    .t-inner{padding:14px 18px;font-size:14px;font-weight:600;}
+    .t-s{background:#065f46;color:#34d399;}
+    .t-e{background:#7f1d1d;color:#fca5a5;}
+
+    .progress-time{display:inline-block;font-size:11px;color:#fbbf24;font-weight:700;}
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <div class="h-left">
+        <a href="/admin" class="h-back"><i class="fas fa-arrow-left"></i></a>
+        <div class="h-title">💎 Investments Tracking</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px;">
+        <a href="/admin/invest-plans" style="background:rgba(255,255,255,0.1);color:#fff;padding:8px 14px;border-radius:8px;text-decoration:none;font-size:12px;font-weight:700;">⚙️ Manage Plans</a>
+        <div class="h-live"><div class="h-live-dot"></div> LIVE</div>
+    </div>
+</div>
+
+<div class="container">
+
+    <!-- STATS GRID -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="sc-icon">📊</div>
+            <div class="sc-val" style="color:#10b981;">{{ stats.total_investments or 0 }}</div>
+            <div class="sc-label">Total Investments</div>
+        </div>
+        <div class="stat-card">
+            <div class="sc-icon">👥</div>
+            <div class="sc-val" style="color:#a78bfa;">{{ stats.unique_investors or 0 }}</div>
+            <div class="sc-label">Unique Investors</div>
+        </div>
+        <div class="stat-card">
+            <div class="sc-icon">💰</div>
+            <div class="sc-val" style="color:#fbbf24;">₹{{ "%.0f"|format(stats.total_invested or 0) }}</div>
+            <div class="sc-label">Total Invested</div>
+        </div>
+        <div class="stat-card">
+            <div class="sc-icon">💸</div>
+            <div class="sc-val" style="color:#ef4444;">₹{{ "%.0f"|format(stats.total_paid_out or 0) }}</div>
+            <div class="sc-label">Paid Out</div>
+        </div>
+        <div class="stat-card">
+            <div class="sc-icon">⏳</div>
+            <div class="sc-val" style="color:#f59e0b;">₹{{ "%.0f"|format(stats.pending_payout or 0) }}</div>
+            <div class="sc-label">Pending Payout</div>
+        </div>
+        <div class="stat-card">
+            <div class="sc-icon">📈</div>
+            <div class="sc-val" style="color:#10b981;">{{ stats.active_count or 0 }}</div>
+            <div class="sc-label">Active Now</div>
+        </div>
+        <div class="stat-card">
+            <div class="sc-icon">✅</div>
+            <div class="sc-val" style="color:#3b82f6;">{{ stats.claimed_count or 0 }}</div>
+            <div class="sc-label">Claimed</div>
+        </div>
+        <div class="stat-card">
+            <div class="sc-icon">💵</div>
+            <div class="sc-val" style="color:#fbbf24;">₹{{ "%.0f"|format((stats.total_invested or 0) - (stats.total_paid_out or 0) - (stats.pending_payout or 0)) }}</div>
+            <div class="sc-label">House Profit</div>
+        </div>
+    </div>
+
+    <!-- PLAN POPULARITY -->
+    <div class="plans-section">
+        <div class="ps-title"><i class="fas fa-chart-bar" style="color:#10b981;"></i> Plan Popularity & Performance</div>
+        {% if plan_stats %}
+        <div class="plans-grid">
+            {% for plan in plan_stats %}
+            <div class="plan-card">
+                <div class="pc-head">
+                    <div class="pc-icon">{{ plan.icon or '💰' }}</div>
+                    <div class="pc-info">
+                        <h4>{{ plan.name }}</h4>
+                        <small>{{ plan.total_investments }} investments</small>
+                    </div>
+                </div>
+                <div class="pc-stats">
+                    <div class="pc-stat">
+                        <div class="pc-stat-val">{{ plan.unique_users }}</div>
+                        <div class="pc-stat-lbl">Investors</div>
+                    </div>
+                    <div class="pc-stat">
+                        <div class="pc-stat-val">₹{{ "%.0f"|format(plan.total_invested) }}</div>
+                        <div class="pc-stat-lbl">Volume</div>
+                    </div>
+                </div>
+                {% set max_val = plan_stats|map(attribute='total_invested')|max|default(1) %}
+                {% set percent = (plan.total_invested / max_val * 100) if max_val > 0 else 0 %}
+                <div class="pc-bar">
+                    <div class="pc-bar-fill" style="width:{{ percent }}%;"></div>
+                </div>
+                <div class="pc-footer">
+                    <span>🟢 {{ plan.active_count }} active</span>
+                    <span>✅ {{ plan.claimed_count }} done</span>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty"><i class="fas fa-chart-pie"></i>No plan data yet</div>
+        {% endif %}
+    </div>
+
+    <!-- MAIN GRID -->
+    <div class="main-grid">
+
+        <!-- LEFT: Filters + Table -->
+        <div>
+            <!-- FILTERS -->
+            <form method="GET" action="/admin/investments">
+                <div class="filters">
+                    <div class="filter-group">
+                        <label>Status</label>
+                        <select name="status">
+                            <option value="all" {{ 'selected' if filter_status=='all' }}>All</option>
+                            <option value="active" {{ 'selected' if filter_status=='active' }}>Active</option>
+                            <option value="claimed" {{ 'selected' if filter_status=='claimed' }}>Claimed</option>
+                            <option value="cancelled" {{ 'selected' if filter_status=='cancelled' }}>Cancelled</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>Plan</label>
+                        <select name="plan">
+                            <option value="all" {{ 'selected' if filter_plan=='all' }}>All Plans</option>
+                            {% for p in all_plans %}
+                            <option value="{{ p.id }}" {{ 'selected' if filter_plan==p.id|string }}>
+                                {{ p.icon }} {{ p.name }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>User</label>
+                        <input type="text" name="user" value="{{ filter_user }}" placeholder="Username...">
+                    </div>
+                    <button type="submit" class="filter-btn"><i class="fas fa-filter"></i> Filter</button>
+                    <a href="/admin/investments" class="filter-reset"><i class="fas fa-times"></i> Reset</a>
+                </div>
+            </form>
+
+            <!-- INVESTMENTS TABLE -->
+            <div class="table-wrap">
+                <div class="table-header">
+                    <div class="th-title">
+                        <i class="fas fa-list" style="color:#10b981;"></i> All Investments
+                    </div>
+                    <div class="th-count">{{ total_count }} total • Page {{ current_page }}/{{ total_pages }}</div>
+                </div>
+                <div class="table-scroll">
+                    {% if investments %}
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>User</th>
+                                <th>Plan</th>
+                                <th>Invested</th>
+                                <th>Returns</th>
+                                <th>Profit</th>
+                                <th>Status</th>
+                                <th>Started</th>
+                                <th>Matures</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for inv in investments %}
+                            <tr>
+                                <td>
+                                    <strong>{{ inv.username }}</strong>
+                                    <div style="font-size:10px;color:#64748b;">{{ inv.email }}</div>
+                                </td>
+                                <td>
+                                    <span class="plan-pill">
+                                        {{ inv.plan_icon or '💰' }} {{ inv.plan_name or 'Unknown' }}
+                                    </span>
+                                </td>
+                                <td><strong style="color:#fbbf24;">₹{{ "%.0f"|format(inv.invested_amount) }}</strong></td>
+                                <td style="color:#10b981;font-weight:700;">₹{{ "%.0f"|format(inv.return_amount) }}</td>
+                                <td style="color:#a78bfa;">+₹{{ "%.0f"|format(inv.return_amount - inv.invested_amount) }}</td>
+                                <td><span class="status-badge {{ inv.status }}">{{ inv.status }}</span></td>
+                                <td style="color:#94a3b8;font-size:11px;">
+                                    {{ inv.started_at.strftime('%d %b %H:%M') if inv.started_at else 'N/A' }}
+                                </td>
+                                <td style="font-size:11px;">
+                                    {% if inv.matures_at %}
+                                        {{ inv.matures_at.strftime('%d %b %H:%M') }}
+                                    {% else %}
+                                        N/A
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if inv.status == 'active' %}
+                                    <button class="action-btn mature" onclick="matureInv({{ inv.id }}, {{ inv.return_amount }})">
+                                        <i class="fas fa-bolt"></i> Mature
+                                    </button>
+                                    <button class="action-btn cancel" onclick="cancelInv({{ inv.id }})">
+                                        <i class="fas fa-times"></i>
+                                    </button>
+                                    {% else %}
+                                    <span style="color:#475569;font-size:11px;">—</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                    {% else %}
+                    <div class="empty"><i class="fas fa-piggy-bank"></i>No investments found</div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- PAGINATION -->
+            {% if total_pages > 1 %}
+            <div class="pagination">
+                <a href="/admin/investments?page={{ current_page-1 }}&status={{ filter_status }}&plan={{ filter_plan }}&user={{ filter_user }}"
+                   class="pg-btn {{ 'disabled' if current_page==1 }}">
+                    <i class="fas fa-chevron-left"></i>
+                </a>
+                {% for p in range(1, total_pages+1) %}
+                    {% if p <= 3 or p >= total_pages-2 or (p >= current_page-2 and p <= current_page+2) %}
+                    <a href="/admin/investments?page={{ p }}&status={{ filter_status }}&plan={{ filter_plan }}&user={{ filter_user }}"
+                       class="pg-btn {{ 'active' if p==current_page }}">{{ p }}</a>
+                    {% endif %}
+                {% endfor %}
+                <a href="/admin/investments?page={{ current_page+1 }}&status={{ filter_status }}&plan={{ filter_plan }}&user={{ filter_user }}"
+                   class="pg-btn {{ 'disabled' if current_page==total_pages }}">
+                    <i class="fas fa-chevron-right"></i>
+                </a>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- RIGHT SIDEBAR -->
+        <div>
+            <!-- TOP INVESTORS -->
+            <div class="top-investors" style="margin-bottom:16px;">
+                <div class="ti-title"><i class="fas fa-crown" style="color:#f59e0b;"></i> Top Investors</div>
+                {% if top_investors %}
+                    {% for inv in top_investors %}
+                    <div class="ti-item">
+                        <div class="ti-rank {{ 'r1' if loop.index==1 else ('r2' if loop.index==2 else ('r3' if loop.index==3 else 'other')) }}">
+                            {{ loop.index }}
+                        </div>
+                        <div class="ti-name">
+                            <div class="ti-name-text">{{ inv.username }}</div>
+                            <div class="ti-email">{{ inv.total_investments }} investments</div>
+                        </div>
+                        <div class="ti-amount">
+                            <strong>₹{{ "%.0f"|format(inv.total_invested) }}</strong>
+                            <small>Earned: ₹{{ "%.0f"|format(inv.total_earned) }}</small>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div style="color:#64748b;font-size:13px;text-align:center;padding:20px;">
+                        No investors yet
+                    </div>
+                {% endif %}
+            </div>
+
+            <!-- RECENT ACTIVITY (Live) -->
+            <div class="activity-section">
+                <div class="as-title">
+                    <i class="fas fa-bolt" style="color:#10b981;"></i> Recent Activity (24h)
+                </div>
+                <div class="activity-list" id="activityList">
+                    {% if recent_activity %}
+                        {% for act in recent_activity %}
+                        <div class="activity-item">
+                            <div class="ai-icon">{{ act.plan_icon or '💰' }}</div>
+                            <div class="ai-info">
+                                <div class="ai-name">{{ act.username }}</div>
+                                <div class="ai-plan">{{ act.plan_name or 'Unknown Plan' }}</div>
+                            </div>
+                            <div class="ai-amount">
+                                <strong>₹{{ "%.0f"|format(act.invested_amount) }}</strong>
+                                <div class="ai-time">{{ act.started_at.strftime('%H:%M') if act.started_at else '' }}</div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <div style="color:#64748b;font-size:12px;text-align:center;padding:20px;">
+                            No activity in last 24 hours
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+</div>
+
+<div id="toast"><div class="t-inner" id="toastInner"></div></div>
+
+<script>
+function showToast(msg, type='success'){
+    const t = document.getElementById('toast');
+    const i = document.getElementById('toastInner');
+    i.className = 't-inner ' + (type === 'success' ? 't-s' : 't-e');
+    i.textContent = msg;
+    t.style.display = 'block';
+    setTimeout(()=>t.style.display='none', 3000);
+}
+
+async function matureInv(id, amount){
+    if(!confirm(`Force mature this investment? User will receive ₹${amount} immediately.`)) return;
+    try {
+        const r = await fetch(`/admin/api/investment/${id}/mature`, {method: 'POST'});
+        const d = await r.json();
+        if(d.success){
+            showToast(d.message, 'success');
+            setTimeout(()=>location.reload(), 800);
+        } else {
+            showToast(d.message || 'Failed', 'error');
+        }
+    } catch(e){
+        showToast('Connection error', 'error');
+    }
+}
+
+async function cancelInv(id){
+    if(!confirm('Cancel this investment? Invested amount will be refunded to user.')) return;
+    try {
+        const r = await fetch(`/admin/api/investment/${id}/cancel`, {method: 'POST'});
+        const d = await r.json();
+        if(d.success){
+            showToast(d.message, 'success');
+            setTimeout(()=>location.reload(), 800);
+        } else {
+            showToast(d.message || 'Failed', 'error');
+        }
+    } catch(e){
+        showToast('Connection error', 'error');
+    }
+}
+
+// Auto-refresh recent activity every 10 seconds
+async function refreshActivity(){
+    try {
+        const r = await fetch('/admin/api/investments/live');
+        const d = await r.json();
+        if(!d.success) return;
+        
+        const list = document.getElementById('activityList');
+        if(d.recent.length === 0){
+            list.innerHTML = '<div style="color:#64748b;font-size:12px;text-align:center;padding:20px;">No recent activity</div>';
+            return;
+        }
+        
+        list.innerHTML = d.recent.map(a => `
+            <div class="activity-item">
+                <div class="ai-icon">${a.plan_icon}</div>
+                <div class="ai-info">
+                    <div class="ai-name">${a.username}</div>
+                    <div class="ai-plan">${a.plan_name}</div>
+                </div>
+                <div class="ai-amount">
+                    <strong>₹${Math.floor(a.invested)}</strong>
+                    <div class="ai-time">${a.started_at}</div>
+                </div>
+            </div>
+        `).join('');
+    } catch(e){}
+}
+
+setInterval(refreshActivity, 10000);
+</script>
+
+</body>
+</html>
