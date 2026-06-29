@@ -18,28 +18,25 @@
     @keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.3;}}
     .container{max-width:1500px;margin:0 auto;padding:16px;}
 
-    /* STATS */
+    /* EMERGENCY BANNER */
+    .emergency-banner{background:linear-gradient(135deg,#7f1d1d,#991b1b);border:2px solid #ef4444;border-radius:14px;padding:16px 20px;margin-bottom:20px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;animation:pulseRed 2s infinite;}
+    @keyframes pulseRed{0%,100%{border-color:#ef4444;}50%{border-color:#fca5a5;}}
+    .eb-info{flex:1;min-width:250px;}
+    .eb-title{font-size:14px;font-weight:800;color:#fca5a5;margin-bottom:4px;display:flex;align-items:center;gap:8px;}
+    .eb-desc{font-size:12px;color:#fecaca;line-height:1.5;}
+    .eb-btn{padding:14px 24px;background:linear-gradient(135deg,#ef4444,#b91c1c);border:none;color:#fff;border-radius:12px;font-size:13px;font-weight:800;cursor:pointer;white-space:nowrap;transition:all 0.3s;}
+    .eb-btn:hover{transform:scale(1.05);box-shadow:0 4px 20px rgba(239,68,68,0.5);}
+    .dup-badge{background:#fbbf24;color:#000;padding:3px 10px;border-radius:12px;font-size:11px;font-weight:800;}
+
     .stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:20px;}
     .stat-card{background:linear-gradient(145deg,#12082e,#1a0a3e);border:1px solid rgba(16,185,129,0.2);border-radius:16px;padding:16px;text-align:center;position:relative;overflow:hidden;}
     .sc-icon{font-size:28px;margin-bottom:8px;}
     .sc-val{font-size:22px;font-weight:900;margin-bottom:4px;}
     .sc-label{font-size:10px;color:#64748b;text-transform:uppercase;letter-spacing:1px;}
 
-    /* TODAY ACTIVITY */
-    .today-banner{background:linear-gradient(135deg,rgba(16,185,129,0.1),rgba(59,130,246,0.05));border:1px solid rgba(16,185,129,0.3);border-radius:14px;padding:16px 20px;display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;}
-    .tb-left{display:flex;align-items:center;gap:14px;}
-    .tb-icon{font-size:36px;}
-    .tb-text h3{font-size:16px;font-weight:800;color:#10b981;}
-    .tb-text p{font-size:12px;color:#94a3b8;margin-top:2px;}
-    .tb-right{text-align:right;}
-    .tb-amount{font-size:24px;font-weight:900;color:#fbbf24;}
-    .tb-count{font-size:11px;color:#94a3b8;}
-
-    /* LAYOUT */
     .main-grid{display:grid;grid-template-columns:1fr 320px;gap:16px;}
     @media(max-width:1100px){.main-grid{grid-template-columns:1fr;}}
 
-    /* PLAN POPULARITY */
     .plans-section{background:linear-gradient(145deg,#12082e,#1a0a3e);border:1px solid rgba(16,185,129,0.15);border-radius:16px;padding:18px;margin-bottom:20px;}
     .ps-title{font-size:14px;font-weight:800;margin-bottom:14px;display:flex;align-items:center;gap:8px;}
     .plans-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;}
@@ -58,7 +55,6 @@
     .pc-bar-fill{height:100%;background:linear-gradient(90deg,#10b981,#059669);border-radius:6px;}
     .pc-footer{display:flex;justify-content:space-between;font-size:11px;color:#94a3b8;margin-top:8px;}
 
-    /* RECENT ACTIVITY */
     .activity-section{background:linear-gradient(145deg,rgba(16,185,129,0.05),rgba(59,130,246,0.03));border:1px solid rgba(16,185,129,0.2);border-radius:16px;padding:16px;margin-bottom:20px;}
     .as-title{font-size:14px;font-weight:800;color:#10b981;margin-bottom:12px;display:flex;align-items:center;gap:8px;}
     .activity-list{max-height:280px;overflow-y:auto;display:grid;gap:8px;}
@@ -71,7 +67,6 @@
     .ai-amount strong{font-size:14px;color:#10b981;}
     .ai-time{font-size:9px;color:#64748b;}
 
-    /* FILTERS */
     .filters{background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.06);border-radius:14px;padding:14px;margin-bottom:16px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;}
     .filter-group{display:flex;align-items:center;gap:6px;}
     .filter-group label{font-size:11px;color:#64748b;font-weight:600;text-transform:uppercase;}
@@ -80,10 +75,10 @@
     .filter-btn{padding:8px 16px;background:linear-gradient(135deg,#10b981,#059669);border:none;color:#fff;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;}
     .filter-reset{padding:8px 14px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);color:#94a3b8;border-radius:8px;font-size:12px;font-weight:700;text-decoration:none;display:inline-flex;align-items:center;}
 
-    /* TABLE */
     .table-wrap{background:linear-gradient(145deg,#12082e,#1a0a3e);border:1px solid rgba(16,185,129,0.15);border-radius:16px;overflow:hidden;margin-bottom:20px;}
-    .table-header{padding:14px 20px;border-bottom:1px solid rgba(255,255,255,0.06);display:flex;justify-content:space-between;align-items:center;}
+    .table-header{padding:14px 20px;border-bottom:1px solid rgba(255,255,255,0.06);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;}
     .th-title{font-size:14px;font-weight:800;display:flex;align-items:center;gap:8px;}
+    .th-actions{display:flex;align-items:center;gap:10px;}
     .th-count{font-size:12px;color:#64748b;}
     .table-scroll{overflow-x:auto;}
     table{width:100%;border-collapse:collapse;}
@@ -104,7 +99,9 @@
     .action-btn.cancel{background:rgba(239,68,68,0.15);color:#ef4444;}
     .action-btn:hover{transform:scale(1.05);}
 
-    /* TOP INVESTORS */
+    .bulk-btn{padding:8px 14px;background:rgba(239,68,68,0.15);border:1px solid rgba(239,68,68,0.3);color:#ef4444;border-radius:8px;font-size:11px;font-weight:700;cursor:pointer;display:none;}
+    .bulk-btn:hover{background:rgba(239,68,68,0.25);}
+
     .top-investors{background:linear-gradient(145deg,#12082e,#1a0a3e);border:1px solid rgba(16,185,129,0.15);border-radius:16px;padding:16px;}
     .ti-title{font-size:14px;font-weight:800;margin-bottom:12px;display:flex;align-items:center;gap:8px;}
     .ti-item{display:flex;align-items:center;gap:10px;padding:10px;background:rgba(255,255,255,0.02);border-radius:10px;margin-bottom:6px;}
@@ -120,7 +117,6 @@
     .ti-amount strong{font-size:14px;color:#fbbf24;}
     .ti-amount small{font-size:10px;color:#64748b;display:block;}
 
-    /* PAGINATION */
     .pagination{display:flex;gap:6px;justify-content:center;margin-top:16px;flex-wrap:wrap;}
     .pg-btn{padding:7px 14px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);color:#94a3b8;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;}
     .pg-btn:hover{background:rgba(16,185,129,0.15);border-color:rgba(16,185,129,0.3);color:#10b981;}
@@ -130,13 +126,12 @@
     .empty{text-align:center;padding:40px;color:#475569;}
     .empty i{font-size:40px;margin-bottom:12px;display:block;opacity:0.3;}
 
-    /* TOAST */
     #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);min-width:280px;z-index:9999;display:none;border-radius:12px;overflow:hidden;}
     .t-inner{padding:14px 18px;font-size:14px;font-weight:600;}
     .t-s{background:#065f46;color:#34d399;}
     .t-e{background:#7f1d1d;color:#fca5a5;}
 
-    .progress-time{display:inline-block;font-size:11px;color:#fbbf24;font-weight:700;}
+    input[type="checkbox"]{cursor:pointer;width:16px;height:16px;}
     </style>
 </head>
 <body>
@@ -154,7 +149,25 @@
 
 <div class="container">
 
-    <!-- STATS GRID -->
+    <!-- EMERGENCY CLEANUP BANNER -->
+    {% if duplicate_groups and duplicate_groups > 0 %}
+    <div class="emergency-banner">
+        <div class="eb-info">
+            <div class="eb-title">
+                🚨 DUPLICATE INVESTMENTS DETECTED!
+                <span class="dup-badge">{{ duplicate_groups }} duplicate groups</span>
+            </div>
+            <div class="eb-desc">
+                Users are spam-clicking and creating duplicate investments. Click below to:<br>
+                ✅ Delete duplicates • ✅ Refund active ones • ✅ Recover money from already-claimed duplicates
+            </div>
+        </div>
+        <button class="eb-btn" onclick="emergencyCleanup()">
+            🧹 RUN CLEANUP NOW
+        </button>
+    </div>
+    {% endif %}
+
     <div class="stats-grid">
         <div class="stat-card">
             <div class="sc-icon">📊</div>
@@ -198,7 +211,6 @@
         </div>
     </div>
 
-    <!-- PLAN POPULARITY -->
     <div class="plans-section">
         <div class="ps-title"><i class="fas fa-chart-bar" style="color:#10b981;"></i> Plan Popularity & Performance</div>
         {% if plan_stats %}
@@ -239,12 +251,9 @@
         {% endif %}
     </div>
 
-    <!-- MAIN GRID -->
     <div class="main-grid">
 
-        <!-- LEFT: Filters + Table -->
         <div>
-            <!-- FILTERS -->
             <form method="GET" action="/admin/investments">
                 <div class="filters">
                     <div class="filter-group">
@@ -276,19 +285,24 @@
                 </div>
             </form>
 
-            <!-- INVESTMENTS TABLE -->
             <div class="table-wrap">
                 <div class="table-header">
                     <div class="th-title">
                         <i class="fas fa-list" style="color:#10b981;"></i> All Investments
                     </div>
-                    <div class="th-count">{{ total_count }} total • Page {{ current_page }}/{{ total_pages }}</div>
+                    <div class="th-actions">
+                        <button class="bulk-btn" id="bulkDelBtn" onclick="bulkDeleteSelected()">
+                            🗑️ Delete Selected (<span id="selCount">0</span>)
+                        </button>
+                        <div class="th-count">{{ total_count }} total • Page {{ current_page }}/{{ total_pages }}</div>
+                    </div>
                 </div>
                 <div class="table-scroll">
                     {% if investments %}
                     <table>
                         <thead>
                             <tr>
+                                <th><input type="checkbox" id="selectAll" onchange="toggleSelectAll()"></th>
                                 <th>User</th>
                                 <th>Plan</th>
                                 <th>Invested</th>
@@ -303,6 +317,7 @@
                         <tbody>
                             {% for inv in investments %}
                             <tr>
+                                <td><input type="checkbox" class="inv-check" value="{{ inv.id }}" onchange="updateSelection()"></td>
                                 <td>
                                     <strong>{{ inv.username }}</strong>
                                     <div style="font-size:10px;color:#64748b;">{{ inv.email }}</div>
@@ -348,7 +363,6 @@
                 </div>
             </div>
 
-            <!-- PAGINATION -->
             {% if total_pages > 1 %}
             <div class="pagination">
                 <a href="/admin/investments?page={{ current_page-1 }}&status={{ filter_status }}&plan={{ filter_plan }}&user={{ filter_user }}"
@@ -369,9 +383,7 @@
             {% endif %}
         </div>
 
-        <!-- RIGHT SIDEBAR -->
         <div>
-            <!-- TOP INVESTORS -->
             <div class="top-investors" style="margin-bottom:16px;">
                 <div class="ti-title"><i class="fas fa-crown" style="color:#f59e0b;"></i> Top Investors</div>
                 {% if top_investors %}
@@ -397,7 +409,6 @@
                 {% endif %}
             </div>
 
-            <!-- RECENT ACTIVITY (Live) -->
             <div class="activity-section">
                 <div class="as-title">
                     <i class="fas fa-bolt" style="color:#10b981;"></i> Recent Activity (24h)
@@ -474,7 +485,65 @@ async function cancelInv(id){
     }
 }
 
-// Auto-refresh recent activity every 10 seconds
+function toggleSelectAll(){
+    const checked = document.getElementById('selectAll').checked;
+    document.querySelectorAll('.inv-check').forEach(cb => cb.checked = checked);
+    updateSelection();
+}
+
+function updateSelection(){
+    const selected = document.querySelectorAll('.inv-check:checked').length;
+    document.getElementById('selCount').textContent = selected;
+    document.getElementById('bulkDelBtn').style.display = selected > 0 ? 'inline-block' : 'none';
+}
+
+async function bulkDeleteSelected(){
+    const checked = document.querySelectorAll('.inv-check:checked');
+    if(checked.length === 0) return;
+    
+    const ids = Array.from(checked).map(cb => cb.value);
+    
+    if(!confirm(`Delete ${ids.length} selected investments? Active ones will be refunded to users.`)) return;
+    
+    try {
+        const r = await fetch('/admin/api/investments/bulk_delete', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ids: ids, refund: true})
+        });
+        const d = await r.json();
+        if(d.success){
+            showToast(d.message, 'success');
+            setTimeout(()=>location.reload(), 1000);
+        } else {
+            showToast(d.message || 'Failed', 'error');
+        }
+    } catch(e){
+        showToast('Connection error', 'error');
+    }
+}
+
+async function emergencyCleanup(){
+    const confirm1 = confirm('⚠️ EMERGENCY CLEANUP\n\nThis will:\n1. Delete all duplicate investments\n2. Refund active duplicates to users\n3. DEDUCT money from users who already claimed duplicates\n\nProceed?');
+    if(!confirm1) return;
+    
+    const confirm2 = confirm('Are you ABSOLUTELY sure? This cannot be undone!');
+    if(!confirm2) return;
+    
+    try {
+        const r = await fetch('/admin/api/emergency_cleanup', {method: 'POST'});
+        const d = await r.json();
+        if(d.success){
+            alert('✅ ' + d.message);
+            location.reload();
+        } else {
+            alert('❌ Failed: ' + (d.message || 'Unknown error'));
+        }
+    } catch(e){
+        alert('Connection error: ' + e.message);
+    }
+}
+
 async function refreshActivity(){
     try {
         const r = await fetch('/admin/api/investments/live');
