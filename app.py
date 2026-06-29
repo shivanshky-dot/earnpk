@@ -24,7 +24,6 @@ logger = logging.getLogger(__name__)
 app.config['DEBUG'] = False
 app.config['PROPAGATE_EXCEPTIONS'] = False
 
-# ✅ Jinja2 enumerate global
 app.jinja_env.globals.update(enumerate=enumerate)
 
 from werkzeug.middleware.proxy_fix import ProxyFix
@@ -977,7 +976,6 @@ def admin_dashboard():
             total_bets_count = 0
             total_bet_amount = 0
             total_win_amount = 0
-        # Investment stats for dashboard
         try:
             cur.execute('SELECT COUNT(*) AS c FROM investments')
             total_investments = cur.fetchone()['c']
@@ -1657,7 +1655,6 @@ def admin_toggle_plan(pid):
 @app.route('/admin/investments')
 @admin_required
 def admin_investments_page():
-    """Separate admin page to view all user investments"""
     try:
         page = request.args.get('page', 1, type=int)
         per_page = 50
@@ -1759,6 +1756,17 @@ def admin_investments_page():
         ''')
         recent_activity = cur.fetchall()
 
+        # Count potential duplicates for warning
+        cur.execute('''
+            SELECT COUNT(*) AS c FROM (
+                SELECT user_id, plan_id, invested_amount, DATE_TRUNC('minute', started_at)
+                FROM investments
+                GROUP BY user_id, plan_id, invested_amount, DATE_TRUNC('minute', started_at)
+                HAVING COUNT(*) > 1
+            ) AS dups
+        ''')
+        duplicate_groups = cur.fetchone()['c']
+
         cur.close(); conn.close()
 
         return render_template('admin/investments.html',
@@ -1774,6 +1782,7 @@ def admin_investments_page():
             filter_status=filter_status,
             filter_plan=filter_plan,
             filter_user=filter_user,
+            duplicate_groups=duplicate_groups,
         )
     except Exception as e:
         logger.error(f"admin_investments_page error: {e}", exc_info=True)
@@ -1871,6 +1880,120 @@ def admin_live_investments():
     except Exception as e:
         logger.error(f"admin_live_investments error: {e}")
         return jsonify({'success': False, 'recent': []})
+
+
+# ================================================================
+# ADMIN: EMERGENCY DUPLICATE CLEANUP
+# ================================================================
+@app.route('/admin/api/emergency_cleanup', methods=['POST'])
+@admin_required
+def admin_emergency_cleanup():
+    """EMERGENCY: Delete all duplicate investments and refund/deduct users"""
+    try:
+        conn = get_db(); cur = conn.cursor()
+        
+        # Find ALL duplicates: same user + same plan + same amount within same minute
+        cur.execute('''
+            WITH ranked AS (
+                SELECT 
+                    id, user_id, plan_id, invested_amount, started_at, status, return_amount,
+                    ROW_NUMBER() OVER (
+                        PARTITION BY user_id, plan_id, invested_amount,
+                                    DATE_TRUNC('minute', started_at)
+                        ORDER BY started_at ASC, id ASC
+                    ) AS rn
+                FROM investments
+            )
+            SELECT id, user_id, invested_amount, status, return_amount
+            FROM ranked WHERE rn > 1
+        ''')
+        duplicates = cur.fetchall()
+        
+        if not duplicates:
+            cur.close(); conn.close()
+            return jsonify({'success': True, 'message': '✅ No duplicates found! All clean.'})
+        
+        total_refunded = 0
+        total_deleted = 0
+        already_claimed_loss = 0
+        
+        for dup in duplicates:
+            inv_id = dup['id']
+            user_id = dup['user_id']
+            invested = safe_float(dup['invested_amount'])
+            return_amt = safe_float(dup['return_amount'])
+            status = dup['status']
+            
+            if status == 'active':
+                # Refund invested amount back
+                cur.execute(
+                    'UPDATE users SET balance=balance+%s, total_invested=GREATEST(0,total_invested-%s) WHERE id=%s',
+                    (invested, invested, user_id))
+                total_refunded += invested
+            elif status == 'claimed':
+                # User already got the money - deduct
+                cur.execute(
+                    'UPDATE users SET balance=GREATEST(0, balance-%s), total_earned=GREATEST(0, total_earned-%s) WHERE id=%s',
+                    (return_amt, return_amt, user_id))
+                already_claimed_loss += return_amt
+            
+            cur.execute('DELETE FROM investments WHERE id=%s', (inv_id,))
+            total_deleted += 1
+        
+        conn.commit(); cur.close(); conn.close()
+        
+        msg = f'🧹 Deleted {total_deleted} duplicates. '
+        msg += f'Refunded ₹{total_refunded:.0f} (active). '
+        if already_claimed_loss > 0:
+            msg += f'Recovered ₹{already_claimed_loss:.0f} from already-claimed users.'
+        
+        return jsonify({'success': True, 'message': msg})
+    except Exception as e:
+        logger.error(f"emergency_cleanup error: {e}", exc_info=True)
+        return jsonify({'success': False, 'message': 'Failed: ' + str(e)})
+
+
+@app.route('/admin/api/investments/bulk_delete', methods=['POST'])
+@admin_required
+def admin_bulk_delete_investments():
+    """Delete selected investments and refund users"""
+    try:
+        data = request.json or {}
+        ids = data.get('ids', [])
+        refund = data.get('refund', True)
+        
+        if not ids:
+            return jsonify({'success': False, 'message': 'No investments selected'})
+        
+        conn = get_db(); cur = conn.cursor()
+        
+        deleted = 0
+        refunded = 0
+        for inv_id in ids:
+            inv_id = safe_int(inv_id)
+            cur.execute('SELECT * FROM investments WHERE id=%s', (inv_id,))
+            inv = cur.fetchone()
+            if not inv:
+                continue
+            
+            if refund and inv['status'] == 'active':
+                cur.execute(
+                    'UPDATE users SET balance=balance+%s, total_invested=GREATEST(0, total_invested-%s) WHERE id=%s',
+                    (inv['invested_amount'], inv['invested_amount'], inv['user_id']))
+                refunded += 1
+            
+            cur.execute('DELETE FROM investments WHERE id=%s', (inv_id,))
+            deleted += 1
+        
+        conn.commit(); cur.close(); conn.close()
+        msg = f'Deleted {deleted} investments'
+        if refunded > 0:
+            msg += f' ({refunded} refunded to users)'
+        return jsonify({'success': True, 'message': msg})
+    except Exception as e:
+        logger.error(f"admin_bulk_delete_investments error: {e}")
+        return jsonify({'success': False, 'message': 'Failed'})
+
 
 # ================================================================
 # DEPOSIT ROUTES
@@ -2434,7 +2557,7 @@ def color_game_page():
         return render_template('errors/500.html'), 500
 
 # ================================================================
-# INVESTMENT PLANS
+# INVESTMENT PLANS — WITH ANTI-SPAM PROTECTION
 # ================================================================
 @app.route('/api/invest/plans')
 @login_required
@@ -2506,14 +2629,52 @@ def invest_create():
 
         conn = get_db(); cur = conn.cursor()
 
-        cur.execute('SELECT COUNT(*) AS c FROM deposits WHERE user_id=%s AND status=%s',
-                   (session['user_id'], 'approved'))
-        deposit_count = cur.fetchone()['c']
-        if deposit_count == 0:
+        # 🚨 STRICT ANTI-SPAM: Block ANY investment within 30 seconds
+        cur.execute('''
+            SELECT id FROM investments 
+            WHERE user_id=%s AND started_at > NOW() - INTERVAL '30 seconds'
+            LIMIT 1
+        ''', (session['user_id'],))
+        if cur.fetchone():
             cur.close(); conn.close()
             return jsonify({
                 'success': False,
-                'message': '⚠️ You must deposit money first before investing! Go to Deposit page.',
+                'message': '⏳ Please wait 30 seconds between investments!'
+            })
+
+        # 🚨 ONE ACTIVE INVESTMENT PER PLAN
+        cur.execute('''
+            SELECT id FROM investments 
+            WHERE user_id=%s AND plan_id=%s AND status='active'
+            LIMIT 1
+        ''', (session['user_id'], plan_id))
+        if cur.fetchone():
+            cur.close(); conn.close()
+            return jsonify({
+                'success': False,
+                'message': '⚠️ You already have an active investment in this plan! Wait for it to mature.'
+            })
+
+        # 🚨 MAX 3 ACTIVE INVESTMENTS TOTAL
+        cur.execute('SELECT COUNT(*) AS c FROM investments WHERE user_id=%s AND status=%s',
+                   (session['user_id'], 'active'))
+        active_count = cur.fetchone()['c']
+        max_active = safe_int(get_setting('max_active_investments', '3'), 3)
+        if active_count >= max_active:
+            cur.close(); conn.close()
+            return jsonify({
+                'success': False,
+                'message': f'⚠️ Max {max_active} active investments allowed. You have {active_count}. Wait for some to mature!'
+            })
+
+        # Check deposits
+        cur.execute('SELECT COUNT(*) AS c FROM deposits WHERE user_id=%s AND status=%s',
+                   (session['user_id'], 'approved'))
+        if cur.fetchone()['c'] == 0:
+            cur.close(); conn.close()
+            return jsonify({
+                'success': False,
+                'message': '⚠️ You must deposit money first before investing!',
                 'need_deposit': True
             })
 
@@ -2524,7 +2685,7 @@ def invest_create():
             cur.close(); conn.close()
             return jsonify({
                 'success': False,
-                'message': f'⚠️ You can only invest up to ₹{total_deposited:.0f} (your total deposits). Deposit more to invest higher.',
+                'message': f'⚠️ You can only invest up to ₹{total_deposited:.0f}',
                 'need_deposit': True
             })
 
@@ -2539,14 +2700,17 @@ def invest_create():
         if amount > safe_float(plan['max_amount']):
             cur.close(); conn.close()
             return jsonify({'success': False, 'message': f'Maximum ₹{plan["max_amount"]:.0f} allowed'})
+        
         cur.execute('SELECT balance FROM users WHERE id=%s', (session['user_id'],))
         user = cur.fetchone()
         if safe_float(user['balance']) < amount:
             cur.close(); conn.close()
             return jsonify({'success': False, 'message': 'Insufficient balance.'})
+        
         return_amount = round((amount * safe_float(plan['return_amount'])) / safe_float(plan['min_amount']), 2)
         now = datetime.datetime.utcnow()
         matures_at = now + datetime.timedelta(hours=safe_int(plan['duration_hours'], 24))
+        
         cur.execute('UPDATE users SET balance=balance-%s, total_invested=total_invested+%s WHERE id=%s',
                    (amount, amount, session['user_id']))
         cur.execute('''
@@ -2556,7 +2720,7 @@ def invest_create():
         inv_id = cur.fetchone()['id']
         conn.commit(); cur.close(); conn.close()
         return jsonify({'success': True,
-                       'message': f'₹{amount:.0f} invested in {plan["name"]}! Matures {matures_at.strftime("%d %b %Y %H:%M")} IST',
+                       'message': f'✅ ₹{amount:.0f} invested in {plan["name"]}!',
                        'investment_id': inv_id, 'return_amount': return_amount, 'matures_at': matures_at.isoformat()})
     except Exception as e:
         logger.error(f"invest_create error: {e}")
