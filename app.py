@@ -178,6 +178,106 @@ def api_call_with_retry(url, params, max_retries=3, delay=2):
     return last_error or {"res": 0, "resMsg": "Failed after retries"}
 
 # ================================================================
+# VALID REFERRAL SYSTEM
+# ================================================================
+def count_valid_referrals(user_id):
+    """
+    Count VALID referrals only.
+    Valid = referred user has completed 2+ tasks
+    """
+    try:
+        min_tasks = safe_int(get_setting('valid_referral_min_tasks', '2'), 2)
+        conn = get_db(); cur = conn.cursor()
+        cur.execute('''
+            SELECT COUNT(*) AS c FROM users
+            WHERE referred_by = %s AND tasks_completed >= %s
+        ''', (user_id, min_tasks))
+        valid_count = cur.fetchone()['c']
+        cur.close(); conn.close()
+        return valid_count
+    except Exception as e:
+        logger.error(f"count_valid_referrals error: {e}")
+        return 0
+
+
+def get_referral_breakdown(user_id):
+    """Get detailed breakdown of all referrals (valid/invalid)"""
+    try:
+        min_tasks = safe_int(get_setting('valid_referral_min_tasks', '2'), 2)
+        conn = get_db(); cur = conn.cursor()
+        cur.execute('''
+            SELECT id, username, email, created_at, tasks_completed,
+                   (tasks_completed >= %s) AS is_valid
+            FROM users WHERE referred_by = %s
+            ORDER BY created_at DESC
+        ''', (min_tasks, user_id))
+        all_refs = cur.fetchall()
+        cur.close(); conn.close()
+        
+        total = len(all_refs)
+        valid = sum(1 for r in all_refs if r['is_valid'])
+        invalid = total - valid
+        
+        return {
+            'total': total,
+            'valid': valid,
+            'invalid': invalid,
+            'min_tasks_required': min_tasks,
+            'referrals': [dict(r) for r in all_refs]
+        }
+    except Exception as e:
+        logger.error(f"get_referral_breakdown error: {e}")
+        return {'total': 0, 'valid': 0, 'invalid': 0, 'min_tasks_required': 2, 'referrals': []}
+
+
+def check_withdrawal_eligibility_smart(user_id, amount):
+    """
+    Smart withdrawal check using VALID referrals only.
+    Returns: (can_withdraw, required, current_valid, message)
+    """
+    try:
+        if get_setting('withdrawal_referral_required', 'true').lower() != 'true':
+            return True, 0, 0, "OK"
+        
+        # Get withdrawal tiers from settings
+        # Format: "amount:required_valid_refs"
+        # Example: 120:0, 500:2, 1000:5, 5000:10
+        
+        # Default tiers
+        tiers_str = get_setting('withdrawal_referral_tiers', '120:0,500:2,1000:5,2000:8,5000:15')
+        tiers = []
+        try:
+            for tier in tiers_str.split(','):
+                amt, refs = tier.strip().split(':')
+                tiers.append((safe_float(amt), safe_int(refs)))
+            tiers.sort(key=lambda x: x[0])
+        except Exception:
+            tiers = [(120, 0), (500, 2), (1000, 5), (2000, 8), (5000, 15)]
+        
+        # Find required referrals based on amount
+        required = 0
+        for tier_amount, tier_refs in tiers:
+            if amount >= tier_amount:
+                required = tier_refs
+        
+        current_valid = count_valid_referrals(user_id)
+        
+        if current_valid >= required:
+            return True, required, current_valid, "OK"
+        
+        needed_more = required - current_valid
+        min_tasks = safe_int(get_setting('valid_referral_min_tasks', '2'), 2)
+        message = (f'⚠️ You need {required} VALID referrals to withdraw ₹{amount:.0f}. '
+                  f'You have {current_valid} valid ({needed_more} more needed). '
+                  f'A valid referral = friend who completed {min_tasks}+ tasks.')
+        return False, required, current_valid, message
+        
+    except Exception as e:
+        logger.error(f"check_withdrawal_eligibility_smart error: {e}")
+        return True, 0, 0, "OK"
+
+
+# ================================================================
 # SECURE STEP TRACKING
 # ================================================================
 def get_task_steps():
@@ -311,6 +411,10 @@ def index():
         deposits = cur.fetchall()
         cur.close(); conn.close()
         daily_info = get_daily_claim_info(session['user_id'])
+        
+        # Get valid referrals count
+        valid_refs = count_valid_referrals(session['user_id'])
+        
         settings = {
             'task_reward': get_setting('task_reward', '20'),
             'min_withdrawal': get_setting('min_withdrawal', '120'),
@@ -324,6 +428,8 @@ def index():
             'color_game_enabled': get_setting('color_game_enabled', 'false'),
             'investment_enabled': get_setting('investment_enabled', 'false'),
             'deposit_enabled': get_setting('deposit_enabled', 'false'),
+            'valid_referral_min_tasks': get_setting('valid_referral_min_tasks', '2'),
+            'valid_referrals_count': valid_refs,
         }
         return render_template('index.html',
             user=dict(user),
@@ -335,6 +441,7 @@ def index():
             deposits=[dict(d) for d in deposits],
             settings=settings,
             daily_info=daily_info,
+            valid_referrals=valid_refs,
         )
     except Exception as e:
         logger.error(f"index error: {e}", exc_info=True)
@@ -459,6 +566,7 @@ def dashboard_data():
         wds = cur.fetchall()
         cur.close(); conn.close()
         daily_info = get_daily_claim_info(session['user_id'])
+        valid_refs = count_valid_referrals(session['user_id'])
         return jsonify({
             'success': True,
             'balance': round(safe_float(user['balance']), 2),
@@ -466,6 +574,7 @@ def dashboard_data():
             'tasks_completed': user['tasks_completed'],
             'referral_earnings': round(safe_float(user['referral_earnings']), 2),
             'total_referrals': user['total_referrals'] or 0,
+            'valid_referrals': valid_refs,
             'referral_code': user['referral_code'] or '',
             'total_withdrawn': round(safe_float(user['total_withdrawn']), 2),
             'bank_blocked': user['bank_blocked'] or False,
@@ -502,7 +611,7 @@ def daily_claim_info():
         return jsonify({'success': False})
 
 # ================================================================
-# REFERRAL DATA
+# REFERRAL DATA WITH VALID COUNT
 # ================================================================
 @app.route('/api/referral_data')
 @login_required
@@ -518,17 +627,27 @@ def referral_data():
             WHERE rt.referrer_id = %s ORDER BY rt.created_at DESC LIMIT 50
         ''', (session['user_id'],))
         txns = cur.fetchall()
+        
+        min_tasks = safe_int(get_setting('valid_referral_min_tasks', '2'), 2)
         cur.execute('''
-            SELECT id, username, created_at, tasks_completed
+            SELECT id, username, created_at, tasks_completed,
+                   (tasks_completed >= %s) AS is_valid
             FROM users WHERE referred_by = %s ORDER BY created_at DESC
-        ''', (session['user_id'],))
+        ''', (min_tasks, session['user_id']))
         referred = cur.fetchall()
         cur.close(); conn.close()
+        
+        valid_count = sum(1 for r in referred if r['is_valid'])
+        invalid_count = len(referred) - valid_count
+        
         return jsonify({
             'success': True,
             'referral_code': user['referral_code'] or '',
             'referral_earnings': round(safe_float(user['referral_earnings']), 2),
-            'total_referrals': user['total_referrals'] or 0,
+            'total_referrals': len(referred),
+            'valid_referrals': valid_count,
+            'invalid_referrals': invalid_count,
+            'min_tasks_required': min_tasks,
             'transactions': [dict(t) for t in txns],
             'referred_users': [dict(u) for u in referred],
         })
@@ -728,7 +847,7 @@ def change_withdraw_psw():
         return jsonify({"res": 0, "resMsg": "Failed"})
 
 # ================================================================
-# TASK COMPLETE
+# TASK COMPLETE — Updates valid referral count
 # ================================================================
 @app.route('/task/complete', methods=['POST'])
 @login_required
@@ -768,12 +887,19 @@ def task_complete():
         daily_info = get_daily_claim_info(session['user_id'])
         try:
             conn2 = get_db(); cur2 = conn2.cursor()
-            cur2.execute('SELECT balance, total_earned, tasks_completed FROM users WHERE id = %s',
+            cur2.execute('SELECT balance, total_earned, tasks_completed, referred_by FROM users WHERE id = %s',
                         (session['user_id'],))
             updated_user = cur2.fetchone()
             cur2.close(); conn2.close()
+            
+            # Notify referrer if this task makes the referral valid
+            if updated_user and updated_user['referred_by']:
+                min_tasks = safe_int(get_setting('valid_referral_min_tasks', '2'), 2)
+                if updated_user['tasks_completed'] == min_tasks:
+                    logger.info(f"User {session['user_id']} just became a VALID referral for user {updated_user['referred_by']}")
         except Exception:
             updated_user = None
+        
         return jsonify({
             'success': True, 'earned': reward, 'daily_info': daily_info,
             'new_balance': round(safe_float(updated_user['balance']), 2) if updated_user else None,
@@ -785,7 +911,7 @@ def task_complete():
         return jsonify({'success': False, 'message': 'Something went wrong'})
 
 # ================================================================
-# WITHDRAWAL
+# WITHDRAWAL — USES VALID REFERRAL CHECK
 # ================================================================
 @app.route('/api/check_withdrawal', methods=['POST'])
 @login_required
@@ -803,8 +929,11 @@ def check_withdrawal_api():
         if user and user['bank_blocked']:
             return jsonify({'success': False, 'blocked': True,
                           'message': f'Your bank is blocked. Reason: {user["bank_block_reason"] or "Contact support"}'})
-        can_withdraw, required, current, message = check_withdrawal_eligibility(
+        
+        # Use SMART eligibility check (valid referrals only)
+        can_withdraw, required, current, message = check_withdrawal_eligibility_smart(
             session['user_id'], amount)
+        
         return jsonify({
             'success': True, 'can_withdraw': can_withdraw,
             'required_referrals': required, 'current_referrals': current,
@@ -849,13 +978,17 @@ def withdrawal_request():
             cur.close(); conn.close()
             return jsonify({'success': False,
                           'message': '❌ This bank account is already linked to another user!'})
-        can_withdraw, required, current, message = check_withdrawal_eligibility(
+        
+        # USE SMART VALID REFERRAL CHECK
+        can_withdraw, required, current, message = check_withdrawal_eligibility_smart(
             session['user_id'], amount)
+        
         if not can_withdraw:
             cur.close(); conn.close()
             return jsonify({'success': False, 'referral_required': True,
                           'required_referrals': required, 'current_referrals': current,
                           'needed_more': required - current, 'message': message})
+        
         lock_bank_account(session['user_id'], bank_acc, ifsc, holder_name, bank_name)
         cur.execute(
             'INSERT INTO withdrawals '
@@ -1047,6 +1180,11 @@ def admin_get_user(uid):
         cur.execute('SELECT * FROM daily_claims WHERE user_id = %s ORDER BY claimed_at DESC LIMIT 10', (uid,))
         daily_claims = cur.fetchall()
         cur.close(); conn.close()
+        
+        # Get valid referral count
+        valid_refs = count_valid_referrals(uid)
+        ref_breakdown = get_referral_breakdown(uid)
+        
         return jsonify({
             'success': True,
             'user': dict(user) if user else {},
@@ -1055,6 +1193,8 @@ def admin_get_user(uid):
             'withdrawals': [dict(w) for w in wds],
             'referral_txns': [dict(r) for r in ref_txns],
             'daily_claims': [dict(d) for d in daily_claims],
+            'valid_referrals': valid_refs,
+            'referral_breakdown': ref_breakdown,
         })
     except Exception as e:
         logger.error(f"admin_get_user error: {e}")
@@ -1100,26 +1240,21 @@ def admin_update_user(uid):
 @app.route('/admin/api/user/<int:uid>/reset_password', methods=['POST'])
 @admin_required
 def admin_reset_password_user(uid):
-    """Reset a user's password to a new one"""
     try:
         data = request.json or {}
         new_password = str(data.get('new_password', '')).strip()
-        
         if not new_password or len(new_password) < 6:
             return jsonify({'success': False, 'message': 'Password must be at least 6 characters'})
-        
         conn = get_db(); cur = conn.cursor()
         cur.execute('SELECT username, email FROM users WHERE id=%s', (uid,))
         user = cur.fetchone()
         if not user:
             cur.close(); conn.close()
             return jsonify({'success': False, 'message': 'User not found'})
-        
         cur.execute('UPDATE users SET password=%s WHERE id=%s', 
                    (hash_password(new_password), uid))
         conn.commit()
         cur.close(); conn.close()
-        
         return jsonify({
             'success': True, 
             'message': f'Password reset for {user["username"]}!',
@@ -1135,23 +1270,19 @@ def admin_reset_password_user(uid):
 @app.route('/admin/api/user/<int:uid>/random_password', methods=['POST'])
 @admin_required
 def admin_generate_random_password(uid):
-    """Generate a random password for user"""
     try:
         alphabet = string.ascii_letters + string.digits
         new_password = ''.join(secrets.choice(alphabet) for _ in range(10))
-        
         conn = get_db(); cur = conn.cursor()
         cur.execute('SELECT username, email FROM users WHERE id=%s', (uid,))
         user = cur.fetchone()
         if not user:
             cur.close(); conn.close()
             return jsonify({'success': False, 'message': 'User not found'})
-        
         cur.execute('UPDATE users SET password=%s WHERE id=%s', 
                    (hash_password(new_password), uid))
         conn.commit()
         cur.close(); conn.close()
-        
         return jsonify({
             'success': True,
             'message': f'Random password generated for {user["username"]}!',
@@ -1959,10 +2090,8 @@ def admin_live_investments():
 @app.route('/admin/api/emergency_cleanup', methods=['POST'])
 @admin_required
 def admin_emergency_cleanup():
-    """EMERGENCY: Delete all duplicate investments and refund/deduct users"""
     try:
         conn = get_db(); cur = conn.cursor()
-        
         cur.execute('''
             WITH ranked AS (
                 SELECT 
@@ -1978,22 +2107,18 @@ def admin_emergency_cleanup():
             FROM ranked WHERE rn > 1
         ''')
         duplicates = cur.fetchall()
-        
         if not duplicates:
             cur.close(); conn.close()
             return jsonify({'success': True, 'message': '✅ No duplicates found! All clean.'})
-        
         total_refunded = 0
         total_deleted = 0
         already_claimed_loss = 0
-        
         for dup in duplicates:
             inv_id = dup['id']
             user_id = dup['user_id']
             invested = safe_float(dup['invested_amount'])
             return_amt = safe_float(dup['return_amount'])
             status = dup['status']
-            
             if status == 'active':
                 cur.execute(
                     'UPDATE users SET balance=balance+%s, total_invested=GREATEST(0,total_invested-%s) WHERE id=%s',
@@ -2004,17 +2129,13 @@ def admin_emergency_cleanup():
                     'UPDATE users SET balance=GREATEST(0, balance-%s), total_earned=GREATEST(0, total_earned-%s) WHERE id=%s',
                     (return_amt, return_amt, user_id))
                 already_claimed_loss += return_amt
-            
             cur.execute('DELETE FROM investments WHERE id=%s', (inv_id,))
             total_deleted += 1
-        
         conn.commit(); cur.close(); conn.close()
-        
         msg = f'🧹 Deleted {total_deleted} duplicates. '
         msg += f'Refunded ₹{total_refunded:.0f} (active). '
         if already_claimed_loss > 0:
             msg += f'Recovered ₹{already_claimed_loss:.0f} from already-claimed users.'
-        
         return jsonify({'success': True, 'message': msg})
     except Exception as e:
         logger.error(f"emergency_cleanup error: {e}", exc_info=True)
@@ -2024,17 +2145,13 @@ def admin_emergency_cleanup():
 @app.route('/admin/api/investments/bulk_delete', methods=['POST'])
 @admin_required
 def admin_bulk_delete_investments():
-    """Delete selected investments and refund users"""
     try:
         data = request.json or {}
         ids = data.get('ids', [])
         refund = data.get('refund', True)
-        
         if not ids:
             return jsonify({'success': False, 'message': 'No investments selected'})
-        
         conn = get_db(); cur = conn.cursor()
-        
         deleted = 0
         refunded = 0
         for inv_id in ids:
@@ -2043,16 +2160,13 @@ def admin_bulk_delete_investments():
             inv = cur.fetchone()
             if not inv:
                 continue
-            
             if refund and inv['status'] == 'active':
                 cur.execute(
                     'UPDATE users SET balance=balance+%s, total_invested=GREATEST(0, total_invested-%s) WHERE id=%s',
                     (inv['invested_amount'], inv['invested_amount'], inv['user_id']))
                 refunded += 1
-            
             cur.execute('DELETE FROM investments WHERE id=%s', (inv_id,))
             deleted += 1
-        
         conn.commit(); cur.close(); conn.close()
         msg = f'Deleted {deleted} investments'
         if refunded > 0:
@@ -2170,12 +2284,6 @@ def get_or_create_round(mode='fast'):
         cur.close(); conn.close()
 
 def calculate_winning_color_smart(round_id):
-    """
-    HOUSE-PROFITABLE ALGORITHM:
-    - Red:    ~30% win chance
-    - Green:  ~30% win chance  
-    - Violet: ~8% win chance (configurable)
-    """
     conn = get_db(); cur = conn.cursor()
     try:
         cur.execute('''
@@ -2184,10 +2292,8 @@ def calculate_winning_color_smart(round_id):
             WHERE cb.round_id = %s
         ''', (round_id,))
         all_bets = cur.fetchall()
-        
         if not all_bets:
             return random.choices(['red', 'green', 'violet'], weights=[47, 47, 6], k=1)[0]
-
         color_data = {
             'red': {'total': 0, 'payout': 0, 'bettors': []},
             'green': {'total': 0, 'payout': 0, 'bettors': []},
@@ -2203,15 +2309,11 @@ def calculate_winning_color_smart(round_id):
                 'wins': bet['game_wins'] or 0,
                 'losses': bet['game_losses'] or 0,
             })
-
         cur.execute('SELECT round_number FROM color_rounds WHERE id = %s', (round_id,))
         round_info = cur.fetchone()
         round_num = round_info['round_number']
-
         violet_total = color_data['violet']['total']
         violet_win_chance = safe_float(get_setting('color_violet_win_chance', '8')) / 100
-
-        # PRIORITY 1: NEW USER BOOST (first 3 games only, 25%)
         new_user_colors = set()
         for c in ['red', 'green']:
             for bettor in color_data[c]['bettors']:
@@ -2222,8 +2324,6 @@ def calculate_winning_color_smart(round_id):
             chosen = random.choice(list(new_user_colors))
             logger.info(f"Round {round_num}: New user boost → {chosen}")
             return chosen
-
-        # PRIORITY 2: LOSS RECOVERY (5+ losses, 25%)
         recovery_colors = set()
         for c in ['red', 'green']:
             for bettor in color_data[c]['bettors']:
@@ -2233,8 +2333,6 @@ def calculate_winning_color_smart(round_id):
             chosen = random.choice(list(recovery_colors))
             logger.info(f"Round {round_num}: Loss recovery → {chosen}")
             return chosen
-
-        # PRIORITY 3: VIOLET CHECK (8% max)
         if violet_total > 0:
             if random.random() < violet_win_chance:
                 total_pool = color_data['red']['total'] + color_data['green']['total'] + violet_total
@@ -2242,14 +2340,10 @@ def calculate_winning_color_smart(round_id):
                 if violet_payout <= total_pool * 1.2:
                     logger.info(f"Round {round_num}: Violet win → violet")
                     return 'violet'
-
-        # PRIORITY 4: HOUSE EDGE
         red_payout = color_data['red']['payout']
         green_payout = color_data['green']['payout']
-
         if red_payout == 0 and green_payout == 0:
             return random.choice(['red', 'green'])
-
         if random.random() < 0.65:
             if red_payout < green_payout:
                 chosen = 'red'
@@ -2264,10 +2358,8 @@ def calculate_winning_color_smart(round_id):
                 chosen = 'green'
             else:
                 chosen = random.choice(['red', 'green'])
-
         logger.info(f"Round {round_num}: House edge → {chosen} (R:{red_payout} G:{green_payout} V:{violet_total})")
         return chosen
-
     except Exception as e:
         logger.error(f"calculate_winning_color_smart error: {e}")
         return random.choice(['red', 'green'])
@@ -2432,15 +2524,12 @@ def color_bet():
         if safe_float(user['balance']) < amount:
             cur.close(); conn.close()
             return jsonify({'success': False, 'message': 'Insufficient balance. Please deposit.'})
-
         fee_percent = safe_float(get_setting('color_game_fee_percent', '5'))
         fee_amount = round((amount * fee_percent) / 100, 2)
         net_bet = amount - fee_amount
-
         multiplier = 4.5 if color == 'violet' else 2.0
         potential_win = net_bet * multiplier
         is_bonus = False
-
         cur.execute('UPDATE users SET balance=balance-%s, game_total_bet=game_total_bet+%s WHERE id=%s',
                    (amount, amount, session['user_id']))
         cur.execute('''
@@ -2625,7 +2714,7 @@ def color_game_page():
         return render_template('errors/500.html'), 500
 
 # ================================================================
-# INVESTMENT PLANS — WITH ANTI-SPAM PROTECTION
+# INVESTMENT PLANS — STRICT: ONLY FROM WALLET BALANCE (DEPOSITED MONEY)
 # ================================================================
 @app.route('/api/invest/plans')
 @login_required
@@ -2641,6 +2730,52 @@ def invest_plans():
     except Exception as e:
         logger.error(f"invest_plans error: {e}")
         return jsonify({'success': False})
+
+
+def get_investable_balance(user_id):
+    """
+    Calculate how much user can invest.
+    Only DEPOSITED money (minus already invested) can be used for investment.
+    Earnings from tasks/games can NOT be used for investment.
+    """
+    try:
+        conn = get_db(); cur = conn.cursor()
+        
+        # Total deposited (approved)
+        cur.execute('SELECT COALESCE(SUM(amount),0) AS total FROM deposits WHERE user_id=%s AND status=%s',
+                   (user_id, 'approved'))
+        total_deposited = safe_float(cur.fetchone()['total'])
+        
+        # Total currently invested (active + claimed = already used deposit money)
+        cur.execute('''
+            SELECT COALESCE(SUM(invested_amount),0) AS total FROM investments 
+            WHERE user_id=%s AND status IN ('active', 'claimed')
+        ''', (user_id,))
+        total_invested_so_far = safe_float(cur.fetchone()['total'])
+        
+        # Current wallet balance
+        cur.execute('SELECT balance FROM users WHERE id=%s', (user_id,))
+        user = cur.fetchone()
+        current_balance = safe_float(user['balance']) if user else 0
+        
+        cur.close(); conn.close()
+        
+        # Investable = min(deposit_remaining, current_balance)
+        deposit_remaining = max(0, total_deposited - total_invested_so_far)
+        investable = min(deposit_remaining, current_balance)
+        
+        return {
+            'total_deposited': total_deposited,
+            'total_invested_so_far': total_invested_so_far,
+            'deposit_remaining': deposit_remaining,
+            'current_balance': current_balance,
+            'investable': investable,
+        }
+    except Exception as e:
+        logger.error(f"get_investable_balance error: {e}")
+        return {'total_deposited': 0, 'total_invested_so_far': 0, 
+                'deposit_remaining': 0, 'current_balance': 0, 'investable': 0}
+
 
 @app.route('/api/invest/list')
 @login_required
@@ -2665,10 +2800,11 @@ def invest_list_plans():
         completed = cur.fetchall()
         cur.execute('SELECT balance, total_invested FROM users WHERE id=%s', (session['user_id'],))
         user = cur.fetchone()
-        cur.execute('SELECT COALESCE(SUM(amount),0) AS total FROM deposits WHERE user_id=%s AND status=%s',
-                   (session['user_id'], 'approved'))
-        total_deposited = safe_float(cur.fetchone()['total'])
         cur.close(); conn.close()
+        
+        # Get investable balance breakdown
+        inv_info = get_investable_balance(session['user_id'])
+        
         return jsonify({
             'success': True,
             'plans': [dict(p) for p in plans],
@@ -2676,12 +2812,15 @@ def invest_list_plans():
             'completed': [dict(c) for c in completed],
             'balance': safe_float(user['balance']),
             'total_invested': safe_float(user['total_invested']),
-            'total_deposited': total_deposited,
-            'can_invest': total_deposited > 0,
+            'total_deposited': inv_info['total_deposited'],
+            'investable_balance': inv_info['investable'],
+            'deposit_remaining': inv_info['deposit_remaining'],
+            'can_invest': inv_info['investable'] > 0,
         })
     except Exception as e:
         logger.error(f"invest_list_plans error: {e}")
         return jsonify({'success': False, 'message': 'Failed'})
+
 
 @app.route('/api/invest/create', methods=['POST'])
 @login_required
@@ -2697,7 +2836,7 @@ def invest_create():
 
         conn = get_db(); cur = conn.cursor()
 
-        # 🚨 STRICT ANTI-SPAM: Block ANY investment within 30 seconds
+        # 🚨 ANTI-SPAM: Block within 30 seconds
         cur.execute('''
             SELECT id FROM investments 
             WHERE user_id=%s AND started_at > NOW() - INTERVAL '30 seconds'
@@ -2710,7 +2849,7 @@ def invest_create():
                 'message': '⏳ Please wait 30 seconds between investments!'
             })
 
-        # 🚨 ONE ACTIVE INVESTMENT PER PLAN
+        # 🚨 ONE ACTIVE PER PLAN
         cur.execute('''
             SELECT id FROM investments 
             WHERE user_id=%s AND plan_id=%s AND status='active'
@@ -2723,7 +2862,7 @@ def invest_create():
                 'message': '⚠️ You already have an active investment in this plan! Wait for it to mature.'
             })
 
-        # 🚨 MAX 3 ACTIVE INVESTMENTS TOTAL
+        # 🚨 MAX 3 ACTIVE
         cur.execute('SELECT COUNT(*) AS c FROM investments WHERE user_id=%s AND status=%s',
                    (session['user_id'], 'active'))
         active_count = cur.fetchone()['c']
@@ -2735,28 +2874,35 @@ def invest_create():
                 'message': f'⚠️ Max {max_active} active investments allowed. You have {active_count}. Wait for some to mature!'
             })
 
-        # Check deposits
-        cur.execute('SELECT COUNT(*) AS c FROM deposits WHERE user_id=%s AND status=%s',
-                   (session['user_id'], 'approved'))
-        if cur.fetchone()['c'] == 0:
-            cur.close(); conn.close()
+        cur.close(); conn.close()
+
+        # 🚨 CRITICAL: Check INVESTABLE BALANCE (only deposited money)
+        inv_info = get_investable_balance(session['user_id'])
+        
+        if inv_info['total_deposited'] == 0:
             return jsonify({
                 'success': False,
-                'message': '⚠️ You must deposit money first before investing!',
+                'message': '⚠️ You must deposit money first before investing! Tasks earnings cannot be used for investment.',
                 'need_deposit': True
             })
-
-        cur.execute('SELECT COALESCE(SUM(amount),0) AS total FROM deposits WHERE user_id=%s AND status=%s',
-                   (session['user_id'], 'approved'))
-        total_deposited = safe_float(cur.fetchone()['total'])
-        if total_deposited < amount:
-            cur.close(); conn.close()
+        
+        if inv_info['investable'] <= 0:
             return jsonify({
                 'success': False,
-                'message': f'⚠️ You can only invest up to ₹{total_deposited:.0f}',
+                'message': f'⚠️ You have already invested all your deposited money (₹{inv_info["total_deposited"]:.0f}). Deposit more to invest again.',
                 'need_deposit': True
             })
+        
+        if amount > inv_info['investable']:
+            return jsonify({
+                'success': False,
+                'message': f'⚠️ You can only invest ₹{inv_info["investable"]:.0f} more (from your remaining deposit). Total deposited: ₹{inv_info["total_deposited"]:.0f}, Already invested: ₹{inv_info["total_invested_so_far"]:.0f}',
+                'need_deposit': True,
+                'investable': inv_info['investable']
+            })
 
+        # All checks passed — proceed with investment
+        conn = get_db(); cur = conn.cursor()
         cur.execute('SELECT * FROM investment_plans WHERE id=%s AND is_active=TRUE', (plan_id,))
         plan = cur.fetchone()
         if not plan:
@@ -2773,7 +2919,7 @@ def invest_create():
         user = cur.fetchone()
         if safe_float(user['balance']) < amount:
             cur.close(); conn.close()
-            return jsonify({'success': False, 'message': 'Insufficient balance.'})
+            return jsonify({'success': False, 'message': 'Insufficient wallet balance.'})
         
         return_amount = round((amount * safe_float(plan['return_amount'])) / safe_float(plan['min_amount']), 2)
         now = datetime.datetime.utcnow()
@@ -2787,12 +2933,19 @@ def invest_create():
         ''', (session['user_id'], plan_id, plan['plan_code'], amount, return_amount, plan['duration_hours'], matures_at))
         inv_id = cur.fetchone()['id']
         conn.commit(); cur.close(); conn.close()
+        
+        # Calculate remaining investable
+        new_inv_info = get_investable_balance(session['user_id'])
+        
         return jsonify({'success': True,
-                       'message': f'✅ ₹{amount:.0f} invested in {plan["name"]}!',
-                       'investment_id': inv_id, 'return_amount': return_amount, 'matures_at': matures_at.isoformat()})
+                       'message': f'✅ ₹{amount:.0f} invested in {plan["name"]}! Remaining investable: ₹{new_inv_info["investable"]:.0f}',
+                       'investment_id': inv_id, 'return_amount': return_amount, 
+                       'matures_at': matures_at.isoformat(),
+                       'remaining_investable': new_inv_info['investable']})
     except Exception as e:
         logger.error(f"invest_create error: {e}")
         return jsonify({'success': False, 'message': 'Failed to invest'})
+
 
 @app.route('/api/invest/claim/<int:inv_id>', methods=['POST'])
 @login_required
@@ -2831,6 +2984,7 @@ def invest_claim(inv_id):
         logger.error(f"invest_claim error: {e}")
         return jsonify({'success': False, 'message': 'Failed'})
 
+
 @app.route('/invest')
 @login_required
 def invest_page():
@@ -2840,7 +2994,12 @@ def invest_page():
     cur.execute('SELECT balance FROM users WHERE id=%s', (session['user_id'],))
     user = cur.fetchone()
     cur.close(); conn.close()
+    
+    # Get investable balance for the page
+    inv_info = get_investable_balance(session['user_id'])
+    
     return render_template('invest.html', user=dict(user),
+                          investable_info=inv_info,
                           support_telegram=get_setting('support_telegram', 'https://t.me/yourusername'))
 
 # ================================================================
