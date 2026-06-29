@@ -5,6 +5,8 @@ import hashlib
 import logging
 import datetime
 import random
+import string
+import secrets
 from functools import wraps
 import threading
 import requests
@@ -1092,6 +1094,76 @@ def admin_update_user(uid):
         logger.error(f"admin_update_user error: {e}")
         return jsonify({'success': False, 'message': 'Failed'})
 
+# ================================================================
+# ADMIN: RESET USER PASSWORD
+# ================================================================
+@app.route('/admin/api/user/<int:uid>/reset_password', methods=['POST'])
+@admin_required
+def admin_reset_password_user(uid):
+    """Reset a user's password to a new one"""
+    try:
+        data = request.json or {}
+        new_password = str(data.get('new_password', '')).strip()
+        
+        if not new_password or len(new_password) < 6:
+            return jsonify({'success': False, 'message': 'Password must be at least 6 characters'})
+        
+        conn = get_db(); cur = conn.cursor()
+        cur.execute('SELECT username, email FROM users WHERE id=%s', (uid,))
+        user = cur.fetchone()
+        if not user:
+            cur.close(); conn.close()
+            return jsonify({'success': False, 'message': 'User not found'})
+        
+        cur.execute('UPDATE users SET password=%s WHERE id=%s', 
+                   (hash_password(new_password), uid))
+        conn.commit()
+        cur.close(); conn.close()
+        
+        return jsonify({
+            'success': True, 
+            'message': f'Password reset for {user["username"]}!',
+            'username': user['username'],
+            'email': user['email'],
+            'new_password': new_password
+        })
+    except Exception as e:
+        logger.error(f"admin_reset_password_user error: {e}")
+        return jsonify({'success': False, 'message': 'Failed to reset password'})
+
+
+@app.route('/admin/api/user/<int:uid>/random_password', methods=['POST'])
+@admin_required
+def admin_generate_random_password(uid):
+    """Generate a random password for user"""
+    try:
+        alphabet = string.ascii_letters + string.digits
+        new_password = ''.join(secrets.choice(alphabet) for _ in range(10))
+        
+        conn = get_db(); cur = conn.cursor()
+        cur.execute('SELECT username, email FROM users WHERE id=%s', (uid,))
+        user = cur.fetchone()
+        if not user:
+            cur.close(); conn.close()
+            return jsonify({'success': False, 'message': 'User not found'})
+        
+        cur.execute('UPDATE users SET password=%s WHERE id=%s', 
+                   (hash_password(new_password), uid))
+        conn.commit()
+        cur.close(); conn.close()
+        
+        return jsonify({
+            'success': True,
+            'message': f'Random password generated for {user["username"]}!',
+            'username': user['username'],
+            'email': user['email'],
+            'new_password': new_password
+        })
+    except Exception as e:
+        logger.error(f"admin_generate_random_password error: {e}")
+        return jsonify({'success': False, 'message': 'Failed'})
+
+
 @app.route('/admin/api/user/<int:uid>/delete', methods=['POST'])
 @admin_required
 def admin_delete_user(uid):
@@ -1756,7 +1828,6 @@ def admin_investments_page():
         ''')
         recent_activity = cur.fetchall()
 
-        # Count potential duplicates for warning
         cur.execute('''
             SELECT COUNT(*) AS c FROM (
                 SELECT user_id, plan_id, invested_amount, DATE_TRUNC('minute', started_at)
@@ -1892,7 +1963,6 @@ def admin_emergency_cleanup():
     try:
         conn = get_db(); cur = conn.cursor()
         
-        # Find ALL duplicates: same user + same plan + same amount within same minute
         cur.execute('''
             WITH ranked AS (
                 SELECT 
@@ -1925,13 +1995,11 @@ def admin_emergency_cleanup():
             status = dup['status']
             
             if status == 'active':
-                # Refund invested amount back
                 cur.execute(
                     'UPDATE users SET balance=balance+%s, total_invested=GREATEST(0,total_invested-%s) WHERE id=%s',
                     (invested, invested, user_id))
                 total_refunded += invested
             elif status == 'claimed':
-                # User already got the money - deduct
                 cur.execute(
                     'UPDATE users SET balance=GREATEST(0, balance-%s), total_earned=GREATEST(0, total_earned-%s) WHERE id=%s',
                     (return_amt, return_amt, user_id))
