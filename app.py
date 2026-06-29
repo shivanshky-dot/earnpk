@@ -977,6 +977,18 @@ def admin_dashboard():
             total_bets_count = 0
             total_bet_amount = 0
             total_win_amount = 0
+        # Investment stats for dashboard
+        try:
+            cur.execute('SELECT COUNT(*) AS c FROM investments')
+            total_investments = cur.fetchone()['c']
+            cur.execute("SELECT COALESCE(SUM(invested_amount),0) AS s FROM investments")
+            total_invested_amount = safe_float(cur.fetchone()['s'])
+            cur.execute("SELECT COUNT(*) AS c FROM investments WHERE status='active'")
+            active_investments = cur.fetchone()['c']
+        except Exception:
+            total_investments = 0
+            total_invested_amount = 0
+            active_investments = 0
         cur.close(); conn.close()
         return render_template('admin/dashboard.html',
             users=[dict(u) for u in users],
@@ -999,6 +1011,9 @@ def admin_dashboard():
             total_bets_count=total_bets_count,
             total_bet_amount=total_bet_amount,
             total_win_amount=total_win_amount,
+            total_investments=total_investments,
+            total_invested_amount=total_invested_amount,
+            active_investments=active_investments,
             daily_reward_rate=get_setting('daily_reward_rate', '1'),
             daily_reward_enabled=get_setting('daily_reward_enabled', 'true'),
             support_telegram=get_setting('support_telegram', 'https://t.me/yourusername'),
@@ -1637,6 +1652,227 @@ def admin_toggle_plan(pid):
         return jsonify({'success': False, 'message': 'Failed'})
 
 # ================================================================
+# ADMIN: INVESTMENTS TRACKING PAGE
+# ================================================================
+@app.route('/admin/investments')
+@admin_required
+def admin_investments_page():
+    """Separate admin page to view all user investments"""
+    try:
+        page = request.args.get('page', 1, type=int)
+        per_page = 50
+        offset = (page - 1) * per_page
+        filter_status = request.args.get('status', 'all')
+        filter_plan = request.args.get('plan', 'all')
+        filter_user = request.args.get('user', '')
+
+        conn = get_db(); cur = conn.cursor()
+
+        where_clauses = []
+        params = []
+
+        if filter_status != 'all':
+            where_clauses.append('i.status = %s')
+            params.append(filter_status)
+        if filter_plan != 'all':
+            where_clauses.append('i.plan_id = %s')
+            params.append(safe_int(filter_plan))
+        if filter_user:
+            where_clauses.append('u.username ILIKE %s')
+            params.append(f'%{filter_user}%')
+
+        where_sql = 'WHERE ' + ' AND '.join(where_clauses) if where_clauses else ''
+
+        cur.execute(f'''
+            SELECT COUNT(*) AS c FROM investments i
+            JOIN users u ON u.id = i.user_id
+            LEFT JOIN investment_plans ip ON ip.id = i.plan_id
+            {where_sql}
+        ''', params)
+        total_count = cur.fetchone()['c']
+        total_pages = max(1, (total_count + per_page - 1) // per_page)
+
+        cur.execute(f'''
+            SELECT i.*, u.username, u.email,
+                   ip.name AS plan_name, ip.icon AS plan_icon, ip.color AS plan_color
+            FROM investments i
+            JOIN users u ON u.id = i.user_id
+            LEFT JOIN investment_plans ip ON ip.id = i.plan_id
+            {where_sql}
+            ORDER BY i.started_at DESC
+            LIMIT %s OFFSET %s
+        ''', params + [per_page, offset])
+        investments = cur.fetchall()
+
+        cur.execute('''
+            SELECT 
+                COUNT(*) AS total_investments,
+                COALESCE(SUM(invested_amount),0) AS total_invested,
+                COALESCE(SUM(return_amount),0) AS total_returns_promised,
+                COALESCE(SUM(CASE WHEN status='claimed' THEN return_amount ELSE 0 END),0) AS total_paid_out,
+                COALESCE(SUM(CASE WHEN status='active' THEN return_amount ELSE 0 END),0) AS pending_payout,
+                COUNT(CASE WHEN status='active' THEN 1 END) AS active_count,
+                COUNT(CASE WHEN status='claimed' THEN 1 END) AS claimed_count,
+                COUNT(DISTINCT user_id) AS unique_investors
+            FROM investments
+        ''')
+        stats = cur.fetchone()
+
+        cur.execute('''
+            SELECT 
+                ip.id, ip.name, ip.icon, ip.color,
+                COUNT(i.id) AS total_investments,
+                COUNT(DISTINCT i.user_id) AS unique_users,
+                COALESCE(SUM(i.invested_amount),0) AS total_invested,
+                COALESCE(SUM(i.return_amount),0) AS total_returns,
+                COUNT(CASE WHEN i.status='active' THEN 1 END) AS active_count,
+                COUNT(CASE WHEN i.status='claimed' THEN 1 END) AS claimed_count
+            FROM investment_plans ip
+            LEFT JOIN investments i ON i.plan_id = ip.id
+            GROUP BY ip.id, ip.name, ip.icon, ip.color
+            ORDER BY total_invested DESC NULLS LAST
+        ''')
+        plan_stats = cur.fetchall()
+
+        cur.execute('''
+            SELECT u.id, u.username, u.email,
+                   COUNT(i.id) AS total_investments,
+                   COALESCE(SUM(i.invested_amount),0) AS total_invested,
+                   COALESCE(SUM(CASE WHEN i.status='claimed' THEN i.return_amount ELSE 0 END),0) AS total_earned
+            FROM users u
+            JOIN investments i ON i.user_id = u.id
+            GROUP BY u.id, u.username, u.email
+            ORDER BY total_invested DESC LIMIT 10
+        ''')
+        top_investors = cur.fetchall()
+
+        cur.execute('SELECT id, name, icon FROM investment_plans ORDER BY display_order')
+        all_plans = cur.fetchall()
+
+        cur.execute('''
+            SELECT i.*, u.username, ip.name AS plan_name, ip.icon AS plan_icon
+            FROM investments i
+            JOIN users u ON u.id = i.user_id
+            LEFT JOIN investment_plans ip ON ip.id = i.plan_id
+            WHERE i.started_at > NOW() - INTERVAL '24 hours'
+            ORDER BY i.started_at DESC LIMIT 20
+        ''')
+        recent_activity = cur.fetchall()
+
+        cur.close(); conn.close()
+
+        return render_template('admin/investments.html',
+            investments=[dict(i) for i in investments],
+            stats=dict(stats),
+            plan_stats=[dict(p) for p in plan_stats],
+            top_investors=[dict(t) for t in top_investors],
+            all_plans=[dict(p) for p in all_plans],
+            recent_activity=[dict(r) for r in recent_activity],
+            total_count=total_count,
+            total_pages=total_pages,
+            current_page=page,
+            filter_status=filter_status,
+            filter_plan=filter_plan,
+            filter_user=filter_user,
+        )
+    except Exception as e:
+        logger.error(f"admin_investments_page error: {e}", exc_info=True)
+        return render_template('errors/500.html'), 500
+
+
+@app.route('/admin/api/investment/<int:inv_id>/cancel', methods=['POST'])
+@admin_required
+def admin_cancel_investment(inv_id):
+    try:
+        conn = get_db(); cur = conn.cursor()
+        cur.execute("SELECT * FROM investments WHERE id=%s AND status='active'", (inv_id,))
+        inv = cur.fetchone()
+        if not inv:
+            cur.close(); conn.close()
+            return jsonify({'success': False, 'message': 'Investment not found or already completed'})
+        
+        cur.execute(
+            'UPDATE users SET balance=balance+%s, total_invested=GREATEST(0, total_invested-%s) WHERE id=%s',
+            (inv['invested_amount'], inv['invested_amount'], inv['user_id']))
+        cur.execute("UPDATE investments SET status='cancelled', claimed_at=NOW() WHERE id=%s", (inv_id,))
+        conn.commit(); cur.close(); conn.close()
+        return jsonify({'success': True, 
+                       'message': f'Investment cancelled. ₹{inv["invested_amount"]:.0f} refunded to user.'})
+    except Exception as e:
+        logger.error(f"admin_cancel_investment error: {e}")
+        return jsonify({'success': False, 'message': 'Failed'})
+
+
+@app.route('/admin/api/investment/<int:inv_id>/mature', methods=['POST'])
+@admin_required
+def admin_force_mature(inv_id):
+    try:
+        conn = get_db(); cur = conn.cursor()
+        cur.execute("SELECT * FROM investments WHERE id=%s AND status='active'", (inv_id,))
+        inv = cur.fetchone()
+        if not inv:
+            cur.close(); conn.close()
+            return jsonify({'success': False, 'message': 'Investment not found'})
+        
+        return_amount = safe_float(inv['return_amount'])
+        cur.execute(
+            'UPDATE users SET balance=balance+%s, total_earned=total_earned+%s WHERE id=%s',
+            (return_amount, return_amount, inv['user_id']))
+        cur.execute("UPDATE investments SET status='claimed', claimed_at=NOW(), matures_at=NOW() WHERE id=%s",
+                   (inv_id,))
+        conn.commit(); cur.close(); conn.close()
+        return jsonify({'success': True,
+                       'message': f'Investment matured. ₹{return_amount:.0f} credited to user.'})
+    except Exception as e:
+        logger.error(f"admin_force_mature error: {e}")
+        return jsonify({'success': False, 'message': 'Failed'})
+
+
+@app.route('/admin/api/investments/live')
+@admin_required
+def admin_live_investments():
+    try:
+        conn = get_db(); cur = conn.cursor()
+        cur.execute('''
+            SELECT i.*, u.username, ip.name AS plan_name, ip.icon AS plan_icon
+            FROM investments i
+            JOIN users u ON u.id = i.user_id
+            LEFT JOIN investment_plans ip ON ip.id = i.plan_id
+            WHERE i.started_at > NOW() - INTERVAL '1 hour'
+            ORDER BY i.started_at DESC LIMIT 30
+        ''')
+        recent = cur.fetchall()
+        
+        cur.execute('''
+            SELECT 
+                COUNT(*) AS today_count,
+                COALESCE(SUM(invested_amount),0) AS today_amount
+            FROM investments 
+            WHERE DATE(started_at) = CURRENT_DATE
+        ''')
+        today = cur.fetchone()
+        
+        cur.close(); conn.close()
+        return jsonify({
+            'success': True,
+            'recent': [{
+                'id': r['id'],
+                'username': r['username'],
+                'plan_name': r['plan_name'] or 'Unknown',
+                'plan_icon': r['plan_icon'] or '💰',
+                'invested': safe_float(r['invested_amount']),
+                'return': safe_float(r['return_amount']),
+                'status': r['status'],
+                'started_at': r['started_at'].strftime('%H:%M:%S') if r['started_at'] else '',
+            } for r in recent],
+            'today_count': today['today_count'],
+            'today_amount': safe_float(today['today_amount']),
+        })
+    except Exception as e:
+        logger.error(f"admin_live_investments error: {e}")
+        return jsonify({'success': False, 'recent': []})
+
+# ================================================================
 # DEPOSIT ROUTES
 # ================================================================
 @app.route('/deposit')
@@ -1748,9 +1984,6 @@ def calculate_winning_color_smart(round_id):
     - Red:    ~30% win chance
     - Green:  ~30% win chance  
     - Violet: ~8% win chance (configurable)
-    - New user boost reduced (25%, only first 3 games)
-    - Loss recovery tighter (5+ losses, 25%)
-    - House guaranteed ~30% profit margin
     """
     conn = get_db(); cur = conn.cursor()
     try:
@@ -1761,7 +1994,6 @@ def calculate_winning_color_smart(round_id):
         ''', (round_id,))
         all_bets = cur.fetchall()
         
-        # No bets: weight away from violet (only 6%)
         if not all_bets:
             return random.choices(['red', 'green', 'violet'], weights=[47, 47, 6], k=1)[0]
 
@@ -1788,10 +2020,7 @@ def calculate_winning_color_smart(round_id):
         violet_total = color_data['violet']['total']
         violet_win_chance = safe_float(get_setting('color_violet_win_chance', '8')) / 100
 
-        # =========================================================
-        # PRIORITY 1: NEW USER BOOST (only first 3 games, 25%)
-        # Only on Red/Green, NEVER violet
-        # =========================================================
+        # PRIORITY 1: NEW USER BOOST (first 3 games only, 25%)
         new_user_colors = set()
         for c in ['red', 'green']:
             for bettor in color_data[c]['bettors']:
@@ -1803,10 +2032,7 @@ def calculate_winning_color_smart(round_id):
             logger.info(f"Round {round_num}: New user boost → {chosen}")
             return chosen
 
-        # =========================================================
         # PRIORITY 2: LOSS RECOVERY (5+ losses, 25%)
-        # Only on Red/Green, NEVER violet
-        # =========================================================
         recovery_colors = set()
         for c in ['red', 'green']:
             for bettor in color_data[c]['bettors']:
@@ -1817,9 +2043,7 @@ def calculate_winning_color_smart(round_id):
             logger.info(f"Round {round_num}: Loss recovery → {chosen}")
             return chosen
 
-        # =========================================================
-        # PRIORITY 3: VIOLET CHECK (8% max chance)
-        # =========================================================
+        # PRIORITY 3: VIOLET CHECK (8% max)
         if violet_total > 0:
             if random.random() < violet_win_chance:
                 total_pool = color_data['red']['total'] + color_data['green']['total'] + violet_total
@@ -1828,16 +2052,13 @@ def calculate_winning_color_smart(round_id):
                     logger.info(f"Round {round_num}: Violet win → violet")
                     return 'violet'
 
-        # =========================================================
-        # PRIORITY 4: HOUSE EDGE — pick LESS popular Red/Green
-        # =========================================================
+        # PRIORITY 4: HOUSE EDGE
         red_payout = color_data['red']['payout']
         green_payout = color_data['green']['payout']
 
         if red_payout == 0 and green_payout == 0:
             return random.choice(['red', 'green'])
 
-        # 65% chance house wins → less payout side wins
         if random.random() < 0.65:
             if red_payout < green_payout:
                 chosen = 'red'
@@ -1846,7 +2067,6 @@ def calculate_winning_color_smart(round_id):
             else:
                 chosen = random.choice(['red', 'green'])
         else:
-            # 35% chance popular side wins (engagement)
             if red_payout > green_payout:
                 chosen = 'red'
             elif green_payout > red_payout:
@@ -2022,13 +2242,12 @@ def color_bet():
             cur.close(); conn.close()
             return jsonify({'success': False, 'message': 'Insufficient balance. Please deposit.'})
 
-        # 5% betting fee (configurable)
         fee_percent = safe_float(get_setting('color_game_fee_percent', '5'))
         fee_amount = round((amount * fee_percent) / 100, 2)
         net_bet = amount - fee_amount
 
         multiplier = 4.5 if color == 'violet' else 2.0
-        potential_win = net_bet * multiplier  # calculated on net (after fee)
+        potential_win = net_bet * multiplier
         is_bonus = False
 
         cur.execute('UPDATE users SET balance=balance-%s, game_total_bet=game_total_bet+%s WHERE id=%s',
@@ -2163,7 +2382,6 @@ def free_prediction():
             cur.close(); conn.close()
             return jsonify({'success': False, 'message': 'Already claimed today! Come back tomorrow.',
                           'already_claimed': True})
-        # Bias away from violet
         colors = ['red', 'green', 'violet']
         weights = [42, 42, 16]
         predicted = random.choices(colors, weights=weights, k=1)[0]
@@ -2256,7 +2474,6 @@ def invest_list_plans():
         completed = cur.fetchall()
         cur.execute('SELECT balance, total_invested FROM users WHERE id=%s', (session['user_id'],))
         user = cur.fetchone()
-        # Check if user has any approved deposits
         cur.execute('SELECT COALESCE(SUM(amount),0) AS total FROM deposits WHERE user_id=%s AND status=%s',
                    (session['user_id'], 'approved'))
         total_deposited = safe_float(cur.fetchone()['total'])
@@ -2289,7 +2506,6 @@ def invest_create():
 
         conn = get_db(); cur = conn.cursor()
 
-        # MUST have at least 1 approved deposit
         cur.execute('SELECT COUNT(*) AS c FROM deposits WHERE user_id=%s AND status=%s',
                    (session['user_id'], 'approved'))
         deposit_count = cur.fetchone()['c']
@@ -2301,7 +2517,6 @@ def invest_create():
                 'need_deposit': True
             })
 
-        # Total deposited must be >= investment amount
         cur.execute('SELECT COALESCE(SUM(amount),0) AS total FROM deposits WHERE user_id=%s AND status=%s',
                    (session['user_id'], 'approved'))
         total_deposited = safe_float(cur.fetchone()['total'])
