@@ -173,23 +173,46 @@ def api_call_with_retry(url, params, max_retries=3, delay=2):
     last_error = None
     for attempt in range(max_retries):
         try:
-            r = api_session.post(url, params=params, timeout=30)
+            # Create fresh session each time to avoid cookie issues
+            fresh_session = requests.Session()
+            fresh_session.headers.update({
+                "User-Agent": "Mozilla/5.0 (Linux; Android 10; SM-G975F) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Mobile Safari/537.36",
+                "Referer": "https://www.mantripk.com/",
+                "Origin": "https://www.mantripk.com",
+                "Content-Type": "application/x-www-form-urlencoded",
+                "Accept": "application/json, text/plain, */*",
+                "Accept-Language": "en-US,en;q=0.9",
+                "X-Requested-With": "XMLHttpRequest",
+            })
+            
+            r = fresh_session.post(url, params=params, timeout=30)
             data = r.json()
+            
             if data.get('res') == 1 or data.get('res') == '1':
                 return data
+            
             last_error = data
             err_msg = (data.get('resMsg', '') or '').lower()
+            
+            # Don't retry these errors
             if any(x in err_msg for x in ['code', 'otp', 'verification',
-                                           'already', 'exist', 'registered']):
+                                          'already', 'exist', 'registered']):
                 return data
+            
+            # If "too many messages", wait longer
+            if 'too many' in err_msg or 'many message' in err_msg:
+                if attempt < max_retries - 1:
+                    time.sleep(delay * 3)  # Wait 3x longer
+                continue
+            
             if attempt < max_retries - 1:
                 time.sleep(delay)
         except Exception as e:
             last_error = {"res": 0, "resMsg": str(e)}
             if attempt < max_retries - 1:
                 time.sleep(delay)
+    
     return last_error or {"res": 0, "resMsg": "Failed after retries"}
-
 # ================================================================
 # VALID REFERRAL SYSTEM
 # ================================================================
