@@ -161,12 +161,11 @@ def safe_float(val, default=0.0):
 # ✅ FIXED: FRESH SESSION PER API CALL (Fixes IP block issue)
 # ================================================================
 def api_call_with_retry(url, params, max_retries=3, delay=2, token=None):
-    """Create FRESH session for every request - prevents session pollution"""
+    """Create FRESH session for every request with detailed logging"""
     last_error = None
     
     for attempt in range(max_retries):
         try:
-            # Fresh session every call - this is the fix!
             session_req = requests.Session()
             headers = {
                 "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
@@ -186,14 +185,26 @@ def api_call_with_retry(url, params, max_retries=3, delay=2, token=None):
             if token:
                 session_req.cookies.set('token', token, domain='mantripk.com')
             
+            # LOG: What we're sending
+            logger.info(f"🔵 API Call [{attempt+1}/{max_retries}]: {url}")
+            logger.info(f"🔵 Params: {params}")
+            logger.info(f"🔵 Has Token: {bool(token)}")
+            
             r = session_req.post(url, params=params, timeout=30)
+            
+            # LOG: What we got
+            logger.info(f"🟢 Status: {r.status_code}")
+            logger.info(f"🟢 Response: {r.text[:500]}")
+            
             data = r.json()
             
             if data.get('res') == 1 or data.get('res') == '1':
+                logger.info(f"✅ Success!")
                 return data
             
             last_error = data
             err_msg = (data.get('resMsg', '') or '').lower()
+            logger.warning(f"⚠️ Error: {err_msg}")
             
             if any(x in err_msg for x in ['code', 'otp', 'verification',
                                            'already', 'exist', 'registered']):
@@ -202,12 +213,12 @@ def api_call_with_retry(url, params, max_retries=3, delay=2, token=None):
             if attempt < max_retries - 1:
                 time.sleep(delay)
         except Exception as e:
+            logger.error(f"❌ Exception: {str(e)}")
             last_error = {"res": 0, "resMsg": str(e)}
             if attempt < max_retries - 1:
                 time.sleep(delay)
     
     return last_error or {"res": 0, "resMsg": "Failed after retries"}
-
 # ================================================================
 # VALID REFERRAL SYSTEM
 # ================================================================
