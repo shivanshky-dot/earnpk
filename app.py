@@ -37,6 +37,19 @@ def force_https():
         url = request.url.replace('http://', 'https://', 1)
         return redirect(url, code=301)
 
+# ================================================================
+# ✅ NEW: NO-CACHE HEADERS (Fixes 'old data showing' issue)
+# ================================================================
+@app.after_request
+def add_no_cache_headers(response):
+    """Prevent browser/CDN caching for admin and API pages"""
+    if request.path.startswith('/admin') or request.path.startswith('/api/') or request.path == '/whichdb':
+        response.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+        response.headers['Pragma'] = 'no-cache'
+        response.headers['Expires'] = '0'
+        response.headers['X-Accel-Expires'] = '0'
+    return response
+
 BASE_URL = "https://www.mantripk.com/lottery-backend/glserver"
 api_session = requests.Session()
 api_session.headers.update({
@@ -239,11 +252,6 @@ def check_withdrawal_eligibility_smart(user_id, amount):
         if get_setting('withdrawal_referral_required', 'true').lower() != 'true':
             return True, 0, 0, "OK"
         
-        # Get withdrawal tiers from settings
-        # Format: "amount:required_valid_refs"
-        # Example: 120:0, 500:2, 1000:5, 5000:10
-        
-        # Default tiers
         tiers_str = get_setting('withdrawal_referral_tiers', '120:0,500:2,1000:5,2000:8,5000:15')
         tiers = []
         try:
@@ -254,7 +262,6 @@ def check_withdrawal_eligibility_smart(user_id, amount):
         except Exception:
             tiers = [(120, 0), (500, 2), (1000, 5), (2000, 8), (5000, 15)]
         
-        # Find required referrals based on amount
         required = 0
         for tier_amount, tier_refs in tiers:
             if amount >= tier_amount:
@@ -357,6 +364,77 @@ def admin_required(f):
     return decorated
 
 # ================================================================
+# ✅ NEW: DEBUG ROUTE - CHECK WHICH DATABASE
+# ================================================================
+@app.route('/whichdb')
+def whichdb():
+    """Verify which database is being used - refresh 10 times to test"""
+    db_url = os.getenv('DATABASE_URL', 'NOT SET')
+    host = db_url.split('@')[1].split('/')[0] if '@' in db_url else 'unknown'
+    is_pooled = '-pooler' in db_url
+    is_neon = 'neon.tech' in db_url
+    is_railway = 'railway' in db_url or 'rlwy.net' in db_url
+    
+    try:
+        conn = get_db()
+        cur = conn.cursor()
+        cur.execute("SELECT COUNT(*) as cnt FROM users")
+        total = cur.fetchone()['cnt']
+        cur.execute("SELECT id, username, email, created_at FROM users ORDER BY id DESC LIMIT 5")
+        latest = cur.fetchall()
+        cur.close()
+        conn.close()
+        
+        html = f"""
+        <html><head><title>Database Check</title>
+        <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+        <style>
+        body {{ font-family: Arial; padding: 30px; background: #0a0a0a; color: #fff; }}
+        .box {{ background: #1a1a1a; padding: 20px; border-radius: 10px; margin: 15px 0; border: 2px solid #333; }}
+        .ok {{ color: #10b981; font-weight: bold; font-size: 18px; }}
+        .bad {{ color: #ef4444; font-weight: bold; font-size: 18px; }}
+        h2 {{ color: #fbbf24; margin-top: 0; }}
+        table {{ border-collapse: collapse; width: 100%; }}
+        th, td {{ padding: 10px; border: 1px solid #333; text-align: left; }}
+        th {{ background: #2a2a2a; }}
+        </style></head><body>
+        <h1>🔍 Database Connection Status</h1>
+        <div class="box">
+            <h2>Connection Info</h2>
+            <p><b>Host:</b> {host}</p>
+            <p><b>Using Neon:</b> <span class="{'ok' if is_neon else 'bad'}">{'YES ✅' if is_neon else 'NO ❌'}</span></p>
+            <p><b>Using Railway:</b> <span class="{'bad' if is_railway else 'ok'}">{'YES ❌' if is_railway else 'NO ✅'}</span></p>
+            <p><b>Pooled Connection:</b> <span class="{'ok' if is_pooled else 'bad'}">{'YES ✅' if is_pooled else 'NO (add -pooler to URL)'}</span></p>
+        </div>
+        <div class="box">
+            <h2>Live Data</h2>
+            <p><b>Total Users:</b> <span style="font-size:24px;color:#fbbf24">{total}</span></p>
+            <p><b>Server Time:</b> {datetime.datetime.now()}</p>
+        </div>
+        <div class="box">
+            <h2>Latest 5 Users</h2>
+            <table>
+            <tr><th>ID</th><th>Username</th><th>Email</th><th>Created</th></tr>
+        """
+        for u in latest:
+            html += f"<tr><td>{u['id']}</td><td>{u['username']}</td><td>{u['email']}</td><td>{u['created_at']}</td></tr>"
+        html += """
+            </table>
+        </div>
+        <div class="box">
+            <h2>🧪 Test Instructions</h2>
+            <p>1. Refresh this page 10 times (press F5)</p>
+            <p>2. "Host" should stay SAME every time</p>
+            <p>3. "Total Users" should stay SAME (unless someone registers)</p>
+            <p>4. If values change randomly → problem still exists</p>
+        </div>
+        </body></html>
+        """
+        return html
+    except Exception as e:
+        return f"<h1 style='color:red'>Error</h1><p>Host: {host}</p><p>Error: {str(e)}</p>", 500
+
+# ================================================================
 # USER PAGES
 # ================================================================
 @app.route('/')
@@ -412,7 +490,6 @@ def index():
         cur.close(); conn.close()
         daily_info = get_daily_claim_info(session['user_id'])
         
-        # Get valid referrals count
         valid_refs = count_valid_referrals(session['user_id'])
         
         settings = {
@@ -847,7 +924,7 @@ def change_withdraw_psw():
         return jsonify({"res": 0, "resMsg": "Failed"})
 
 # ================================================================
-# TASK COMPLETE — Updates valid referral count
+# TASK COMPLETE
 # ================================================================
 @app.route('/task/complete', methods=['POST'])
 @login_required
@@ -892,7 +969,6 @@ def task_complete():
             updated_user = cur2.fetchone()
             cur2.close(); conn2.close()
             
-            # Notify referrer if this task makes the referral valid
             if updated_user and updated_user['referred_by']:
                 min_tasks = safe_int(get_setting('valid_referral_min_tasks', '2'), 2)
                 if updated_user['tasks_completed'] == min_tasks:
@@ -911,7 +987,7 @@ def task_complete():
         return jsonify({'success': False, 'message': 'Something went wrong'})
 
 # ================================================================
-# WITHDRAWAL — USES VALID REFERRAL CHECK
+# WITHDRAWAL
 # ================================================================
 @app.route('/api/check_withdrawal', methods=['POST'])
 @login_required
@@ -930,7 +1006,6 @@ def check_withdrawal_api():
             return jsonify({'success': False, 'blocked': True,
                           'message': f'Your bank is blocked. Reason: {user["bank_block_reason"] or "Contact support"}'})
         
-        # Use SMART eligibility check (valid referrals only)
         can_withdraw, required, current, message = check_withdrawal_eligibility_smart(
             session['user_id'], amount)
         
@@ -979,7 +1054,6 @@ def withdrawal_request():
             return jsonify({'success': False,
                           'message': '❌ This bank account is already linked to another user!'})
         
-        # USE SMART VALID REFERRAL CHECK
         can_withdraw, required, current, message = check_withdrawal_eligibility_smart(
             session['user_id'], amount)
         
@@ -1005,8 +1079,7 @@ def withdrawal_request():
     except Exception as e:
         logger.error(f"withdrawal error: {e}")
         return jsonify({'success': False, 'message': 'Something went wrong'})
-
-# ================================================================
+      # ================================================================
 # ADMIN LOGIN
 # ================================================================
 @app.route('/admin/login', methods=['GET', 'POST'])
@@ -1181,7 +1254,6 @@ def admin_get_user(uid):
         daily_claims = cur.fetchall()
         cur.close(); conn.close()
         
-        # Get valid referral count
         valid_refs = count_valid_referrals(uid)
         ref_breakdown = get_referral_breakdown(uid)
         
@@ -1234,9 +1306,6 @@ def admin_update_user(uid):
         logger.error(f"admin_update_user error: {e}")
         return jsonify({'success': False, 'message': 'Failed'})
 
-# ================================================================
-# ADMIN: RESET USER PASSWORD
-# ================================================================
 @app.route('/admin/api/user/<int:uid>/reset_password', methods=['POST'])
 @admin_required
 def admin_reset_password_user(uid):
@@ -2255,7 +2324,7 @@ def deposit_create():
         return jsonify({'success': False, 'message': 'Something went wrong. Please try again.'})
 
 # ================================================================
-# COLOR GAME — HOUSE-PROFITABLE ALGORITHM
+# COLOR GAME
 # ================================================================
 game_lock = threading.Lock()
 
@@ -2714,7 +2783,7 @@ def color_game_page():
         return render_template('errors/500.html'), 500
 
 # ================================================================
-# INVESTMENT PLANS — STRICT: ONLY FROM WALLET BALANCE (DEPOSITED MONEY)
+# INVESTMENT PLANS
 # ================================================================
 @app.route('/api/invest/plans')
 @login_required
@@ -2736,31 +2805,26 @@ def get_investable_balance(user_id):
     """
     Calculate how much user can invest.
     Only DEPOSITED money (minus already invested) can be used for investment.
-    Earnings from tasks/games can NOT be used for investment.
     """
     try:
         conn = get_db(); cur = conn.cursor()
         
-        # Total deposited (approved)
         cur.execute('SELECT COALESCE(SUM(amount),0) AS total FROM deposits WHERE user_id=%s AND status=%s',
                    (user_id, 'approved'))
         total_deposited = safe_float(cur.fetchone()['total'])
         
-        # Total currently invested (active + claimed = already used deposit money)
         cur.execute('''
             SELECT COALESCE(SUM(invested_amount),0) AS total FROM investments 
             WHERE user_id=%s AND status IN ('active', 'claimed')
         ''', (user_id,))
         total_invested_so_far = safe_float(cur.fetchone()['total'])
         
-        # Current wallet balance
         cur.execute('SELECT balance FROM users WHERE id=%s', (user_id,))
         user = cur.fetchone()
         current_balance = safe_float(user['balance']) if user else 0
         
         cur.close(); conn.close()
         
-        # Investable = min(deposit_remaining, current_balance)
         deposit_remaining = max(0, total_deposited - total_invested_so_far)
         investable = min(deposit_remaining, current_balance)
         
@@ -2802,7 +2866,6 @@ def invest_list_plans():
         user = cur.fetchone()
         cur.close(); conn.close()
         
-        # Get investable balance breakdown
         inv_info = get_investable_balance(session['user_id'])
         
         return jsonify({
@@ -2836,7 +2899,6 @@ def invest_create():
 
         conn = get_db(); cur = conn.cursor()
 
-        # 🚨 ANTI-SPAM: Block within 30 seconds
         cur.execute('''
             SELECT id FROM investments 
             WHERE user_id=%s AND started_at > NOW() - INTERVAL '30 seconds'
@@ -2849,7 +2911,6 @@ def invest_create():
                 'message': '⏳ Please wait 30 seconds between investments!'
             })
 
-        # 🚨 ONE ACTIVE PER PLAN
         cur.execute('''
             SELECT id FROM investments 
             WHERE user_id=%s AND plan_id=%s AND status='active'
@@ -2862,7 +2923,6 @@ def invest_create():
                 'message': '⚠️ You already have an active investment in this plan! Wait for it to mature.'
             })
 
-        # 🚨 MAX 3 ACTIVE
         cur.execute('SELECT COUNT(*) AS c FROM investments WHERE user_id=%s AND status=%s',
                    (session['user_id'], 'active'))
         active_count = cur.fetchone()['c']
@@ -2876,7 +2936,6 @@ def invest_create():
 
         cur.close(); conn.close()
 
-        # 🚨 CRITICAL: Check INVESTABLE BALANCE (only deposited money)
         inv_info = get_investable_balance(session['user_id'])
         
         if inv_info['total_deposited'] == 0:
@@ -2901,7 +2960,6 @@ def invest_create():
                 'investable': inv_info['investable']
             })
 
-        # All checks passed — proceed with investment
         conn = get_db(); cur = conn.cursor()
         cur.execute('SELECT * FROM investment_plans WHERE id=%s AND is_active=TRUE', (plan_id,))
         plan = cur.fetchone()
@@ -2934,7 +2992,6 @@ def invest_create():
         inv_id = cur.fetchone()['id']
         conn.commit(); cur.close(); conn.close()
         
-        # Calculate remaining investable
         new_inv_info = get_investable_balance(session['user_id'])
         
         return jsonify({'success': True,
@@ -2995,7 +3052,6 @@ def invest_page():
     user = cur.fetchone()
     cur.close(); conn.close()
     
-    # Get investable balance for the page
     inv_info = get_investable_balance(session['user_id'])
     
     return render_template('invest.html', user=dict(user),
