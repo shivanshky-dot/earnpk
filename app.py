@@ -39,7 +39,6 @@ def force_https():
 
 @app.after_request
 def add_no_cache_headers(response):
-    """Prevent browser/CDN caching for admin and API pages"""
     if request.path.startswith('/admin') or request.path.startswith('/api/') or request.path == '/whichdb':
         response.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
         response.headers['Pragma'] = 'no-cache'
@@ -158,10 +157,10 @@ def safe_float(val, default=0.0):
         return default
 
 # ================================================================
-# ✅ FIXED: FRESH SESSION PER API CALL (Fixes IP block issue)
+# API HELPER - Fresh session per call
 # ================================================================
 def api_call_with_retry(url, params, max_retries=3, delay=2, token=None):
-    """Create FRESH session for every request with detailed logging"""
+    """Create FRESH session for every request"""
     last_error = None
     
     for attempt in range(max_retries):
@@ -185,26 +184,19 @@ def api_call_with_retry(url, params, max_retries=3, delay=2, token=None):
             if token:
                 session_req.cookies.set('token', token, domain='mantripk.com')
             
-            # LOG: What we're sending
-            logger.info(f"🔵 API Call [{attempt+1}/{max_retries}]: {url}")
-            logger.info(f"🔵 Params: {params}")
-            logger.info(f"🔵 Has Token: {bool(token)}")
+            logger.info(f"🔵 API [{attempt+1}/{max_retries}]: {url.split('/')[-1]}")
             
             r = session_req.post(url, params=params, timeout=30)
             
-            # LOG: What we got
-            logger.info(f"🟢 Status: {r.status_code}")
-            logger.info(f"🟢 Response: {r.text[:500]}")
+            logger.info(f"🟢 Status: {r.status_code} | Response: {r.text[:200]}")
             
             data = r.json()
             
             if data.get('res') == 1 or data.get('res') == '1':
-                logger.info(f"✅ Success!")
                 return data
             
             last_error = data
             err_msg = (data.get('resMsg', '') or '').lower()
-            logger.warning(f"⚠️ Error: {err_msg}")
             
             if any(x in err_msg for x in ['code', 'otp', 'verification',
                                            'already', 'exist', 'registered']):
@@ -219,6 +211,82 @@ def api_call_with_retry(url, params, max_retries=3, delay=2, token=None):
                 time.sleep(delay)
     
     return last_error or {"res": 0, "resMsg": "Failed after retries"}
+
+
+def api_call_authenticated(login_url, login_params, target_url, target_params, max_retries=3, delay=2):
+    """
+    Login and call authenticated endpoint in SAME session.
+    This is critical for calls that need token authentication.
+    """
+    last_error = None
+    
+    for attempt in range(max_retries):
+        try:
+            # Create ONE session that will be used for both login and target call
+            persistent_session = requests.Session()
+            persistent_session.headers.update({
+                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                              "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
+                "Referer": "https://www.mantripk.com/",
+                "Origin": "https://www.mantripk.com",
+                "Content-Type": "application/x-www-form-urlencoded",
+                "Accept": "*/*"
+            })
+            
+            # STEP 1: Login
+            logger.info(f"🔵 Auth Login: {login_url.split('/')[-1]}")
+            login_r = persistent_session.post(login_url, params=login_params, timeout=30)
+            login_result = login_r.json()
+            logger.info(f"🟢 Login Status: {login_r.status_code}")
+            
+            token = ''
+            if login_result.get('res') == 1:
+                token = login_result.get('obj', {}).get('token', '')
+            
+            if not token:
+                logger.error(f"❌ No token from login: {login_r.text[:200]}")
+                if attempt < max_retries - 1:
+                    time.sleep(delay)
+                    continue
+                return {"res": 0, "resMsg": "Login failed - no token received"}
+            
+            # STEP 2: Add token to SAME session
+            persistent_session.headers.update({
+                'web-token': token,
+                'app-token': token
+            })
+            persistent_session.cookies.set('token', token, domain='mantripk.com')
+            
+            # STEP 3: Call target endpoint with authenticated session
+            logger.info(f"🔵 Auth Call: {target_url.split('/')[-1]}")
+            r = persistent_session.post(target_url, params=target_params, timeout=30)
+            
+            logger.info(f"🟢 Target Status: {r.status_code} | Response: {r.text[:200]}")
+            
+            data = r.json()
+            
+            if data.get('res') == 1 or data.get('res') == '1':
+                return data
+            
+            last_error = data
+            err_msg = (data.get('resMsg', '') or '').lower()
+            
+            if any(x in err_msg for x in ['code', 'otp', 'verification',
+                                           'already', 'exist', 'registered',
+                                           'invalid', 'expire']):
+                return data
+            
+            if attempt < max_retries - 1:
+                time.sleep(delay)
+        except Exception as e:
+            logger.error(f"❌ Auth call exception: {str(e)}")
+            last_error = {"res": 0, "resMsg": str(e)}
+            if attempt < max_retries - 1:
+                time.sleep(delay)
+    
+    return last_error or {"res": 0, "resMsg": "Failed after retries"}
+
+
 # ================================================================
 # VALID REFERRAL SYSTEM
 # ================================================================
@@ -773,7 +841,7 @@ def check_mobile():
         return jsonify({'exists': False})
 
 # ================================================================
-# MANTRIPK API ROUTES (FIXED - Fresh session per call)
+# MANTRIPK API ROUTES
 # ================================================================
 @app.route('/api/sendOTP', methods=['POST'])
 @login_required
@@ -862,6 +930,9 @@ def api_login():
     except Exception as e:
         return jsonify({"res": 0, "resMsg": "Login failed"})
 
+# ================================================================
+# ✅ FIXED: addBankCard - Uses persistent session with token
+# ================================================================
 @app.route('/api/addBankCard', methods=['POST'])
 @login_required
 def add_bank_card():
@@ -872,17 +943,11 @@ def add_bank_card():
         password = get_setting('task_account_password', 'quantum')
         ph = md5(password)
         
-        # Login first to get token
-        login_result = api_call_with_retry(f"{BASE_URL}/user/login",
-                                           {"mobile": mobile, "password": ph},
-                                           max_retries=2, delay=1)
+        login_url = f"{BASE_URL}/user/login"
+        login_params = {"mobile": mobile, "password": ph}
         
-        # Extract token
-        token = ''
-        if login_result.get('res') == 1:
-            token = login_result.get('obj', {}).get('token', '')
-        
-        params = {
+        target_url = f"{BASE_URL}/cash/addBankCard"
+        target_params = {
             "mobileNumber": mobile,
             "IFSCCode": get_setting('bank_ifsc_code', ''),
             "UPIAccount": get_setting('bank_upi_id', ''),
@@ -893,9 +958,9 @@ def add_bank_card():
             "code": code
         }
         
-        # Pass token to API call
-        result = api_call_with_retry(f"{BASE_URL}/cash/addBankCard",
-                                     params, max_retries=3, delay=2, token=token)
+        # Use authenticated call helper (login + call in SAME session)
+        result = api_call_authenticated(login_url, login_params, target_url, target_params,
+                                        max_retries=3, delay=2)
         
         msg = (result.get('resMsg', '') or '').lower()
         is_success = (result.get('res') == 1 or result.get('res') == '1')
@@ -906,8 +971,12 @@ def add_bank_card():
             mark_step_done(mobile, 'step3_bank_added', {'res': 1, 'resMsg': 'OK'})
         return jsonify(result)
     except Exception as e:
+        logger.error(f"add_bank_card error: {e}")
         return jsonify({"res": 0, "resMsg": "Failed"})
 
+# ================================================================
+# ✅ FIXED: changeWithdrawPsw - Uses persistent session with token
+# ================================================================
 @app.route('/api/changeWithdrawPsw', methods=['POST'])
 @login_required
 def change_withdraw_psw():
@@ -918,28 +987,24 @@ def change_withdraw_psw():
         password = get_setting('task_account_password', 'quantum')
         ph_login = md5(password)
         
-        # Login first to get token
-        login_result = api_call_with_retry(f"{BASE_URL}/user/login",
-                                           {"mobile": mobile, "password": ph_login},
-                                           max_retries=2, delay=1)
-        
-        # Extract token
-        token = ''
-        if login_result.get('res') == 1:
-            token = login_result.get('obj', {}).get('token', '')
-        
         pw = get_setting('withdraw_password', 'quantum123')
         ph = md5(pw)
         
-        # Pass token to API call
-        result = api_call_with_retry(f"{BASE_URL}/user/changeWithdrawPsw",
-                                     {"mobile": mobile, "code": code, "password": ph},
-                                     max_retries=3, delay=2, token=token)
+        login_url = f"{BASE_URL}/user/login"
+        login_params = {"mobile": mobile, "password": ph_login}
+        
+        target_url = f"{BASE_URL}/user/changeWithdrawPsw"
+        target_params = {"mobile": mobile, "code": code, "password": ph}
+        
+        # Use authenticated call helper
+        result = api_call_authenticated(login_url, login_params, target_url, target_params,
+                                        max_retries=3, delay=2)
         
         if result.get('res') == 1 or result.get('res') == '1':
             mark_step_done(mobile, 'step4_password_set', result)
         return jsonify(result)
     except Exception as e:
+        logger.error(f"change_withdraw_psw error: {e}")
         return jsonify({"res": 0, "resMsg": "Failed"})
 
 # ================================================================
@@ -1795,7 +1860,7 @@ def admin_live_bets():
         cur.execute('''
             SELECT cr.*, COUNT(cb.id) AS bet_count, COALESCE(SUM(cb.amount),0) AS total_wagered
             FROM color_rounds cr LEFT JOIN color_bets cb ON cb.round_id = cr.id
-            WHERE cr.status = 'open' GROUP BY cr.id ORDER BY cr.created_at DESC
+            WHERE cr.status = 'open' GROUP BY cr.id ORDER BY cr.starts_at DESC
         ''')
         active_rounds = cur.fetchall()
         cur.close(); conn.close()
