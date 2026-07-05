@@ -4,11 +4,36 @@ import os
 import random
 import string
 import datetime
+import time
 
 DATABASE_URL = os.getenv('DATABASE_URL')
 
 def get_db():
-    return psycopg2.connect(DATABASE_URL, cursor_factory=RealDictCursor)
+    """Get database connection with retry logic for Neon cold starts"""
+    max_retries = 3
+    retry_delay = 2
+    last_error = None
+    
+    for attempt in range(max_retries):
+        try:
+            conn = psycopg2.connect(
+                DATABASE_URL,
+                cursor_factory=RealDictCursor,
+                connect_timeout=15,
+                keepalives=1,
+                keepalives_idle=30,
+                keepalives_interval=10,
+                keepalives_count=5
+            )
+            return conn
+        except psycopg2.OperationalError as e:
+            last_error = e
+            if attempt < max_retries - 1:
+                time.sleep(retry_delay)
+                continue
+            raise
+    
+    raise last_error
 
 def init_db():
     conn = get_db()
@@ -167,7 +192,7 @@ def init_db():
     """)
 
     # ════════════════════════════════════════════════════════
-    # NEW: BANK ACCOUNTS LOCKED (One bank = One user)
+    # BANK ACCOUNTS LOCKED
     # ════════════════════════════════════════════════════════
     cur.execute("""
         CREATE TABLE IF NOT EXISTS bank_accounts_locked (
@@ -186,7 +211,7 @@ def init_db():
     """)
 
     # ════════════════════════════════════════════════════════
-    # NEW: BLOCKED BANK CARDS LOG (Admin actions)
+    # BLOCKED BANK CARDS LOG
     # ════════════════════════════════════════════════════════
     cur.execute("""
         CREATE TABLE IF NOT EXISTS blocked_bank_cards (
@@ -203,7 +228,7 @@ def init_db():
     """)
 
     # ════════════════════════════════════════════════════════
-    # NEW: DEPOSITS
+    # DEPOSITS
     # ════════════════════════════════════════════════════════
     cur.execute("""
         CREATE TABLE IF NOT EXISTS deposits (
@@ -221,7 +246,7 @@ def init_db():
     """)
 
     # ════════════════════════════════════════════════════════
-    # NEW: COLOR GAME ROUNDS
+    # COLOR GAME ROUNDS
     # ════════════════════════════════════════════════════════
     cur.execute("""
         CREATE TABLE IF NOT EXISTS color_rounds (
@@ -242,7 +267,7 @@ def init_db():
     """)
 
     # ════════════════════════════════════════════════════════
-    # NEW: COLOR GAME BETS
+    # COLOR GAME BETS
     # ════════════════════════════════════════════════════════
     cur.execute("""
         CREATE TABLE IF NOT EXISTS color_bets (
@@ -262,7 +287,7 @@ def init_db():
     """)
 
     # ════════════════════════════════════════════════════════
-    # NEW: INVESTMENT PLANS
+    # INVESTMENT PLANS
     # ════════════════════════════════════════════════════════
     cur.execute("""
         CREATE TABLE IF NOT EXISTS investment_plans (
@@ -284,7 +309,7 @@ def init_db():
     """)
 
     # ════════════════════════════════════════════════════════
-    # NEW: USER INVESTMENTS
+    # USER INVESTMENTS
     # ════════════════════════════════════════════════════════
     cur.execute("""
         CREATE TABLE IF NOT EXISTS investments (
@@ -303,7 +328,7 @@ def init_db():
     """)
 
     # ════════════════════════════════════════════════════════
-    # NEW: LIVE WINNER TICKER
+    # LIVE WINNER TICKER
     # ════════════════════════════════════════════════════════
     cur.execute("""
         CREATE TABLE IF NOT EXISTS winner_ticker (
@@ -317,7 +342,7 @@ def init_db():
     """)
 
     # ════════════════════════════════════════════════════════
-    # NEW: DAILY BONUSES
+    # DAILY BONUSES
     # ════════════════════════════════════════════════════════
     cur.execute("""
         CREATE TABLE IF NOT EXISTS daily_bonuses (
@@ -330,7 +355,7 @@ def init_db():
     """)
 
     # ════════════════════════════════════════════════════════
-    # NEW: LOSS RECOVERY
+    # LOSS RECOVERY
     # ════════════════════════════════════════════════════════
     cur.execute("""
         CREATE TABLE IF NOT EXISTS loss_recovery (
@@ -348,7 +373,6 @@ def init_db():
     # DEFAULT SETTINGS
     # ════════════════════════════════════════════════════════
     defaults = [
-        # Existing settings
         ('task_reward',              '20'),
         ('min_withdrawal',           '120'),
         ('referral_code',            ''),
@@ -371,34 +395,24 @@ def init_db():
         ('daily_reward_rate',        '1'),
         ('daily_reward_enabled',     'true'),
         ('support_telegram',         'https://t.me/yourusername'),
-        
-        # NEW SETTINGS - All locked by default
         ('color_game_enabled',       'false'),
         ('investment_enabled',       'false'),
         ('deposit_enabled',          'false'),
         ('bank_only_withdrawal',     'true'),
         ('one_bank_per_user',        'true'),
-        
-        # Color game settings
         ('color_game_min_bet',       '10'),
         ('color_game_max_bet',       '5000'),
         ('color_game_house_edge',    '30'),
         ('color_game_lucky_round',   '5'),
         ('color_game_fast_seconds',  '60'),
         ('color_game_slow_seconds',  '180'),
-        
-        # Deposit settings
         ('deposit_min_amount',       '100'),
         ('deposit_max_amount',       '50000'),
         ('deposit_upi_id',           'yourname@paytm'),
         ('deposit_upi_name',         'Your Name'),
         ('deposit_qr_image',         ''),
-        
-        # Investment settings
         ('investment_min',           '100'),
         ('investment_max',           '50000'),
-        
-        # Bonus settings
         ('daily_login_bonus',        '5'),
         ('loss_recovery_500',        '100'),
         ('loss_recovery_1000',       '250'),
@@ -406,12 +420,8 @@ def init_db():
         ('streak_loss_3',            '20'),
         ('streak_loss_5',            '50'),
         ('streak_loss_10',           '100'),
-        
-        # Winner ticker
         ('ticker_enabled',           'true'),
         ('ticker_fake_winners',      'true'),
-        
-        # NEW: Withdrawal referral requirements
         ('withdrawal_referral_required', 'true'),
         ('withdrawal_tier_500',      '2'),
         ('withdrawal_tier_1000',     '3'),
@@ -431,7 +441,7 @@ def init_db():
             pass
 
     # ════════════════════════════════════════════════════════
-    # DEFAULT INVESTMENT PLANS (8 plans)
+    # DEFAULT INVESTMENT PLANS
     # ════════════════════════════════════════════════════════
     default_plans = [
         ('HOURLY_100',   'Hourly Boost',   'घंटे का बूस्ट',   100,   500,    130,    1,    30,  '🕐', '#10b981', 1),
@@ -558,14 +568,12 @@ def process_referral_signup(new_user_id, referral_code):
         cur.execute('UPDATE users SET referred_by = %s WHERE id = %s',
                     (referrer_id, new_user_id))
         
-        # User gets ₹10 instantly
         cur.execute(
             'UPDATE users SET balance = balance + %s, '
             'total_earned = total_earned + %s WHERE id = %s',
             (bonus, bonus, new_user_id)
         )
         
-        # Referrer also gets ₹10 instantly (since user signed up)
         cur.execute(
             'UPDATE users SET balance = balance + %s, '
             'total_earned = total_earned + %s, '
@@ -844,13 +852,11 @@ def check_withdrawal_eligibility(user_id, withdraw_amount):
     conn = get_db()
     cur = conn.cursor()
     try:
-        # Check if rule is enabled
         cur.execute("SELECT value FROM admin_settings WHERE key = 'withdrawal_referral_required'")
         row = cur.fetchone()
         if not row or row['value'].lower() != 'true':
             return True, 0, 0, ''
 
-        # Get user info
         cur.execute(
             'SELECT total_withdrawn, total_referrals FROM users WHERE id = %s',
             (user_id,)
@@ -862,10 +868,8 @@ def check_withdrawal_eligibility(user_id, withdraw_amount):
         total_withdrawn = float(user['total_withdrawn'] or 0)
         current_referrals = int(user['total_referrals'] or 0)
         
-        # Calculate total including current request
         new_total = total_withdrawn + withdraw_amount
 
-        # Get tier thresholds
         tiers_query = """
             SELECT key, value FROM admin_settings 
             WHERE key IN (
@@ -877,7 +881,6 @@ def check_withdrawal_eligibility(user_id, withdraw_amount):
         cur.execute(tiers_query)
         tiers = {row['key']: int(row['value']) for row in cur.fetchall()}
 
-        # Determine required referrals
         required = 0
         tier_name = ''
         
