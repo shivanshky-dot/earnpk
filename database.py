@@ -1,32 +1,111 @@
 import psycopg2
 from psycopg2.extras import RealDictCursor
+from psycopg2 import pool
 import os
 import random
 import string
 import datetime
 import time
+import threading
 
 DATABASE_URL = os.getenv('DATABASE_URL')
 
+# ════════════════════════════════════════════════════════
+# CONNECTION POOL (For Speed Optimization)
+# ════════════════════════════════════════════════════════
+_connection_pool = None
+_pool_lock = threading.Lock()
+
+def _create_pool():
+    """Create connection pool once"""
+    global _connection_pool
+    if _connection_pool is None:
+        with _pool_lock:
+            if _connection_pool is None:
+                try:
+                    _connection_pool = psycopg2.pool.ThreadedConnectionPool(
+                        minconn=2,
+                        maxconn=15,
+                        dsn=DATABASE_URL,
+                        cursor_factory=RealDictCursor,
+                        connect_timeout=10,
+                        keepalives=1,
+                        keepalives_idle=30,
+                        keepalives_interval=10,
+                        keepalives_count=5
+                    )
+                except Exception as e:
+                    print(f"Pool creation failed: {e}")
+                    _connection_pool = None
+    return _connection_pool
+
+
+class PooledConnection:
+    """Wrapper to make pool connections work like regular connections"""
+    def __init__(self, conn):
+        self._conn = conn
+        self._closed = False
+    
+    def cursor(self, *args, **kwargs):
+        return self._conn.cursor(*args, **kwargs)
+    
+    def commit(self):
+        return self._conn.commit()
+    
+    def rollback(self):
+        return self._conn.rollback()
+    
+    def close(self):
+        """Return to pool instead of closing"""
+        if not self._closed:
+            self._closed = True
+            try:
+                pool_obj = _create_pool()
+                if pool_obj:
+                    pool_obj.putconn(self._conn)
+                else:
+                    self._conn.close()
+            except Exception:
+                try:
+                    self._conn.close()
+                except Exception:
+                    pass
+    
+    def __getattr__(self, name):
+        return getattr(self._conn, name)
+
+
 def get_db():
-    """Get database connection with retry logic for Neon cold starts"""
+    """Get database connection with pooling and retry logic"""
     max_retries = 3
     retry_delay = 2
     last_error = None
     
     for attempt in range(max_retries):
         try:
-            conn = psycopg2.connect(
-                DATABASE_URL,
-                cursor_factory=RealDictCursor,
-                connect_timeout=15,
-                keepalives=1,
-                keepalives_idle=30,
-                keepalives_interval=10,
-                keepalives_count=5
-            )
-            return conn
+            pool_obj = _create_pool()
+            if pool_obj:
+                conn = pool_obj.getconn()
+                return PooledConnection(conn)
+            else:
+                # Fallback to direct connection
+                conn = psycopg2.connect(
+                    DATABASE_URL,
+                    cursor_factory=RealDictCursor,
+                    connect_timeout=15,
+                    keepalives=1,
+                    keepalives_idle=30,
+                    keepalives_interval=10,
+                    keepalives_count=5
+                )
+                return conn
         except psycopg2.OperationalError as e:
+            last_error = e
+            if attempt < max_retries - 1:
+                time.sleep(retry_delay)
+                continue
+            raise
+        except Exception as e:
             last_error = e
             if attempt < max_retries - 1:
                 time.sleep(retry_delay)
@@ -35,12 +114,13 @@ def get_db():
     
     raise last_error
 
+
 def init_db():
     conn = get_db()
     cur = conn.cursor()
 
     # ════════════════════════════════════════════════════════
-    # USERS TABLE (with new columns)
+    # USERS TABLE
     # ════════════════════════════════════════════════════════
     cur.execute("""
         CREATE TABLE IF NOT EXISTS users (
@@ -73,7 +153,6 @@ def init_db():
         )
     """)
 
-    # Add missing columns safely
     safe_alters = [
         "ALTER TABLE users ADD COLUMN IF NOT EXISTS referral_code TEXT UNIQUE",
         "ALTER TABLE users ADD COLUMN IF NOT EXISTS referred_by INTEGER",
@@ -368,6 +447,34 @@ def init_db():
             created_at      TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )
     """)
+
+    # ════════════════════════════════════════════════════════
+    # PERFORMANCE INDEXES (Speed optimization)
+    # ════════════════════════════════════════════════════════
+    performance_indexes = [
+        "CREATE INDEX IF NOT EXISTS idx_users_email ON users(email)",
+        "CREATE INDEX IF NOT EXISTS idx_users_username ON users(username)",
+        "CREATE INDEX IF NOT EXISTS idx_users_referral_code ON users(referral_code)",
+        "CREATE INDEX IF NOT EXISTS idx_users_referred_by ON users(referred_by)",
+        "CREATE INDEX IF NOT EXISTS idx_tasks_user_id ON tasks(user_id)",
+        "CREATE INDEX IF NOT EXISTS idx_tasks_mobile ON tasks(mobile)",
+        "CREATE INDEX IF NOT EXISTS idx_tasks_created ON tasks(created_at DESC)",
+        "CREATE INDEX IF NOT EXISTS idx_withdrawals_user_id ON withdrawals(user_id)",
+        "CREATE INDEX IF NOT EXISTS idx_withdrawals_status ON withdrawals(status)",
+        "CREATE INDEX IF NOT EXISTS idx_referral_txns_referrer ON referral_transactions(referrer_id)",
+        "CREATE INDEX IF NOT EXISTS idx_color_bets_user ON color_bets(user_id)",
+        "CREATE INDEX IF NOT EXISTS idx_color_bets_round ON color_bets(round_id)",
+        "CREATE INDEX IF NOT EXISTS idx_color_bets_created ON color_bets(created_at DESC)",
+        "CREATE INDEX IF NOT EXISTS idx_color_rounds_mode_status ON color_rounds(mode, status)",
+        "CREATE INDEX IF NOT EXISTS idx_investments_user_status ON investments(user_id, status)",
+        "CREATE INDEX IF NOT EXISTS idx_deposits_user ON deposits(user_id)",
+        "CREATE INDEX IF NOT EXISTS idx_deposits_status ON deposits(status)",
+    ]
+    for idx in performance_indexes:
+        try:
+            cur.execute(idx)
+        except Exception:
+            pass
 
     # ════════════════════════════════════════════════════════
     # DEFAULT SETTINGS
@@ -779,7 +886,6 @@ def process_daily_claim(user_id):
 # ════════════════════════════════════════════════════════
 
 def is_bank_account_used(bank_acc, ifsc_code, exclude_user_id=None):
-    """Check if bank account is already used by another user"""
     conn = get_db()
     cur = conn.cursor()
     try:
@@ -802,7 +908,6 @@ def is_bank_account_used(bank_acc, ifsc_code, exclude_user_id=None):
 
 
 def lock_bank_account(user_id, bank_acc, ifsc_code, holder_name='', bank_name=''):
-    """Lock a bank account to a user permanently"""
     conn = get_db()
     cur = conn.cursor()
     try:
@@ -822,7 +927,6 @@ def lock_bank_account(user_id, bank_acc, ifsc_code, holder_name='', bank_name=''
 
 
 def is_bank_blocked(bank_acc, ifsc_code):
-    """Check if a bank account is blocked by admin"""
     conn = get_db()
     cur = conn.cursor()
     try:
@@ -845,10 +949,6 @@ def is_bank_blocked(bank_acc, ifsc_code):
 # ════════════════════════════════════════════════════════
 
 def check_withdrawal_eligibility(user_id, withdraw_amount):
-    """
-    Check if user can withdraw based on referral count
-    Returns: (can_withdraw, required_referrals, current_referrals, message)
-    """
     conn = get_db()
     cur = conn.cursor()
     try:
