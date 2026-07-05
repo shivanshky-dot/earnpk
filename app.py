@@ -37,9 +37,6 @@ def force_https():
         url = request.url.replace('http://', 'https://', 1)
         return redirect(url, code=301)
 
-# ================================================================
-# ✅ NEW: NO-CACHE HEADERS (Fixes 'old data showing' issue)
-# ================================================================
 @app.after_request
 def add_no_cache_headers(response):
     """Prevent browser/CDN caching for admin and API pages"""
@@ -51,15 +48,6 @@ def add_no_cache_headers(response):
     return response
 
 BASE_URL = "https://www.mantripk.com/lottery-backend/glserver"
-api_session = requests.Session()
-api_session.headers.update({
-    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-                  "AppleWebKit/537.36 Chrome/148.0.0.0 Safari/537.36",
-    "Referer": "https://www.mantripk.com/",
-    "Origin": "https://www.mantripk.com",
-    "Content-Type": "application/x-www-form-urlencoded",
-    "Accept": "*/*"
-})
 
 IST = datetime.timezone(datetime.timedelta(hours=5, minutes=30))
 
@@ -169,23 +157,36 @@ def safe_float(val, default=0.0):
     except (ValueError, TypeError):
         return default
 
-def api_call_with_retry(url, params, max_retries=3, delay=2):
+# ================================================================
+# ✅ FIXED: FRESH SESSION PER API CALL (Fixes IP block issue)
+# ================================================================
+def api_call_with_retry(url, params, max_retries=3, delay=2, token=None):
+    """Create FRESH session for every request - prevents session pollution"""
     last_error = None
+    
     for attempt in range(max_retries):
         try:
-            # Create fresh session each time to avoid cookie issues
-            fresh_session = requests.Session()
-            fresh_session.headers.update({
-                "User-Agent": "Mozilla/5.0 (Linux; Android 10; SM-G975F) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Mobile Safari/537.36",
+            # Fresh session every call - this is the fix!
+            session_req = requests.Session()
+            headers = {
+                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                              "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
                 "Referer": "https://www.mantripk.com/",
                 "Origin": "https://www.mantripk.com",
                 "Content-Type": "application/x-www-form-urlencoded",
-                "Accept": "application/json, text/plain, */*",
-                "Accept-Language": "en-US,en;q=0.9",
-                "X-Requested-With": "XMLHttpRequest",
-            })
+                "Accept": "*/*"
+            }
             
-            r = fresh_session.post(url, params=params, timeout=30)
+            if token:
+                headers['web-token'] = token
+                headers['app-token'] = token
+            
+            session_req.headers.update(headers)
+            
+            if token:
+                session_req.cookies.set('token', token, domain='mantripk.com')
+            
+            r = session_req.post(url, params=params, timeout=30)
             data = r.json()
             
             if data.get('res') == 1 or data.get('res') == '1':
@@ -194,16 +195,9 @@ def api_call_with_retry(url, params, max_retries=3, delay=2):
             last_error = data
             err_msg = (data.get('resMsg', '') or '').lower()
             
-            # Don't retry these errors
             if any(x in err_msg for x in ['code', 'otp', 'verification',
-                                          'already', 'exist', 'registered']):
+                                           'already', 'exist', 'registered']):
                 return data
-            
-            # If "too many messages", wait longer
-            if 'too many' in err_msg or 'many message' in err_msg:
-                if attempt < max_retries - 1:
-                    time.sleep(delay * 3)  # Wait 3x longer
-                continue
             
             if attempt < max_retries - 1:
                 time.sleep(delay)
@@ -213,14 +207,11 @@ def api_call_with_retry(url, params, max_retries=3, delay=2):
                 time.sleep(delay)
     
     return last_error or {"res": 0, "resMsg": "Failed after retries"}
+
 # ================================================================
 # VALID REFERRAL SYSTEM
 # ================================================================
 def count_valid_referrals(user_id):
-    """
-    Count VALID referrals only.
-    Valid = referred user has completed 2+ tasks
-    """
     try:
         min_tasks = safe_int(get_setting('valid_referral_min_tasks', '2'), 2)
         conn = get_db(); cur = conn.cursor()
@@ -237,7 +228,6 @@ def count_valid_referrals(user_id):
 
 
 def get_referral_breakdown(user_id):
-    """Get detailed breakdown of all referrals (valid/invalid)"""
     try:
         min_tasks = safe_int(get_setting('valid_referral_min_tasks', '2'), 2)
         conn = get_db(); cur = conn.cursor()
@@ -267,10 +257,6 @@ def get_referral_breakdown(user_id):
 
 
 def check_withdrawal_eligibility_smart(user_id, amount):
-    """
-    Smart withdrawal check using VALID referrals only.
-    Returns: (can_withdraw, required, current_valid, message)
-    """
     try:
         if get_setting('withdrawal_referral_required', 'true').lower() != 'true':
             return True, 0, 0, "OK"
@@ -387,11 +373,10 @@ def admin_required(f):
     return decorated
 
 # ================================================================
-# ✅ NEW: DEBUG ROUTE - CHECK WHICH DATABASE
+# DEBUG ROUTE
 # ================================================================
 @app.route('/whichdb')
 def whichdb():
-    """Verify which database is being used - refresh 10 times to test"""
     db_url = os.getenv('DATABASE_URL', 'NOT SET')
     host = db_url.split('@')[1].split('/')[0] if '@' in db_url else 'unknown'
     is_pooled = '-pooler' in db_url
@@ -427,7 +412,7 @@ def whichdb():
             <p><b>Host:</b> {host}</p>
             <p><b>Using Neon:</b> <span class="{'ok' if is_neon else 'bad'}">{'YES ✅' if is_neon else 'NO ❌'}</span></p>
             <p><b>Using Railway:</b> <span class="{'bad' if is_railway else 'ok'}">{'YES ❌' if is_railway else 'NO ✅'}</span></p>
-            <p><b>Pooled Connection:</b> <span class="{'ok' if is_pooled else 'bad'}">{'YES ✅' if is_pooled else 'NO (add -pooler to URL)'}</span></p>
+            <p><b>Pooled Connection:</b> <span class="{'ok' if is_pooled else 'bad'}">{'YES ✅' if is_pooled else 'NO'}</span></p>
         </div>
         <div class="box">
             <h2>Live Data</h2>
@@ -443,13 +428,6 @@ def whichdb():
             html += f"<tr><td>{u['id']}</td><td>{u['username']}</td><td>{u['email']}</td><td>{u['created_at']}</td></tr>"
         html += """
             </table>
-        </div>
-        <div class="box">
-            <h2>🧪 Test Instructions</h2>
-            <p>1. Refresh this page 10 times (press F5)</p>
-            <p>2. "Host" should stay SAME every time</p>
-            <p>3. "Total Users" should stay SAME (unless someone registers)</p>
-            <p>4. If values change randomly → problem still exists</p>
         </div>
         </body></html>
         """
@@ -711,7 +689,7 @@ def daily_claim_info():
         return jsonify({'success': False})
 
 # ================================================================
-# REFERRAL DATA WITH VALID COUNT
+# REFERRAL DATA
 # ================================================================
 @app.route('/api/referral_data')
 @login_required
@@ -784,7 +762,7 @@ def check_mobile():
         return jsonify({'exists': False})
 
 # ================================================================
-# MANTRIPK API ROUTES
+# MANTRIPK API ROUTES (FIXED - Fresh session per call)
 # ================================================================
 @app.route('/api/sendOTP', methods=['POST'])
 @login_required
@@ -869,11 +847,6 @@ def api_login():
         result = api_call_with_retry(f"{BASE_URL}/user/login",
                                      {"mobile": mobile, "password": ph},
                                      max_retries=3, delay=2)
-        if result.get('res') == 1:
-            token = result.get('obj', {}).get('token', '')
-            if token:
-                api_session.headers.update({'web-token': token, 'app-token': token})
-                api_session.cookies.set('token', token, domain='mantripk.com')
         return jsonify(result)
     except Exception as e:
         return jsonify({"res": 0, "resMsg": "Login failed"})
@@ -887,14 +860,17 @@ def add_bank_card():
         code = d.get('code', '')
         password = get_setting('task_account_password', 'quantum')
         ph = md5(password)
+        
+        # Login first to get token
         login_result = api_call_with_retry(f"{BASE_URL}/user/login",
                                            {"mobile": mobile, "password": ph},
                                            max_retries=2, delay=1)
+        
+        # Extract token
+        token = ''
         if login_result.get('res') == 1:
             token = login_result.get('obj', {}).get('token', '')
-            if token:
-                api_session.headers.update({'web-token': token, 'app-token': token})
-                api_session.cookies.set('token', token, domain='mantripk.com')
+        
         params = {
             "mobileNumber": mobile,
             "IFSCCode": get_setting('bank_ifsc_code', ''),
@@ -905,8 +881,11 @@ def add_bank_card():
             "actualName": get_setting('bank_holder_name', ''),
             "code": code
         }
+        
+        # Pass token to API call
         result = api_call_with_retry(f"{BASE_URL}/cash/addBankCard",
-                                     params, max_retries=3, delay=2)
+                                     params, max_retries=3, delay=2, token=token)
+        
         msg = (result.get('resMsg', '') or '').lower()
         is_success = (result.get('res') == 1 or result.get('res') == '1')
         is_already_exists = (('exist' in msg or 'already' in msg) and
@@ -927,19 +906,25 @@ def change_withdraw_psw():
         code = d.get('code', '')
         password = get_setting('task_account_password', 'quantum')
         ph_login = md5(password)
+        
+        # Login first to get token
         login_result = api_call_with_retry(f"{BASE_URL}/user/login",
                                            {"mobile": mobile, "password": ph_login},
                                            max_retries=2, delay=1)
+        
+        # Extract token
+        token = ''
         if login_result.get('res') == 1:
             token = login_result.get('obj', {}).get('token', '')
-            if token:
-                api_session.headers.update({'web-token': token, 'app-token': token})
-                api_session.cookies.set('token', token, domain='mantripk.com')
+        
         pw = get_setting('withdraw_password', 'quantum123')
         ph = md5(pw)
+        
+        # Pass token to API call
         result = api_call_with_retry(f"{BASE_URL}/user/changeWithdrawPsw",
                                      {"mobile": mobile, "code": code, "password": ph},
-                                     max_retries=3, delay=2)
+                                     max_retries=3, delay=2, token=token)
+        
         if result.get('res') == 1 or result.get('res') == '1':
             mark_step_done(mobile, 'step4_password_set', result)
         return jsonify(result)
@@ -995,7 +980,7 @@ def task_complete():
             if updated_user and updated_user['referred_by']:
                 min_tasks = safe_int(get_setting('valid_referral_min_tasks', '2'), 2)
                 if updated_user['tasks_completed'] == min_tasks:
-                    logger.info(f"User {session['user_id']} just became a VALID referral for user {updated_user['referred_by']}")
+                    logger.info(f"User {session['user_id']} just became a VALID referral")
         except Exception:
             updated_user = None
         
@@ -2825,10 +2810,6 @@ def invest_plans():
 
 
 def get_investable_balance(user_id):
-    """
-    Calculate how much user can invest.
-    Only DEPOSITED money (minus already invested) can be used for investment.
-    """
     try:
         conn = get_db(); cur = conn.cursor()
         
