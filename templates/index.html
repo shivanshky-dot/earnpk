@@ -66,14 +66,14 @@
             </button>
             {% endif %}
             
-            {% if settings.investment_enabled == 'true' %}
-            <a href="/invest" class="sb-nav-item special" style="text-decoration:none;">
-                <i class="fas fa-chart-line"></i><span>Invest</span>
-                <span class="nav-badge new">NEW</span>
+            {% if settings.cricket_enabled == 'true' %}
+            <a href="/cricket" class="sb-nav-item special" style="text-decoration:none;">
+                <span style="font-size:16px;margin-right:2px;">🏏</span><span>Cricket</span>
+                <span class="nav-badge hot">🔥 LIVE</span>
             </a>
             {% else %}
-            <button class="sb-nav-item locked" onclick="showLockedFeature('Investments')">
-                <i class="fas fa-chart-line"></i><span>Invest</span>
+            <button class="sb-nav-item locked" onclick="showLockedFeature('Cricket Betting')">
+                <span style="font-size:16px;margin-right:2px;opacity:0.6;">🏏</span><span>Cricket</span>
                 <span class="nav-badge locked-badge">🔒 Soon</span>
             </button>
             {% endif %}
@@ -135,7 +135,6 @@
             </div>
         </header>
 
-        <!-- HOME WITH BEAUTIFUL SHOWCASE -->
         <section class="page-section active" id="sec-home">
             <div class="page-content">
                 <div class="greeting-bar">
@@ -146,7 +145,6 @@
                     <div class="greeting-date" id="currentDate"></div>
                 </div>
 
-                <!-- HERO BALANCE -->
                 <div class="hero-balance-card">
                     <div class="hbc-left">
                         <div class="hbc-label">💰 Total Balance</div>
@@ -168,7 +166,6 @@
                     </div>
                 </div>
 
-                <!-- 🎯 AESTHETIC SHOWCASE - GAMES & SCHEMES -->
                 <div class="showcase-section">
                     <div class="showcase-header">
                         <h2>🎯 Explore Earning Opportunities</h2>
@@ -176,7 +173,6 @@
                     </div>
                     
                     <div class="showcase-grid">
-                        <!-- TASKS -->
                         <div class="showcase-card task-card-show" onclick="goToSection('earn')">
                             <div class="sc-bg-pattern"></div>
                             <div class="sc-tag green-tag">⚡ INSTANT</div>
@@ -193,7 +189,6 @@
                             </button>
                         </div>
 
-                        <!-- COLOR GAME -->
                         <div class="showcase-card game-card-show" onclick="{% if settings.color_game_enabled == 'true' %}window.location.href='/color-game'{% else %}showLockedFeature('Color Game'){% endif %}">
                             <div class="sc-bg-pattern"></div>
                             {% if settings.color_game_enabled == 'true' %}
@@ -214,28 +209,26 @@
                             </button>
                         </div>
 
-                        <!-- INVESTMENT -->
-                        <div class="showcase-card invest-card-show" onclick="{% if settings.investment_enabled == 'true' %}window.location.href='/invest'{% else %}showLockedFeature('Investments'){% endif %}">
+                        <div class="showcase-card cricket-card-show" onclick="{% if settings.cricket_enabled == 'true' %}window.location.href='/cricket'{% else %}showLockedFeature('Cricket Betting'){% endif %}">
                             <div class="sc-bg-pattern"></div>
-                            {% if settings.investment_enabled == 'true' %}
-                            <div class="sc-tag new-tag">✨ NEW</div>
+                            {% if settings.cricket_enabled == 'true' %}
+                            <div class="sc-tag hot-tag">🔴 LIVE</div>
                             {% else %}
                             <div class="sc-tag locked-tag">🔒 SOON</div>
                             {% endif %}
-                            <div class="sc-icon-big">💎</div>
-                            <div class="sc-title">Investment Plans</div>
-                            <div class="sc-amount">180%</div>
-                            <div class="sc-desc">Max returns</div>
+                            <div class="sc-icon-big">🏏</div>
+                            <div class="sc-title">Live Cricket</div>
+                            <div class="sc-amount">15x</div>
+                            <div class="sc-desc">Max odds</div>
                             <div class="sc-features">
-                                <span class="sc-feat">✓ 1hr to 90 days</span>
-                                <span class="sc-feat">✓ Guaranteed returns</span>
+                                <span class="sc-feat">✓ Real match betting</span>
+                                <span class="sc-feat">✓ Live scores + odds</span>
                             </div>
-                            <button class="sc-btn blue-btn">
-                                {% if settings.investment_enabled == 'true' %}Invest Now{% else %}Coming Soon{% endif %} <i class="fas fa-arrow-right"></i>
+                            <button class="sc-btn cricket-btn">
+                                {% if settings.cricket_enabled == 'true' %}Bet Now{% else %}Coming Soon{% endif %} <i class="fas fa-arrow-right"></i>
                             </button>
                         </div>
 
-                        <!-- REFERRAL -->
                         <div class="showcase-card refer-card-show" onclick="goToSection('referral')">
                             <div class="sc-bg-pattern"></div>
                             <div class="sc-tag purple-tag">👥 FRIENDS</div>
@@ -252,7 +245,6 @@
                             </button>
                         </div>
 
-                        <!-- DEPOSIT -->
                         <div class="showcase-card deposit-card-show" onclick="{% if settings.deposit_enabled == 'true' %}window.location.href='/deposit'{% else %}showLockedFeature('Deposits'){% endif %}">
                             <div class="sc-bg-pattern"></div>
                             {% if settings.deposit_enabled == 'true' %}
@@ -273,7 +265,6 @@
                             </button>
                         </div>
 
-                        <!-- DAILY BONUS -->
                         <div class="showcase-card bonus-card-show" onclick="goToSection('home')">
                             <div class="sc-bg-pattern"></div>
                             <div class="sc-tag gold-tag">⭐ DAILY</div>
@@ -292,7 +283,6 @@
                     </div>
                 </div>
 
-                <!-- DAILY CLAIM -->
                 {% if settings.daily_reward_enabled == 'true' and user.tasks_completed > 0 %}
                 <div class="daily-claim-card" id="dailyClaimCard">
                     <div class="dc-left">
@@ -328,7 +318,6 @@
                 </div>
                 {% endif %}
 
-                <!-- REFERRAL -->
                 {% if settings.referral_enabled == 'true' %}
                 <div class="home-referral-card">
                     <div class="hrc-left">
@@ -350,7 +339,6 @@
                 </div>
                 {% endif %}
 
-                <!-- STATS ROW -->
                 <div class="stats-row">
                     <div class="stat-card sc-green">
                         <div class="sc-icon"><i class="fas fa-rupee-sign"></i></div>
@@ -382,7 +370,6 @@
                     </div>
                 </div>
 
-                <!-- PROGRESS -->
                 <div class="progress-card">
                     <div class="pc-header">
                         <div class="pc-title"><i class="fas fa-bullseye"></i> Progress to Withdrawal</div>
@@ -404,7 +391,6 @@
                     </div>
                 </div>
 
-                <!-- RECENT ACTIVITY -->
                 <div class="section-title-row">
                     <h3><i class="fas fa-clock"></i> Recent Activity</h3>
                     <button class="see-all-btn" onclick="goToSection('history')">View All <i class="fas fa-arrow-right"></i></button>
@@ -436,7 +422,6 @@
             </div>
         </section>
 
-        <!-- EARN SECTION -->
         <section class="page-section" id="sec-earn">
             <div class="page-content">
                 <div class="section-header">
@@ -569,7 +554,6 @@
             </div>
         </section>
 
-        <!-- WITHDRAW -->
         <section class="page-section" id="sec-withdraw">
             <div class="page-content">
                 <div class="section-header">
@@ -748,7 +732,6 @@
             </div>
         </section>
 
-        <!-- REFERRAL -->
         <section class="page-section" id="sec-referral">
             <div class="page-content">
                 <div class="section-header">
@@ -880,7 +863,6 @@
             </div>
         </section>
 
-        <!-- HISTORY -->
         <section class="page-section" id="sec-history">
             <div class="page-content">
                 <div class="section-header"><h2><i class="fas fa-history"></i> Task History</h2></div>
@@ -936,7 +918,6 @@
     <span class="fsb-text">Support</span>
 </a>
 
-<!-- POPUPS -->
 <div id="attentionModal" class="attention-overlay hidden">
     <div class="attention-box">
         <div class="att-icon"><i class="fas fa-exclamation-triangle"></i></div>
@@ -1525,7 +1506,6 @@ function closeRefUnlock() { document.getElementById('referralUnlockPopup').class
 </script>
 
 <style>
-/* SHOWCASE - BEAUTIFUL CARDS */
 .showcase-section{margin-bottom:24px;}
 .showcase-header{margin-bottom:16px;}
 .showcase-header h2{font-size:22px;font-weight:800;margin-bottom:4px;background:linear-gradient(135deg,#6366f1,#8b5cf6,#ec4899);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
@@ -1536,7 +1516,7 @@ function closeRefUnlock() { document.getElementById('referralUnlockPopup').class
 .sc-bg-pattern{position:absolute;inset:0;opacity:0.1;background-image:radial-gradient(circle at 20% 50%,rgba(255,255,255,0.3) 1px,transparent 1px);background-size:20px 20px;pointer-events:none;}
 .task-card-show{background:linear-gradient(135deg,#065f46,#10b981,#34d399);}
 .game-card-show{background:linear-gradient(135deg,#7f1d1d,#dc2626,#ef4444);}
-.invest-card-show{background:linear-gradient(135deg,#1e3a8a,#3b82f6,#60a5fa);}
+.cricket-card-show{background:linear-gradient(135deg,#134e4a,#0891b2,#06b6d4);}
 .refer-card-show{background:linear-gradient(135deg,#581c87,#9333ea,#c084fc);}
 .deposit-card-show{background:linear-gradient(135deg,#9a3412,#ea580c,#fb923c);}
 .bonus-card-show{background:linear-gradient(135deg,#78350f,#d97706,#fbbf24);}
@@ -1559,12 +1539,11 @@ function closeRefUnlock() { document.getElementById('referralUnlockPopup').class
 .sc-features{display:flex;flex-direction:column;gap:6px;margin-bottom:16px;flex:1;}
 .sc-feat{font-size:12px;color:rgba(255,255,255,0.9);font-weight:500;}
 .sc-btn{width:100%;background:rgba(255,255,255,0.95);border:none;padding:12px;border-radius:12px;font-size:13px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:all 0.3s;margin-top:auto;}
-.green-btn{color:#065f46;}.red-btn{color:#7f1d1d;}.blue-btn{color:#1e3a8a;}.purple-btn{color:#581c87;}.orange-btn{color:#9a3412;}.gold-btn{color:#78350f;}
+.green-btn{color:#065f46;}.red-btn{color:#7f1d1d;}.cricket-btn{color:#134e4a;}.purple-btn{color:#581c87;}.orange-btn{color:#9a3412;}.gold-btn{color:#78350f;}
 .sc-btn:hover{transform:scale(1.05);box-shadow:0 8px 20px rgba(0,0,0,0.3);}
 @media(max-width:1024px){.showcase-grid{grid-template-columns:repeat(2,1fr);}}
 @media(max-width:600px){.showcase-grid{grid-template-columns:1fr;gap:14px;}.showcase-card{min-height:240px;padding:20px 16px;}.sc-icon-big{font-size:40px;}.sc-title{font-size:16px;}.sc-amount{font-size:32px;}.showcase-header h2{font-size:18px;}}
 
-/* Bank Blocked */
 .bank-blocked-banner{background:linear-gradient(135deg,#dc2626,#991b1b);color:#fff;padding:14px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;position:sticky;top:0;z-index:300;}
 .bank-blocked-banner i{font-size:24px;}
 .bank-blocked-banner div{flex:1;}
@@ -1572,20 +1551,17 @@ function closeRefUnlock() { document.getElementById('referralUnlockPopup').class
 .bank-blocked-banner p{font-size:13px;opacity:0.9;}
 .banner-btn{background:rgba(255,255,255,0.2);border:1px solid rgba(255,255,255,0.3);color:#fff;padding:8px 14px;border-radius:8px;text-decoration:none;font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px;}
 
-/* Sidebar */
 .sb-nav-item.special{position:relative;}
 .sb-nav-item.locked{opacity:0.6;}
 .nav-badge.hot{background:linear-gradient(135deg,#dc2626,#f59e0b);color:#fff;animation:pulse 2s infinite;}
 .nav-badge.new{background:linear-gradient(135deg,#10b981,#06b6d4);color:#fff;}
 .nav-badge.locked-badge{background:rgba(255,255,255,0.1);color:#94a3b8;}
 
-/* Bank Form */
 .bank-form-section{background:rgba(99,102,241,0.05);border:1px solid rgba(99,102,241,0.15);border-radius:12px;padding:20px;margin-bottom:20px;}
 .bfs-icon{width:50px;height:50px;background:linear-gradient(135deg,#10b981,#059669);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;color:#fff;margin:0 auto 12px;}
 .bfs-title{text-align:center;font-size:16px;font-weight:700;margin-bottom:8px;}
 .bfs-note{text-align:center;font-size:12px;color:#f59e0b;margin-bottom:18px;padding:8px;background:rgba(245,158,11,0.1);border-radius:6px;}
 
-/* Referral Info */
 .referral-info-card{background:linear-gradient(135deg,rgba(245,158,11,0.15),rgba(239,68,68,0.1));border:1px solid rgba(245,158,11,0.3);border-radius:12px;padding:18px;margin-bottom:20px;}
 .ric-header{display:flex;align-items:center;gap:10px;color:#f59e0b;font-size:15px;margin-bottom:14px;}
 .ric-progress{margin-bottom:12px;}
@@ -1595,7 +1571,6 @@ function closeRefUnlock() { document.getElementById('referralUnlockPopup').class
 .ric-message{font-size:13px;color:#94a3b8;margin-bottom:12px;line-height:1.5;}
 .ric-share-btn{width:100%;background:linear-gradient(135deg,#f59e0b,#d97706);border:none;color:#fff;padding:12px;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;}
 
-/* Tiers */
 .withdrawal-tiers-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px;margin-bottom:20px;}
 .withdrawal-tiers-card h3{font-size:16px;margin-bottom:6px;display:flex;align-items:center;gap:8px;}
 .withdrawal-tiers-card h3 i{color:#fbbf24;}
@@ -1606,7 +1581,6 @@ function closeRefUnlock() { document.getElementById('referralUnlockPopup').class
 .tier-amount{font-size:13px;font-weight:700;color:var(--text);margin-bottom:4px;}
 .tier-req{font-size:11px;color:var(--text3);}
 
-/* Locked Popup */
 .locked-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.8);z-index:8000;display:flex;align-items:center;justify-content:center;padding:20px;}
 .locked-box{background:#141d2e;border:2px solid rgba(99,102,241,0.4);border-radius:20px;padding:40px 30px;text-align:center;max-width:380px;width:100%;}
 .lb-icon{font-size:60px;margin-bottom:16px;}
@@ -1615,7 +1589,6 @@ function closeRefUnlock() { document.getElementById('referralUnlockPopup').class
 .lb-note{font-size:13px;color:var(--text3);margin-bottom:24px;}
 .lb-btn{background:linear-gradient(135deg,#6366f1,#4f46e5);border:none;color:#fff;padding:12px 30px;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:8px;margin:0 auto;}
 
-/* Ref Unlock */
 .ref-unlock-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:9000;display:flex;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(6px);}
 .ref-unlock-box{background:#141d2e;border:2px solid rgba(245,158,11,0.4);border-radius:20px;padding:36px 28px;text-align:center;max-width:420px;width:100%;}
 .rub-icon{width:80px;height:80px;background:linear-gradient(135deg,#f59e0b,#d97706);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:36px;color:#fff;margin:0 auto 16px;}
@@ -1631,19 +1604,16 @@ function closeRefUnlock() { document.getElementById('referralUnlockPopup').class
 .rub-btn.share{background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff;}
 .rub-btn.close{background:var(--bg3);color:var(--text2);}
 
-/* Withdraw notice */
 .withdraw-notice.danger{background:rgba(239,68,68,0.1);border-color:rgba(239,68,68,0.3);}
 .withdraw-notice.danger .wn-icon{background:rgba(239,68,68,0.2);color:#ef4444;}
 .withdraw-notice.danger strong{color:#ef4444;}
 
-/* Floating Support */
 .floating-support-btn{position:fixed;bottom:28px;right:28px;z-index:4000;background:linear-gradient(135deg,#0088cc,#006aab);color:#fff;border-radius:50px;padding:13px 20px;display:flex;align-items:center;gap:8px;text-decoration:none;font-size:14px;font-weight:700;box-shadow:0 4px 20px rgba(0,136,204,0.5);transition:all 0.3s;animation:floatPulse 3s ease-in-out infinite;}
 .floating-support-btn i{font-size:20px;}
 .floating-support-btn:hover{transform:translateY(-4px);box-shadow:0 8px 30px rgba(0,136,204,0.7);}
 @keyframes floatPulse{0%,100%{box-shadow:0 4px 20px rgba(0,136,204,0.5);}50%{box-shadow:0 4px 30px rgba(0,136,204,0.8);}}
 @media(max-width:768px){.floating-support-btn{bottom:20px;right:16px;padding:0;border-radius:50%;width:52px;height:52px;justify-content:center;}.fsb-text{display:none;}.floating-support-btn i{font-size:22px;}}
 
-/* Home Referral */
 .home-referral-card{background:linear-gradient(135deg,rgba(99,102,241,0.15),rgba(139,92,246,0.1));border:1px solid rgba(99,102,241,0.3);border-radius:14px;padding:20px;margin-bottom:20px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;}
 .hrc-left{display:flex;align-items:center;gap:14px;flex:1;}
 .hrc-icon{width:48px;height:48px;background:rgba(99,102,241,0.2);border:2px solid rgba(99,102,241,0.3);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;color:var(--primary);}
@@ -1658,7 +1628,6 @@ function closeRefUnlock() { document.getElementById('referralUnlockPopup').class
 .hrc-copy-btn{background:var(--primary);color:#fff;}
 .hrc-share-btn{background:rgba(99,102,241,0.12);color:var(--primary);border:1px solid rgba(99,102,241,0.3);}
 
-/* Daily Claim */
 .daily-claim-card{background:linear-gradient(135deg,#0d2818,#1a3a1a);border:1px solid rgba(16,185,129,0.35);border-radius:14px;padding:24px;margin-bottom:20px;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;}
 .dc-left{display:flex;align-items:center;gap:16px;}
 .dc-icon-wrap{width:56px;height:56px;background:rgba(16,185,129,0.2);border:2px solid rgba(16,185,129,0.4);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;color:#10b981;animation:coinSpin 3s ease-in-out infinite;}
@@ -1675,7 +1644,6 @@ function closeRefUnlock() { document.getElementById('referralUnlockPopup').class
 .dc-timer-label{font-size:11px;color:rgba(255,255,255,0.4);text-transform:uppercase;}
 .dc-timer{font-size:24px;font-weight:900;font-family:monospace;background:rgba(255,255,255,0.08);padding:8px 16px;border-radius:10px;}
 
-/* Task Success Popup */
 .task-success-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:8000;display:flex;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(8px);}
 .task-success-box{background:linear-gradient(145deg,#0d1117,#141d2e,#0d2818);border:2px solid rgba(16,185,129,0.5);border-radius:24px;padding:40px 36px;text-align:center;max-width:420px;width:100%;animation:popInBig 0.5s;}
 @keyframes popInBig{from{transform:scale(0.5);opacity:0;}to{transform:scale(1);opacity:1;}}
@@ -1697,7 +1665,6 @@ function closeRefUnlock() { document.getElementById('referralUnlockPopup').class
 .tsb-btn-new{background:rgba(16,185,129,0.15);border:1.5px solid rgba(16,185,129,0.4);color:#10b981;}
 .tsb-btn-close{background:linear-gradient(135deg,#10b981,#059669);color:#fff;}
 
-/* Claim Popup */
 .claim-success-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.8);z-index:9000;display:flex;align-items:center;justify-content:center;padding:20px;}
 .claim-success-box{background:#141d2e;border:2px solid rgba(16,185,129,0.4);border-radius:20px;padding:40px 36px;text-align:center;max-width:360px;width:100%;}
 .csb-coins{font-size:52px;margin-bottom:8px;}
@@ -1707,7 +1674,6 @@ function closeRefUnlock() { document.getElementById('referralUnlockPopup').class
 .csb-sub{font-size:12px;color:#64748b;margin-bottom:24px;}
 .csb-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;background:linear-gradient(135deg,#10b981,#059669);border:none;color:#fff;padding:14px;border-radius:12px;font-weight:700;cursor:pointer;}
 
-/* Ref Hero */
 .ref-hero-card{background:linear-gradient(135deg,#1a1040,#0d1a3d);border:1px solid rgba(99,102,241,0.3);border-radius:14px;padding:32px;margin-bottom:20px;display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;}
 .rhc-title{font-size:12px;font-weight:700;color:rgba(255,255,255,0.5);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;}
 .rhc-code{font-size:32px;font-weight:900;color:#fff;letter-spacing:3px;font-family:monospace;margin-bottom:18px;}
@@ -1722,7 +1688,6 @@ function closeRefUnlock() { document.getElementById('referralUnlockPopup').class
 .rhc-stat-val{display:block;font-size:24px;font-weight:800;color:#fff;}
 .rhc-stat-label{display:block;font-size:11px;color:rgba(255,255,255,0.4);text-transform:uppercase;}
 
-/* Ref Bonus Cards */
 .ref-bonus-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;}
 .rbc-item{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:20px;display:flex;gap:14px;}
 .rbc-item.green{border-top:3px solid #10b981;}
@@ -1736,7 +1701,6 @@ function closeRefUnlock() { document.getElementById('referralUnlockPopup').class
 .rbc-label{font-size:13px;font-weight:700;}
 .rbc-desc{font-size:12px;color:var(--text3);}
 
-/* Ref Friend Items */
 .ref-friend-item{display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px 18px;margin-bottom:8px;}
 .rfi-avatar{width:42px;height:42px;background:linear-gradient(135deg,var(--primary),#8b5cf6);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:800;color:#fff;}
 .rfi-name{font-size:15px;font-weight:700;}
