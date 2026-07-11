@@ -43,126 +43,6 @@ def force_https():
         url = request.url.replace('http://', 'https://', 1)
         return redirect(url, code=301)
 
-
-@app.route('/admin/cricket/debug')
-@admin_required
-def admin_cricket_debug():
-    """Debug endpoint to test Cricbuzz API"""
-    import requests as req_lib
-    
-    api_key = get_setting('cricket_api_key', '')
-    
-    html = f"""
-    <html><head><title>Cricket API Debug</title>
-    <style>
-    body{{font-family:monospace;background:#0a0a0a;color:#0f0;padding:20px;}}
-    .box{{background:#1a1a1a;padding:15px;margin:10px 0;border-radius:8px;border:1px solid #333;}}
-    .ok{{color:#0f0;}} .bad{{color:#f00;}} .warn{{color:#fa0;}}
-    pre{{background:#000;padding:10px;overflow-x:auto;max-height:400px;overflow-y:auto;color:#0af;font-size:11px;}}
-    h2{{color:#fa0;border-bottom:1px solid #333;padding-bottom:5px;}}
-    </style></head><body>
-    <h1>🏏 Cricket API Debug</h1>
-    """
-    
-    # Check 1: API Key
-    html += f"<div class='box'><h2>1. API Key Check</h2>"
-    if not api_key:
-        html += "<span class='bad'>❌ NO API KEY SET!</span>"
-    else:
-        html += f"<span class='ok'>✅ Key present: {api_key[:20]}...{api_key[-10:]}</span>"
-    html += "</div>"
-    
-    # Check 2: Cricket Enabled
-    enabled = get_setting('cricket_enabled', 'false')
-    html += f"<div class='box'><h2>2. Cricket Enabled</h2>"
-    html += f"<span class='{'ok' if enabled=='true' else 'bad'}'>{enabled.upper()}</span></div>"
-    
-    # Check 3: Test API directly
-    html += "<div class='box'><h2>3. Direct API Test - LIVE Matches</h2>"
-    try:
-        headers = {
-            "x-rapidapi-host": "unofficial-cricbuzz.p.rapidapi.com",
-            "x-rapidapi-key": api_key
-        }
-        r = req_lib.get("https://unofficial-cricbuzz.p.rapidapi.com/matches/v1/live",
-                        headers=headers, timeout=15)
-        html += f"<p>Status Code: <span class='{'ok' if r.status_code==200 else 'bad'}'>{r.status_code}</span></p>"
-        html += f"<p>Response length: {len(r.text)} bytes</p>"
-        html += f"<pre>{r.text[:3000]}</pre>"
-    except Exception as e:
-        html += f"<span class='bad'>❌ ERROR: {str(e)}</span>"
-    html += "</div>"
-    
-    # Check 4: Recent matches (fallback)
-    html += "<div class='box'><h2>4. Direct API Test - RECENT Matches</h2>"
-    try:
-        r = req_lib.get("https://unofficial-cricbuzz.p.rapidapi.com/matches/v1/recent",
-                        headers=headers, timeout=15)
-        html += f"<p>Status Code: <span class='{'ok' if r.status_code==200 else 'bad'}'>{r.status_code}</span></p>"
-        try:
-            data = r.json()
-            type_matches = data.get('typeMatches', [])
-            html += f"<p>typeMatches count: {len(type_matches)}</p>"
-            for tm in type_matches[:3]:
-                match_type = tm.get('matchType', 'Unknown')
-                series = tm.get('seriesMatches', [])
-                html += f"<p>→ {match_type}: {len(series)} series</p>"
-        except:
-            pass
-        html += f"<pre>{r.text[:3000]}</pre>"
-    except Exception as e:
-        html += f"<span class='bad'>❌ ERROR: {str(e)}</span>"
-    html += "</div>"
-    
-    # Check 5: Our parser
-    html += "<div class='box'><h2>5. Our Parser Test</h2>"
-    try:
-        from cricket.cricbuzz_api import CricbuzzAPI
-        live = CricbuzzAPI.get_live_matches(api_key)
-        upcoming = CricbuzzAPI.get_upcoming_matches(api_key)
-        recent = CricbuzzAPI.get_recent_matches(api_key)
-        html += f"<p>Live: <span class='ok'>{len(live)}</span></p>"
-        html += f"<p>Upcoming: <span class='ok'>{len(upcoming)}</span></p>"
-        html += f"<p>Recent: <span class='ok'>{len(recent)}</span></p>"
-        
-        if live or upcoming or recent:
-            html += "<h3>Sample Parsed Match:</h3><pre>"
-            import json
-            sample = (live + upcoming + recent)[0] if (live + upcoming + recent) else {}
-            html += json.dumps(sample, indent=2, default=str)
-            html += "</pre>"
-    except Exception as e:
-        import traceback
-        html += f"<span class='bad'>❌ Parser Error: {str(e)}</span>"
-        html += f"<pre>{traceback.format_exc()}</pre>"
-    html += "</div>"
-    
-    # Check 6: Database
-    html += "<div class='box'><h2>6. Database Cricket Matches</h2>"
-    try:
-        conn = get_db(); cur = conn.cursor()
-        cur.execute("SELECT COUNT(*) as c FROM cricket_matches")
-        count = cur.fetchone()['c']
-        html += f"<p>Total in DB: <span class='ok'>{count}</span></p>"
-        cur.execute("SELECT match_id, team1_short, team2_short, status, last_updated FROM cricket_matches ORDER BY last_updated DESC LIMIT 5")
-        rows = cur.fetchall()
-        html += "<table border='1' style='color:#fff;border-collapse:collapse;width:100%;'>"
-        html += "<tr><th>ID</th><th>Teams</th><th>Status</th><th>Updated</th></tr>"
-        for r in rows:
-            html += f"<tr><td>{r['match_id']}</td><td>{r['team1_short']} vs {r['team2_short']}</td><td>{r['status']}</td><td>{r['last_updated']}</td></tr>"
-        html += "</table>"
-        cur.close(); conn.close()
-    except Exception as e:
-        html += f"<span class='bad'>❌ DB Error: {str(e)}</span>"
-    html += "</div>"
-    
-    html += "<div class='box'><h2>Actions</h2>"
-    html += "<p><a href='/admin/cricket' style='color:#0af;'>← Back to Cricket Admin</a></p>"
-    html += "</div>"
-    
-    html += "</body></html>"
-    return html
-
 @app.after_request
 def add_no_cache_headers(response):
     if request.path.startswith('/admin') or request.path.startswith('/api/') or request.path == '/whichdb':
@@ -283,7 +163,6 @@ def safe_float(val, default=0.0):
         return default
 
 def get_client_ip():
-    """Get real client IP for activity logging"""
     try:
         if request.headers.get('X-Forwarded-For'):
             return request.headers.get('X-Forwarded-For').split(',')[0].strip()
@@ -292,12 +171,10 @@ def get_client_ip():
         return 'unknown'
 
 # ================================================================
-# API HELPER - Fresh session per call
+# API HELPER
 # ================================================================
 def api_call_with_retry(url, params, max_retries=3, delay=2, token=None):
-    """Create FRESH session for every request"""
     last_error = None
-    
     for attempt in range(max_retries):
         try:
             session_req = requests.Session()
@@ -309,34 +186,23 @@ def api_call_with_retry(url, params, max_retries=3, delay=2, token=None):
                 "Content-Type": "application/x-www-form-urlencoded",
                 "Accept": "*/*"
             }
-            
             if token:
                 headers['web-token'] = token
                 headers['app-token'] = token
-            
             session_req.headers.update(headers)
-            
             if token:
                 session_req.cookies.set('token', token, domain='mantripk.com')
-            
             logger.info(f"🔵 API [{attempt+1}/{max_retries}]: {url.split('/')[-1]}")
-            
             r = session_req.post(url, params=params, timeout=30)
-            
             logger.info(f"🟢 Status: {r.status_code} | Response: {r.text[:200]}")
-            
             data = r.json()
-            
             if data.get('res') == 1 or data.get('res') == '1':
                 return data
-            
             last_error = data
             err_msg = (data.get('resMsg', '') or '').lower()
-            
             if any(x in err_msg for x in ['code', 'otp', 'verification',
                                            'already', 'exist', 'registered']):
                 return data
-            
             if attempt < max_retries - 1:
                 time.sleep(delay)
         except Exception as e:
@@ -344,14 +210,11 @@ def api_call_with_retry(url, params, max_retries=3, delay=2, token=None):
             last_error = {"res": 0, "resMsg": str(e)}
             if attempt < max_retries - 1:
                 time.sleep(delay)
-    
     return last_error or {"res": 0, "resMsg": "Failed after retries"}
 
 
 def api_call_authenticated(login_url, login_params, target_url, target_params, max_retries=3, delay=2):
-    """Login and call authenticated endpoint in SAME session."""
     last_error = None
-    
     for attempt in range(max_retries):
         try:
             persistent_session = requests.Session()
@@ -363,47 +226,36 @@ def api_call_authenticated(login_url, login_params, target_url, target_params, m
                 "Content-Type": "application/x-www-form-urlencoded",
                 "Accept": "*/*"
             })
-            
             logger.info(f"🔵 Auth Login: {login_url.split('/')[-1]}")
             login_r = persistent_session.post(login_url, params=login_params, timeout=30)
             login_result = login_r.json()
             logger.info(f"🟢 Login Status: {login_r.status_code}")
-            
             token = ''
             if login_result.get('res') == 1:
                 token = login_result.get('obj', {}).get('token', '')
-            
             if not token:
-                logger.error(f"❌ No token from login: {login_r.text[:200]}")
+                logger.error(f"❌ No token: {login_r.text[:200]}")
                 if attempt < max_retries - 1:
                     time.sleep(delay)
                     continue
-                return {"res": 0, "resMsg": "Login failed - no token received"}
-            
+                return {"res": 0, "resMsg": "Login failed"}
             persistent_session.headers.update({
                 'web-token': token,
                 'app-token': token
             })
             persistent_session.cookies.set('token', token, domain='mantripk.com')
-            
             logger.info(f"🔵 Auth Call: {target_url.split('/')[-1]}")
             r = persistent_session.post(target_url, params=target_params, timeout=30)
-            
             logger.info(f"🟢 Target Status: {r.status_code} | Response: {r.text[:200]}")
-            
             data = r.json()
-            
             if data.get('res') == 1 or data.get('res') == '1':
                 return data
-            
             last_error = data
             err_msg = (data.get('resMsg', '') or '').lower()
-            
             if any(x in err_msg for x in ['code', 'otp', 'verification',
                                            'already', 'exist', 'registered',
                                            'invalid', 'expire']):
                 return data
-            
             if attempt < max_retries - 1:
                 time.sleep(delay)
         except Exception as e:
@@ -411,7 +263,6 @@ def api_call_authenticated(login_url, login_params, target_url, target_params, m
             last_error = {"res": 0, "resMsg": str(e)}
             if attempt < max_retries - 1:
                 time.sleep(delay)
-    
     return last_error or {"res": 0, "resMsg": "Failed after retries"}
 
 
@@ -446,11 +297,9 @@ def get_referral_breakdown(user_id):
         ''', (min_tasks, user_id))
         all_refs = cur.fetchall()
         cur.close(); conn.close()
-        
         total = len(all_refs)
         valid = sum(1 for r in all_refs if r['is_valid'])
         invalid = total - valid
-        
         return {
             'total': total,
             'valid': valid,
@@ -467,7 +316,6 @@ def check_withdrawal_eligibility_smart(user_id, amount):
     try:
         if get_setting('withdrawal_referral_required', 'true').lower() != 'true':
             return True, 0, 0, "OK"
-        
         tiers_str = get_setting('withdrawal_referral_tiers', '120:0,500:2,1000:5,2000:8,5000:15')
         tiers = []
         try:
@@ -477,24 +325,19 @@ def check_withdrawal_eligibility_smart(user_id, amount):
             tiers.sort(key=lambda x: x[0])
         except Exception:
             tiers = [(120, 0), (500, 2), (1000, 5), (2000, 8), (5000, 15)]
-        
         required = 0
         for tier_amount, tier_refs in tiers:
             if amount >= tier_amount:
                 required = tier_refs
-        
         current_valid = count_valid_referrals(user_id)
-        
         if current_valid >= required:
             return True, required, current_valid, "OK"
-        
         needed_more = required - current_valid
         min_tasks = safe_int(get_setting('valid_referral_min_tasks', '2'), 2)
         message = (f'⚠️ You need {required} VALID referrals to withdraw ₹{amount:.0f}. '
                   f'You have {current_valid} valid ({needed_more} more needed). '
                   f'A valid referral = friend who completed {min_tasks}+ tasks.')
         return False, required, current_valid, message
-        
     except Exception as e:
         logger.error(f"check_withdrawal_eligibility_smart error: {e}")
         return True, 0, 0, "OK"
@@ -580,7 +423,7 @@ def admin_required(f):
     return decorated
 
 # ================================================================
-# DEBUG ROUTE
+# DEBUG ROUTES
 # ================================================================
 @app.route('/whichdb')
 def whichdb():
@@ -589,7 +432,6 @@ def whichdb():
     is_pooled = '-pooler' in db_url
     is_neon = 'neon.tech' in db_url
     is_railway = 'railway' in db_url or 'rlwy.net' in db_url
-    
     try:
         conn = get_db()
         cur = conn.cursor()
@@ -599,15 +441,14 @@ def whichdb():
         latest = cur.fetchall()
         cur.close()
         conn.close()
-        
         html = f"""
-        <html><head><title>Database Check</title>
+        <html><head><title>DB Check</title>
         <style>body{{font-family:Arial;padding:30px;background:#0a0a0a;color:#fff;}}
         .box{{background:#1a1a1a;padding:20px;border-radius:10px;margin:15px 0;}}
         .ok{{color:#10b981;font-weight:bold;}} .bad{{color:#ef4444;font-weight:bold;}}
         table{{border-collapse:collapse;width:100%;}} th,td{{padding:10px;border:1px solid #333;}}
         </style></head><body>
-        <h1>🔍 Database Check</h1>
+        <h1>🔍 DB Check</h1>
         <div class="box"><p>Host: {host}</p>
         <p>Neon: <span class="{'ok' if is_neon else 'bad'}">{'YES' if is_neon else 'NO'}</span></p>
         <p>Total Users: <b>{total}</b></p></div>
@@ -672,9 +513,7 @@ def index():
         deposits = cur.fetchall()
         cur.close(); conn.close()
         daily_info = get_daily_claim_info(session['user_id'])
-        
         valid_refs = count_valid_referrals(session['user_id'])
-        
         settings = {
             'task_reward': get_setting('task_reward', '20'),
             'min_withdrawal': get_setting('min_withdrawal', '120'),
@@ -729,15 +568,11 @@ def login():
             session['user_id'] = user['id']
             session['username'] = user['username']
             session['task_steps'] = {}
-            
-            # Log activity
             try:
-                ActivityLogger.log_safe(user['id'], 'login', 
-                                        f'User logged in',
+                ActivityLogger.log_safe(user['id'], 'login', 'User logged in',
                                         0, None, None, get_client_ip())
             except Exception:
                 pass
-            
             return jsonify({'success': True})
         except Exception as e:
             logger.error(f"login error: {e}")
@@ -788,15 +623,11 @@ def register_user():
             session['user_id'] = uid
             session['username'] = username
             session['task_steps'] = {}
-            
-            # Log activity
             try:
-                ActivityLogger.log_safe(uid, 'register', 
-                                        f'New account registered',
+                ActivityLogger.log_safe(uid, 'register', 'New account registered',
                                         0, None, None, get_client_ip())
             except Exception:
                 pass
-            
             return jsonify({'success': True, 'referral_bonus': referral_used,
                            'bonus_amount': bonus_amount})
         except Exception as e:
@@ -911,7 +742,6 @@ def referral_data():
             WHERE rt.referrer_id = %s ORDER BY rt.created_at DESC LIMIT 50
         ''', (session['user_id'],))
         txns = cur.fetchall()
-        
         min_tasks = safe_int(get_setting('valid_referral_min_tasks', '2'), 2)
         cur.execute('''
             SELECT id, username, created_at, tasks_completed,
@@ -920,10 +750,8 @@ def referral_data():
         ''', (min_tasks, session['user_id']))
         referred = cur.fetchall()
         cur.close(); conn.close()
-        
         valid_count = sum(1 for r in referred if r['is_valid'])
         invalid_count = len(referred) - valid_count
-        
         return jsonify({
             'success': True,
             'referral_code': user['referral_code'] or '',
@@ -1066,10 +894,8 @@ def add_bank_card():
         code = d.get('code', '')
         password = get_setting('task_account_password', 'quantum')
         ph = md5(password)
-        
         login_url = f"{BASE_URL}/user/login"
         login_params = {"mobile": mobile, "password": ph}
-        
         target_url = f"{BASE_URL}/cash/addBankCard"
         target_params = {
             "mobileNumber": mobile,
@@ -1081,10 +907,8 @@ def add_bank_card():
             "actualName": get_setting('bank_holder_name', ''),
             "code": code
         }
-        
         result = api_call_authenticated(login_url, login_params, target_url, target_params,
                                         max_retries=3, delay=2)
-        
         msg = (result.get('resMsg', '') or '').lower()
         is_success = (result.get('res') == 1 or result.get('res') == '1')
         is_already_exists = (('exist' in msg or 'already' in msg) and
@@ -1106,19 +930,14 @@ def change_withdraw_psw():
         code = d.get('code', '')
         password = get_setting('task_account_password', 'quantum')
         ph_login = md5(password)
-        
         pw = get_setting('withdraw_password', 'quantum123')
         ph = md5(pw)
-        
         login_url = f"{BASE_URL}/user/login"
         login_params = {"mobile": mobile, "password": ph_login}
-        
         target_url = f"{BASE_URL}/user/changeWithdrawPsw"
         target_params = {"mobile": mobile, "code": code, "password": ph}
-        
         result = api_call_authenticated(login_url, login_params, target_url, target_params,
                                         max_retries=3, delay=2)
-        
         if result.get('res') == 1 or result.get('res') == '1':
             mark_step_done(mobile, 'step4_password_set', result)
         return jsonify(result)
@@ -1163,15 +982,12 @@ def task_complete():
             process_referral_commission(task_id, session['user_id'], reward)
         except Exception as ce:
             logger.error(f"commission error: {ce}")
-        
-        # Log activity
         try:
             ActivityLogger.log_safe(session['user_id'], 'task_completed',
                                     f'Completed task for mobile +91{clean}',
                                     reward, task_id, None, get_client_ip())
         except Exception:
             pass
-        
         daily_info = get_daily_claim_info(session['user_id'])
         try:
             conn2 = get_db(); cur2 = conn2.cursor()
@@ -1179,14 +995,12 @@ def task_complete():
                         (session['user_id'],))
             updated_user = cur2.fetchone()
             cur2.close(); conn2.close()
-            
             if updated_user and updated_user['referred_by']:
                 min_tasks = safe_int(get_setting('valid_referral_min_tasks', '2'), 2)
                 if updated_user['tasks_completed'] == min_tasks:
-                    logger.info(f"User {session['user_id']} just became a VALID referral")
+                    logger.info(f"User {session['user_id']} became VALID referral")
         except Exception:
             updated_user = None
-        
         return jsonify({
             'success': True, 'earned': reward, 'daily_info': daily_info,
             'new_balance': round(safe_float(updated_user['balance']), 2) if updated_user else None,
@@ -1216,10 +1030,8 @@ def check_withdrawal_api():
         if user and user['bank_blocked']:
             return jsonify({'success': False, 'blocked': True,
                           'message': f'Your bank is blocked. Reason: {user["bank_block_reason"] or "Contact support"}'})
-        
         can_withdraw, required, current, message = check_withdrawal_eligibility_smart(
             session['user_id'], amount)
-        
         return jsonify({
             'success': True, 'can_withdraw': can_withdraw,
             'required_referrals': required, 'current_referrals': current,
@@ -1264,16 +1076,13 @@ def withdrawal_request():
             cur.close(); conn.close()
             return jsonify({'success': False,
                           'message': '❌ This bank account is already linked to another user!'})
-        
         can_withdraw, required, current, message = check_withdrawal_eligibility_smart(
             session['user_id'], amount)
-        
         if not can_withdraw:
             cur.close(); conn.close()
             return jsonify({'success': False, 'referral_required': True,
                           'required_referrals': required, 'current_referrals': current,
                           'needed_more': required - current, 'message': message})
-        
         lock_bank_account(session['user_id'], bank_acc, ifsc, holder_name, bank_name)
         cur.execute(
             'INSERT INTO withdrawals '
@@ -1286,15 +1095,12 @@ def withdrawal_request():
             'UPDATE users SET balance = balance - %s, total_withdrawn = total_withdrawn + %s WHERE id = %s',
             (amount, amount, session['user_id']))
         conn.commit(); cur.close(); conn.close()
-        
-        # Log activity
         try:
             ActivityLogger.log_safe(session['user_id'], 'withdrawal_requested',
                                     f'Withdrawal request ₹{amount:.0f} to {bank_name}',
                                     amount, wid, None, get_client_ip())
         except Exception:
             pass
-        
         return jsonify({'success': True,
                        'message': f'₹{amount:.0f} withdrawal submitted! Processed in 24-48 hours.'})
     except Exception as e:
@@ -1406,8 +1212,6 @@ def admin_dashboard():
             total_bets_count = 0
             total_bet_amount = 0
             total_win_amount = 0
-        
-        # Cricket stats
         try:
             cur.execute('SELECT COUNT(*) AS c FROM cricket_bets')
             total_cricket_bets = cur.fetchone()['c']
@@ -1421,7 +1225,6 @@ def admin_dashboard():
             total_cricket_wagered = 0
             total_cricket_paid = 0
             cricket_profit = 0
-        
         cur.close(); conn.close()
         return render_template('admin/dashboard.html',
             users=[dict(u) for u in users],
@@ -1481,10 +1284,8 @@ def admin_get_user(uid):
         cur.execute('SELECT * FROM daily_claims WHERE user_id = %s ORDER BY claimed_at DESC LIMIT 10', (uid,))
         daily_claims = cur.fetchall()
         cur.close(); conn.close()
-        
         valid_refs = count_valid_referrals(uid)
         ref_breakdown = get_referral_breakdown(uid)
-        
         return jsonify({
             'success': True,
             'user': dict(user) if user else {},
@@ -1634,14 +1435,11 @@ def admin_add_balance():
         conn = get_db(); cur = conn.cursor()
         cur.execute('UPDATE users SET balance=balance+%s WHERE id=%s', (amount, uid))
         conn.commit(); cur.close(); conn.close()
-        
         try:
             ActivityLogger.log_safe(uid, 'admin_balance_added',
-                                    f'Admin added ₹{amount:.0f} to balance',
-                                    amount)
+                                    f'Admin added ₹{amount:.0f} to balance', amount)
         except Exception:
             pass
-        
         return jsonify({'success': True, 'message': f'₹{amount:.0f} added!'})
     except Exception as e:
         logger.error(f"admin_add_balance error: {e}")
@@ -1864,14 +1662,12 @@ def admin_approve_deposit(did):
                    (dep['amount'], dep['amount'], dep['user_id']))
         cur.execute("UPDATE deposits SET status=%s, approved_at=NOW() WHERE id=%s", ('approved', did))
         conn.commit(); cur.close(); conn.close()
-        
         try:
             ActivityLogger.log_safe(dep['user_id'], 'deposit_approved',
                                     f'Deposit ₹{dep["amount"]:.0f} approved',
                                     float(dep['amount']), did)
         except Exception:
             pass
-        
         return jsonify({'success': True, 'message': f'₹{dep["amount"]:.0f} deposit approved!'})
     except Exception as e:
         logger.error(f"admin_approve_deposit error: {e}")
@@ -2118,14 +1914,12 @@ def deposit_create():
                        (session['user_id'], amount, utr, 'pending'))
             dep_id = cur.fetchone()['id']
         conn.commit(); cur.close(); conn.close()
-        
         try:
             ActivityLogger.log_safe(session['user_id'], 'deposit_requested',
                                     f'Deposit request ₹{amount:.0f} UTR:{utr}',
                                     amount, dep_id, None, get_client_ip())
         except Exception:
             pass
-        
         return jsonify({'success': True,
                        'message': f'✅ Deposit of ₹{int(amount):,} submitted! Verified in ~30 mins.'})
     except Exception as e:
@@ -2592,36 +2386,26 @@ def color_game_page():
 
 
 # ================================================================
-# ═══════════════════════════════════════════════════════════════
 # CRICKET BETTING MODULE
-# ═══════════════════════════════════════════════════════════════
 # ================================================================
-
 CRICKET_CACHE = {'matches': [], 'last_fetch': 0}
 CRICKET_CACHE_LOCK = threading.Lock()
 
 
 def get_cricket_matches_cached():
-    """Fetch matches with caching to reduce API calls"""
     with CRICKET_CACHE_LOCK:
         refresh_seconds = safe_int(get_setting('cricket_refresh_seconds', '30'), 30)
         now = time.time()
-        
         if now - CRICKET_CACHE['last_fetch'] < refresh_seconds and CRICKET_CACHE['matches']:
             return CRICKET_CACHE['matches']
-        
         api_key = get_setting('cricket_api_key', '')
         if not api_key:
             return CRICKET_CACHE['matches'] or []
-        
         try:
             live = CricbuzzAPI.get_live_matches(api_key)
             upcoming = CricbuzzAPI.get_upcoming_matches(api_key)
             recent = CricbuzzAPI.get_recent_matches(api_key)
-            
             all_matches = list(live) + list(upcoming[:15]) + list(recent[:10])
-            
-            # Update DB cache
             try:
                 conn = get_db(); cur = conn.cursor()
                 for m in all_matches:
@@ -2657,17 +2441,13 @@ def get_cricket_matches_cached():
                         logger.error(f"cricket match insert error: {ins_err}")
                         continue
                 conn.commit()
-                
-                # Auto-settle completed matches
                 try:
                     settle_completed_matches(conn, all_matches)
                 except Exception as se:
                     logger.error(f"auto-settle error: {se}")
-                
                 cur.close(); conn.close()
             except Exception as db_err:
                 logger.error(f"cricket cache DB error: {db_err}")
-            
             CRICKET_CACHE['matches'] = all_matches
             CRICKET_CACHE['last_fetch'] = now
             return all_matches
@@ -2677,25 +2457,20 @@ def get_cricket_matches_cached():
 
 
 def settle_completed_matches(conn, matches):
-    """Auto-settle bets when match completes"""
     try:
         cur = conn.cursor()
         try:
             for m in matches:
                 if m['status'] != 'completed':
                     continue
-                
                 status_text = (m.get('status_text') or '').lower()
                 if not status_text:
                     continue
-                
                 winner = None
                 t1_short = (m.get('team1_short') or '').lower()
                 t2_short = (m.get('team2_short') or '').lower()
                 t1_name = (m.get('team1_name') or '').lower()
                 t2_name = (m.get('team2_name') or '').lower()
-                
-                # Detect winner from status text
                 if 'won' in status_text or 'win' in status_text or 'beat' in status_text:
                     if t1_name and t1_name in status_text:
                         winner = m.get('team1_short')
@@ -2705,8 +2480,6 @@ def settle_completed_matches(conn, matches):
                         winner = m.get('team1_short')
                     elif t2_short and t2_short in status_text:
                         winner = m.get('team2_short')
-                
-                # Handle abandoned/no result → refund
                 if any(x in status_text for x in ['abandon', 'no result', 'cancelled', 'washed']):
                     cur.execute('SELECT match_winner FROM cricket_matches WHERE match_id=%s', (m['match_id'],))
                     row = cur.fetchone()
@@ -2715,7 +2488,6 @@ def settle_completed_matches(conn, matches):
                         BetProcessor.refund_match_bets(conn, m['match_id'], 'Match abandoned/no result')
                         logger.info(f"Refunded match {m['match_id']} - abandoned")
                     continue
-                
                 if winner:
                     cur.execute('SELECT match_winner FROM cricket_matches WHERE match_id=%s', (m['match_id'],))
                     row = cur.fetchone()
@@ -2723,8 +2495,7 @@ def settle_completed_matches(conn, matches):
                         cur.execute('UPDATE cricket_matches SET match_winner=%s WHERE match_id=%s',
                                    (winner, m['match_id']))
                         result = BetProcessor.settle_match_bets(conn, m['match_id'], winner, 'match_winner')
-                        logger.info(f"Auto-settled match {m['match_id']}, winner: {winner}, "
-                                    f"settled: {result['settled']}, payout: {result['total_payout']}")
+                        logger.info(f"Auto-settled match {m['match_id']}, winner: {winner}")
             conn.commit()
         finally:
             cur.close()
@@ -2732,9 +2503,7 @@ def settle_completed_matches(conn, matches):
         logger.error(f"settle_completed_matches error: {e}")
 
 
-# ═══════════════════════════════════════════════════
-# CRICKET USER PAGES
-# ═══════════════════════════════════════════════════
+# ═══ CRICKET USER PAGES ═══
 @app.route('/cricket')
 @login_required
 def cricket_page():
@@ -2759,19 +2528,15 @@ def cricket_match_detail(match_id):
     if get_setting('cricket_enabled', 'false').lower() != 'true':
         return redirect(url_for('index'))
     try:
-        # Force refresh
         get_cricket_matches_cached()
-        
         conn = get_db(); cur = conn.cursor()
         cur.execute('SELECT * FROM users WHERE id=%s', (session['user_id'],))
         user = cur.fetchone()
         cur.execute('SELECT * FROM cricket_matches WHERE match_id=%s', (match_id,))
         match = cur.fetchone()
         cur.close(); conn.close()
-        
         if not match:
             return redirect(url_for('cricket_page'))
-        
         return render_template('cricket/match_detail.html',
             user=dict(user), match=dict(match),
             support_telegram=get_setting('support_telegram', 'https://t.me/yourusername'))
@@ -2816,9 +2581,7 @@ def cricket_history_page():
         return render_template('errors/500.html'), 500
 
 
-# ═══════════════════════════════════════════════════
-# CRICKET USER APIs
-# ═══════════════════════════════════════════════════
+# ═══ CRICKET USER APIs ═══
 @app.route('/api/cricket/matches')
 @login_required
 def api_cricket_matches():
@@ -2826,11 +2589,9 @@ def api_cricket_matches():
         return jsonify({'success': False, 'message': 'Cricket disabled'})
     try:
         matches = get_cricket_matches_cached()
-        
         live = [m for m in matches if m['status'] == 'live']
         upcoming = [m for m in matches if m['status'] == 'upcoming']
         recent = [m for m in matches if m['status'] == 'completed']
-        
         return jsonify({
             'success': True,
             'live': live,
@@ -2849,34 +2610,24 @@ def api_cricket_match_detail(match_id):
     if get_setting('cricket_enabled', 'false').lower() != 'true':
         return jsonify({'success': False})
     try:
-        # Refresh cache
         get_cricket_matches_cached()
-        
         conn = get_db(); cur = conn.cursor()
         cur.execute('SELECT * FROM cricket_matches WHERE match_id=%s', (match_id,))
         match = cur.fetchone()
-        
         if not match:
             cur.close(); conn.close()
             return jsonify({'success': False, 'message': 'Match not found'})
-        
         match_dict = dict(match)
-        
         house_margin = safe_float(get_setting('cricket_house_margin', '12'))
-        
-        # Match winner odds
         mw_exposure = BetProcessor.get_exposure(conn, match_id, 'match_winner')
         exp_data = {
             'team1': mw_exposure.get(match['team1_short'], {'bets': 0, 'exposure': 0}),
             'team2': mw_exposure.get(match['team2_short'], {'bets': 0, 'exposure': 0}),
         }
-        
         user_stats = BetProcessor.get_user_stats(conn, session['user_id'])
         new_user_boost = get_setting('cricket_new_user_boost', 'true').lower() == 'true'
         vip_penalty = get_setting('cricket_vip_penalty', 'true').lower() == 'true'
-        
         markets = {}
-        
         if (get_setting('cricket_match_winner_enabled', 'true').lower() == 'true' 
             and match['status'] != 'completed' and match['is_bettable']):
             mw_odds = OddsEngine.get_match_winner_odds(match_dict, exp_data, house_margin)
@@ -2900,7 +2651,6 @@ def api_cricket_match_detail(match_id):
                     },
                 ]
             }
-        
         if (get_setting('cricket_toss_winner_enabled', 'true').lower() == 'true'
             and match['status'] == 'upcoming' and match['is_bettable']):
             toss_exposure = BetProcessor.get_exposure(conn, match_id, 'toss_winner')
@@ -2919,8 +2669,6 @@ def api_cricket_match_detail(match_id):
                      'flag': match['team2_flag'], 'odds': toss_odds['team2']},
                 ]
             }
-        
-        # User's bets on this match
         cur.execute('''
             SELECT * FROM cricket_bets 
             WHERE user_id=%s AND match_id=%s 
@@ -2938,12 +2686,9 @@ def api_cricket_match_detail(match_id):
                 if k in bd:
                     bd[k] = safe_float(bd[k])
             my_bets.append(bd)
-        
         cur.execute('SELECT balance FROM users WHERE id=%s', (session['user_id'],))
         balance = safe_float(cur.fetchone()['balance'])
-        
         cur.close(); conn.close()
-        
         return jsonify({
             'success': True,
             'match': {
@@ -2985,7 +2730,6 @@ def api_cricket_match_detail(match_id):
 def api_cricket_place_bet():
     if get_setting('cricket_enabled', 'false').lower() != 'true':
         return jsonify({'success': False, 'message': 'Cricket betting disabled'})
-    
     try:
         data = request.json or {}
         match_id = str(data.get('match_id', '')).strip()
@@ -2993,65 +2737,51 @@ def api_cricket_place_bet():
         selection = str(data.get('selection', '')).strip()
         amount = safe_float(data.get('amount', 0))
         expected_odds = safe_float(data.get('odds', 0))
-        
         if not all([match_id, market_type, selection]) or amount <= 0:
             return jsonify({'success': False, 'message': 'Invalid bet data'})
-        
         min_bet = safe_float(get_setting('cricket_min_bet', '10'))
         max_bet = safe_float(get_setting('cricket_max_bet', '5000'))
         max_per_match = safe_float(get_setting('cricket_max_bet_per_match', '10000'))
         max_exposure = safe_float(get_setting('cricket_max_exposure_per_market', '100000'))
         max_daily_win = safe_float(get_setting('cricket_max_daily_win_user', '50000'))
-        
         if amount < min_bet:
             return jsonify({'success': False, 'message': f'Minimum bet ₹{min_bet:.0f}'})
         if amount > max_bet:
             return jsonify({'success': False, 'message': f'Maximum bet ₹{max_bet:.0f}'})
-        
         conn = get_db(); cur = conn.cursor()
-        
         cur.execute('SELECT * FROM cricket_matches WHERE match_id=%s', (match_id,))
         match = cur.fetchone()
         if not match:
             cur.close(); conn.close()
             return jsonify({'success': False, 'message': 'Match not found'})
-        
         if match['status'] == 'completed':
             cur.close(); conn.close()
             return jsonify({'success': False, 'message': 'Match already completed'})
-        
         if not match['is_bettable']:
             cur.close(); conn.close()
-            return jsonify({'success': False, 'message': 'Betting suspended for this match'})
-        
+            return jsonify({'success': False, 'message': 'Betting suspended'})
         cur.execute('SELECT balance FROM users WHERE id=%s', (session['user_id'],))
         user = cur.fetchone()
         balance = safe_float(user['balance'])
         if balance < amount:
             cur.close(); conn.close()
             return jsonify({'success': False, 'message': 'Insufficient balance. Please deposit.'})
-        
         ok, current = BetProcessor.check_user_match_bet_limit(
             conn, session['user_id'], match_id, amount, max_per_match)
         if not ok:
             cur.close(); conn.close()
             return jsonify({'success': False, 
                 'message': f'You already bet ₹{current:.0f} on this match. Max ₹{max_per_match:.0f} per match.'})
-        
         user_stats = BetProcessor.get_user_stats(conn, session['user_id'])
         if user_stats['today_won'] >= max_daily_win:
             cur.close(); conn.close()
             return jsonify({'success': False, 
-                'message': f'Daily win limit ₹{max_daily_win:.0f} reached. Try tomorrow.'})
-        
-        # Recalculate odds server-side (prevent tampering)
+                'message': f'Daily win limit ₹{max_daily_win:.0f} reached.'})
         house_margin = safe_float(get_setting('cricket_house_margin', '12'))
         match_dict = dict(match)
         exposure = BetProcessor.get_exposure(conn, match_id, market_type)
-        
         current_odds = 0
         selection_label = selection
-        
         if market_type == 'match_winner':
             exp_data = {
                 'team1': exposure.get(match['team1_short'], {'bets': 0, 'exposure': 0}),
@@ -3064,12 +2794,10 @@ def api_cricket_place_bet():
             elif selection == match['team2_short']:
                 current_odds = odds_calc['team2']
                 selection_label = match['team2_name']
-            
             new_user_boost = get_setting('cricket_new_user_boost', 'true').lower() == 'true'
             vip_penalty = get_setting('cricket_vip_penalty', 'true').lower() == 'true'
             current_odds = OddsEngine.apply_user_adjustments(
                 current_odds, user_stats, new_user_boost, vip_penalty)
-        
         elif market_type == 'toss_winner':
             toss_exp_data = {
                 'team1': exposure.get(match['team1_short'], {'bets': 0, 'exposure': 0}),
@@ -3082,33 +2810,24 @@ def api_cricket_place_bet():
             elif selection == match['team2_short']:
                 current_odds = toss['team2']
                 selection_label = match['team2_name']
-        
         if current_odds <= 0:
             cur.close(); conn.close()
             return jsonify({'success': False, 'message': 'Invalid selection'})
-        
-        # Odds movement protection
         if expected_odds > 0 and abs(current_odds - expected_odds) / expected_odds > 0.10:
             cur.close(); conn.close()
             return jsonify({'success': False, 
-                'message': f'Odds changed to {current_odds}. Please review and try again.',
+                'message': f'Odds changed to {current_odds}. Please try again.',
                 'new_odds': current_odds})
-        
         potential_win = round(amount * current_odds, 2)
-        
-        # Exposure check
         current_selection_exposure = exposure.get(selection, {}).get('exposure', 0)
         ok, new_exp = OddsEngine.check_exposure_limit(
             current_selection_exposure, potential_win, max_exposure)
         if not ok:
             cur.close(); conn.close()
             return jsonify({'success': False, 
-                'message': 'This market is fully booked. Try a smaller amount or another selection.'})
-        
-        # PLACE BET
+                'message': 'This market is fully booked. Try smaller amount.'})
         cur.execute('UPDATE users SET balance = balance - %s, cricket_total_bet = cricket_total_bet + %s, cricket_bets_count = cricket_bets_count + 1 WHERE id=%s',
                    (amount, amount, session['user_id']))
-        
         cur.execute('''
             INSERT INTO cricket_bets 
             (user_id, match_id, market_type, selection, selection_label,
@@ -3118,14 +2837,10 @@ def api_cricket_place_bet():
         ''', (session['user_id'], match_id, market_type, selection, selection_label,
               amount, current_odds, potential_win, match['match_desc'],
               match['team1_short'], match['team2_short']))
-        
         bet_id = cur.fetchone()['id']
         conn.commit()
-        
         cur.execute('SELECT balance FROM users WHERE id=%s', (session['user_id'],))
         new_balance = safe_float(cur.fetchone()['balance'])
-        
-        # Log activity
         try:
             cur.execute('''
                 INSERT INTO user_activity_log 
@@ -3137,9 +2852,7 @@ def api_cricket_place_bet():
             conn.commit()
         except Exception:
             pass
-        
         cur.close(); conn.close()
-        
         return jsonify({
             'success': True,
             'message': f'✅ Bet placed: ₹{amount:.0f} @ {current_odds} on {selection_label}',
@@ -3162,19 +2875,14 @@ def api_cricket_my_bets():
         page = request.args.get('page', 1, type=int)
         per_page = 20
         offset = (page - 1) * per_page
-        
         conn = get_db(); cur = conn.cursor()
-        
         where = 'WHERE user_id = %s'
         params = [session['user_id']]
-        
         if status_filter != 'all':
             where += ' AND status = %s'
             params.append(status_filter)
-        
         cur.execute(f'SELECT COUNT(*) as c FROM cricket_bets {where}', params)
         total = cur.fetchone()['c']
-        
         cur.execute(f'''
             SELECT * FROM cricket_bets 
             {where}
@@ -3182,7 +2890,6 @@ def api_cricket_my_bets():
             LIMIT %s OFFSET %s
         ''', params + [per_page, offset])
         bets = cur.fetchall()
-        
         cur.execute('''
             SELECT COUNT(*) as total_bets,
                    COALESCE(SUM(amount), 0) as total_wagered,
@@ -3193,9 +2900,7 @@ def api_cricket_my_bets():
             FROM cricket_bets WHERE user_id = %s
         ''', (session['user_id'],))
         summary = cur.fetchone()
-        
         cur.close(); conn.close()
-        
         return jsonify({
             'success': True,
             'bets': [{
@@ -3236,28 +2941,23 @@ def api_cricket_my_bets():
 @app.route('/api/cricket/my_history')
 @login_required
 def api_cricket_my_history():
-    """User's complete cricket activity history"""
     try:
         page = request.args.get('page', 1, type=int)
         per_page = 30
         offset = (page - 1) * per_page
-        
         conn = get_db(); cur = conn.cursor()
         cur.execute('''
             SELECT COUNT(*) as c FROM user_activity_log 
             WHERE user_id = %s AND activity_type LIKE 'cricket%%'
         ''', (session['user_id'],))
         total = cur.fetchone()['c']
-        
         cur.execute('''
             SELECT * FROM user_activity_log 
             WHERE user_id = %s AND activity_type LIKE 'cricket%%'
             ORDER BY created_at DESC LIMIT %s OFFSET %s
         ''', (session['user_id'], per_page, offset))
         history = cur.fetchall()
-        
         cur.close(); conn.close()
-        
         return jsonify({
             'success': True,
             'history': [{
@@ -3278,54 +2978,38 @@ def api_cricket_my_history():
         return jsonify({'success': False, 'history': []})
 
 
-# ═══════════════════════════════════════════════════
-# CRICKET ADMIN PAGES
-# ═══════════════════════════════════════════════════
+# ═══ CRICKET ADMIN PAGES ═══
 @app.route('/admin/cricket')
 @admin_required
 def admin_cricket_page():
     try:
         conn = get_db(); cur = conn.cursor()
-        
         cur.execute('SELECT COUNT(*) as c FROM cricket_bets')
         total_bets = cur.fetchone()['c']
-        
         cur.execute("SELECT COALESCE(SUM(amount),0) as s FROM cricket_bets")
         total_wagered = safe_float(cur.fetchone()['s'])
-        
         cur.execute("SELECT COALESCE(SUM(actual_win),0) as s FROM cricket_bets WHERE status='won'")
         total_paid = safe_float(cur.fetchone()['s'])
-        
         cur.execute("SELECT COUNT(*) as c FROM cricket_bets WHERE status='pending'")
         pending_bets = cur.fetchone()['c']
-        
         cur.execute("SELECT COALESCE(SUM(potential_win),0) as s FROM cricket_bets WHERE status='pending'")
         exposure = safe_float(cur.fetchone()['s'])
-        
         cur.execute("SELECT COUNT(*) as c FROM cricket_bets WHERE status='won'")
         wins_count = cur.fetchone()['c']
-        
         cur.execute("SELECT COUNT(*) as c FROM cricket_bets WHERE status='lost'")
         losses_count = cur.fetchone()['c']
-        
         house_profit = total_wagered - total_paid
         profit_margin = (house_profit / total_wagered * 100) if total_wagered > 0 else 0
-        
         cur.execute('SELECT COUNT(*) as c FROM cricket_matches')
         total_matches = cur.fetchone()['c']
-        
         cur.execute("SELECT COUNT(*) as c FROM cricket_matches WHERE status='live'")
         live_matches = cur.fetchone()['c']
-        
-        # Recent bets
         cur.execute('''
             SELECT cb.*, u.username FROM cricket_bets cb
             JOIN users u ON u.id = cb.user_id
             ORDER BY cb.placed_at DESC LIMIT 100
         ''')
         recent_bets = cur.fetchall()
-        
-        # Active matches
         cur.execute('''
             SELECT cm.*, 
                    COUNT(cb.id) as bet_count,
@@ -3339,8 +3023,6 @@ def admin_cricket_page():
             LIMIT 30
         ''')
         active_matches = cur.fetchall()
-        
-        # Top cricket bettors
         cur.execute('''
             SELECT u.username, u.id,
                    COUNT(cb.id) as bet_count,
@@ -3353,9 +3035,7 @@ def admin_cricket_page():
             ORDER BY total_wagered DESC LIMIT 10
         ''')
         top_bettors = cur.fetchall()
-        
         cur.close(); conn.close()
-        
         return render_template('admin/cricket.html',
             total_bets=total_bets,
             total_wagered=total_wagered,
@@ -3401,9 +3081,7 @@ def admin_cricket_bets_page():
         offset = (page - 1) * per_page
         filter_status = request.args.get('status', 'all')
         filter_user = request.args.get('user', '')
-        
         conn = get_db(); cur = conn.cursor()
-        
         where_clauses = []
         params = []
         if filter_status != 'all':
@@ -3412,9 +3090,7 @@ def admin_cricket_bets_page():
         if filter_user:
             where_clauses.append('u.username ILIKE %s')
             params.append(f'%{filter_user}%')
-        
         where_sql = 'WHERE ' + ' AND '.join(where_clauses) if where_clauses else ''
-        
         cur.execute(f'''
             SELECT COUNT(*) as c FROM cricket_bets cb
             JOIN users u ON u.id = cb.user_id
@@ -3422,7 +3098,6 @@ def admin_cricket_bets_page():
         ''', params)
         total = cur.fetchone()['c']
         total_pages = max(1, (total + per_page - 1) // per_page)
-        
         cur.execute(f'''
             SELECT cb.*, u.username, u.email
             FROM cricket_bets cb
@@ -3431,9 +3106,7 @@ def admin_cricket_bets_page():
             ORDER BY cb.placed_at DESC LIMIT %s OFFSET %s
         ''', params + [per_page, offset])
         bets = cur.fetchall()
-        
         cur.close(); conn.close()
-        
         return render_template('admin/cricket_bets.html',
             bets=[dict(b) for b in bets],
             total=total, total_pages=total_pages, current_page=page,
@@ -3460,7 +3133,6 @@ def admin_cricket_matches_page():
         ''')
         matches = cur.fetchall()
         cur.close(); conn.close()
-        
         return render_template('admin/cricket_matches.html',
             matches=[dict(m) for m in matches])
     except Exception as e:
@@ -3478,20 +3150,17 @@ def admin_cricket_user_history(uid):
         if not user:
             cur.close(); conn.close()
             return redirect(url_for('admin_cricket_page'))
-        
         cur.execute('''
             SELECT * FROM cricket_bets WHERE user_id=%s
             ORDER BY placed_at DESC LIMIT 200
         ''', (uid,))
         bets = cur.fetchall()
-        
         cur.execute('''
             SELECT * FROM user_activity_log 
             WHERE user_id=%s 
             ORDER BY created_at DESC LIMIT 200
         ''', (uid,))
         activities = cur.fetchall()
-        
         cur.execute('''
             SELECT 
                 COUNT(*) as total_bets,
@@ -3503,9 +3172,7 @@ def admin_cricket_user_history(uid):
             FROM cricket_bets WHERE user_id=%s
         ''', (uid,))
         stats = cur.fetchone()
-        
         cur.close(); conn.close()
-        
         return render_template('admin/cricket_user_history.html',
             user=dict(user),
             bets=[dict(b) for b in bets],
@@ -3516,9 +3183,7 @@ def admin_cricket_user_history(uid):
         return render_template('errors/500.html'), 500
 
 
-# ═══════════════════════════════════════════════════
-# CRICKET ADMIN APIs
-# ═══════════════════════════════════════════════════
+# ═══ CRICKET ADMIN APIs ═══
 @app.route('/admin/api/cricket/suspend_match/<match_id>', methods=['POST'])
 @admin_required
 def admin_cricket_suspend_match(match_id):
@@ -3550,16 +3215,13 @@ def admin_cricket_manual_settle(match_id):
         data = request.json or {}
         winner_short = data.get('winner', '').strip()
         market_type = data.get('market_type', 'match_winner')
-        
         if not winner_short:
             return jsonify({'success': False, 'message': 'Winner required'})
-        
         conn = get_db(); cur = conn.cursor()
         cur.execute('UPDATE cricket_matches SET match_winner=%s, status=%s WHERE match_id=%s',
                    (winner_short, 'completed', match_id))
         result = BetProcessor.settle_match_bets(conn, match_id, winner_short, market_type)
         conn.commit(); cur.close(); conn.close()
-        
         return jsonify({'success': True, 
             'message': f'Settled {result["settled"]} bets. Payout: ₹{result["total_payout"]:.0f}. Winners: {result["winners"]}'})
     except Exception as e:
@@ -3592,12 +3254,10 @@ def admin_cricket_refund_bet(bet_id):
         if not bet:
             cur.close(); conn.close()
             return jsonify({'success': False, 'message': 'Bet not found or already settled'})
-        
         cur.execute('UPDATE users SET balance = balance + %s WHERE id=%s',
                    (bet['amount'], bet['user_id']))
         cur.execute("UPDATE cricket_bets SET status='refunded', settled_at=NOW() WHERE id=%s", (bet_id,))
         conn.commit(); cur.close(); conn.close()
-        
         return jsonify({'success': True, 'message': f'Refunded ₹{bet["amount"]:.0f}'})
     except Exception as e:
         return jsonify({'success': False, 'message': 'Failed'})
@@ -3606,7 +3266,6 @@ def admin_cricket_refund_bet(bet_id):
 @app.route('/admin/api/cricket/force_refresh', methods=['POST'])
 @admin_required
 def admin_cricket_force_refresh():
-    """Force refresh matches from Cricbuzz API"""
     try:
         CRICKET_CACHE['last_fetch'] = 0
         matches = get_cricket_matches_cached()
@@ -3616,13 +3275,114 @@ def admin_cricket_force_refresh():
 
 
 # ================================================================
-# BACKGROUND AUTO-SCHEDULER
+# CRICKET DEBUG ROUTE
+# ================================================================
+@app.route('/admin/cricket/debug')
+@admin_required
+def admin_cricket_debug():
+    """Debug endpoint to test Cricbuzz API"""
+    import requests as req_lib
+    
+    api_key = get_setting('cricket_api_key', '')
+    
+    html = f"""
+    <html><head><title>Cricket API Debug</title>
+    <style>
+    body{{font-family:monospace;background:#0a0a0a;color:#0f0;padding:20px;}}
+    .box{{background:#1a1a1a;padding:15px;margin:10px 0;border-radius:8px;border:1px solid #333;}}
+    .ok{{color:#0f0;}} .bad{{color:#f00;}} .warn{{color:#fa0;}}
+    pre{{background:#000;padding:10px;overflow-x:auto;max-height:400px;overflow-y:auto;color:#0af;font-size:11px;}}
+    h2{{color:#fa0;border-bottom:1px solid #333;padding-bottom:5px;}}
+    </style></head><body>
+    <h1>🏏 Cricket API Debug</h1>
+    """
+    
+    html += f"<div class='box'><h2>1. API Key Check</h2>"
+    if not api_key:
+        html += "<span class='bad'>❌ NO API KEY SET!</span>"
+    else:
+        html += f"<span class='ok'>✅ Key present: {api_key[:20]}...{api_key[-10:]}</span>"
+    html += "</div>"
+    
+    enabled = get_setting('cricket_enabled', 'false')
+    html += f"<div class='box'><h2>2. Cricket Enabled</h2>"
+    html += f"<span class='{'ok' if enabled=='true' else 'bad'}'>{enabled.upper()}</span></div>"
+    
+    html += "<div class='box'><h2>3. Direct API Test - LIVE Matches</h2>"
+    try:
+        headers = {
+            "x-rapidapi-host": "unofficial-cricbuzz.p.rapidapi.com",
+            "x-rapidapi-key": api_key
+        }
+        r = req_lib.get("https://unofficial-cricbuzz.p.rapidapi.com/matches/v1/live",
+                        headers=headers, timeout=15)
+        html += f"<p>Status Code: <span class='{'ok' if r.status_code==200 else 'bad'}'>{r.status_code}</span></p>"
+        html += f"<p>Response length: {len(r.text)} bytes</p>"
+        html += f"<pre>{r.text[:3000]}</pre>"
+    except Exception as e:
+        html += f"<span class='bad'>❌ ERROR: {str(e)}</span>"
+    html += "</div>"
+    
+    html += "<div class='box'><h2>4. Direct API Test - RECENT Matches</h2>"
+    try:
+        r = req_lib.get("https://unofficial-cricbuzz.p.rapidapi.com/matches/v1/recent",
+                        headers=headers, timeout=15)
+        html += f"<p>Status Code: <span class='{'ok' if r.status_code==200 else 'bad'}'>{r.status_code}</span></p>"
+        html += f"<pre>{r.text[:3000]}</pre>"
+    except Exception as e:
+        html += f"<span class='bad'>❌ ERROR: {str(e)}</span>"
+    html += "</div>"
+    
+    html += "<div class='box'><h2>5. Our Parser Test</h2>"
+    try:
+        live = CricbuzzAPI.get_live_matches(api_key)
+        upcoming = CricbuzzAPI.get_upcoming_matches(api_key)
+        recent = CricbuzzAPI.get_recent_matches(api_key)
+        html += f"<p>Live: <span class='ok'>{len(live)}</span></p>"
+        html += f"<p>Upcoming: <span class='ok'>{len(upcoming)}</span></p>"
+        html += f"<p>Recent: <span class='ok'>{len(recent)}</span></p>"
+        if live or upcoming or recent:
+            html += "<h3>Sample Parsed Match:</h3><pre>"
+            import json
+            sample = (live + upcoming + recent)[0]
+            html += json.dumps(sample, indent=2, default=str)
+            html += "</pre>"
+    except Exception as e:
+        import traceback
+        html += f"<span class='bad'>❌ Parser Error: {str(e)}</span>"
+        html += f"<pre>{traceback.format_exc()}</pre>"
+    html += "</div>"
+    
+    html += "<div class='box'><h2>6. Database Cricket Matches</h2>"
+    try:
+        conn = get_db(); cur = conn.cursor()
+        cur.execute("SELECT COUNT(*) as c FROM cricket_matches")
+        count = cur.fetchone()['c']
+        html += f"<p>Total in DB: <span class='ok'>{count}</span></p>"
+        cur.execute("SELECT match_id, team1_short, team2_short, status FROM cricket_matches ORDER BY last_updated DESC LIMIT 5")
+        rows = cur.fetchall()
+        html += "<table border='1' style='color:#fff;border-collapse:collapse;width:100%;'>"
+        html += "<tr><th>ID</th><th>Teams</th><th>Status</th></tr>"
+        for r in rows:
+            html += f"<tr><td>{r['match_id']}</td><td>{r['team1_short']} vs {r['team2_short']}</td><td>{r['status']}</td></tr>"
+        html += "</table>"
+        cur.close(); conn.close()
+    except Exception as e:
+        html += f"<span class='bad'>❌ DB Error: {str(e)}</span>"
+    html += "</div>"
+    
+    html += "<p><a href='/admin/cricket' style='color:#0af;'>← Back to Cricket Admin</a></p>"
+    html += "</body></html>"
+    return html
+
+
+# ================================================================
+# BACKGROUND SCHEDULER
 # ================================================================
 _scheduler_started = False
 _scheduler_lock = threading.Lock()
 
 def cricket_background_worker():
-    """Background thread that auto-refreshes matches every 30 seconds"""
     logger.info("🏏 Cricket background worker started")
     while True:
         try:
@@ -3657,7 +3417,6 @@ try:
 except Exception as e:
     logger.error(f"❌ DB init error: {e}")
 
-# Start background scheduler
 try:
     start_scheduler()
 except Exception as e:
