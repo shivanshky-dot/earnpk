@@ -269,11 +269,14 @@ code{background:var(--bg3);border:1px solid var(--border2);border-radius:4px;pad
 
 <div class="adm-section-label">External Pages</div>
 
-<a href="/admin/investments" class="adm-nav-link green">
-<i class="fas fa-chart-pie"></i> All Investments
+<a href="/admin/cricket" class="adm-nav-link green">
+<i class="fas fa-trophy"></i> 🏏 Cricket Admin
 </a>
-<a href="/admin/invest-plans" class="adm-nav-link blue">
-<i class="fas fa-gem"></i> Manage Plans
+<a href="/admin/cricket/bets" class="adm-nav-link blue">
+<i class="fas fa-receipt"></i> Cricket Bets
+</a>
+<a href="/admin/cricket/matches" class="adm-nav-link purple">
+<i class="fas fa-broadcast-tower"></i> Cricket Matches
 </a>
 <a href="/admin/bets" class="adm-nav-link purple">
 <i class="fas fa-dice"></i> Color Game Bets
@@ -402,15 +405,15 @@ code{background:var(--bg3);border:1px solid var(--border2);border-radius:4px;pad
 
 <div class="lock-item">
 <div class="lock-item-head">
-<div class="lock-item-title">💎 Investments</div>
+<div class="lock-item-title">🏏 Cricket Betting</div>
 <label class="toggle-switch">
-<input type="checkbox" id="toggle_investment" {% for s in settings %}{% if s.key == 'investment_enabled' and s.value == 'true' %}checked{% endif %}{% endfor %} onchange="toggleFeature('investment_enabled', this.checked)">
+<input type="checkbox" id="toggle_cricket" {% for s in settings %}{% if s.key == 'cricket_enabled' and s.value == 'true' %}checked{% endif %}{% endfor %} onchange="toggleFeature('cricket_enabled', this.checked)">
 <span class="toggle-slider"></span>
 </label>
 </div>
-<div class="lock-item-desc">Enable investment plans for users</div>
-<span class="lock-status {% for s in settings %}{% if s.key == 'investment_enabled' %}{% if s.value == 'true' %}enabled{% else %}disabled{% endif %}{% endif %}{% endfor %}" id="status_investment">
-{% for s in settings %}{% if s.key == 'investment_enabled' %}{% if s.value == 'true' %}ENABLED{% else %}DISABLED{% endif %}{% endif %}{% endfor %}
+<div class="lock-item-desc">Enable live cricket betting for users</div>
+<span class="lock-status {% for s in settings %}{% if s.key == 'cricket_enabled' %}{% if s.value == 'true' %}enabled{% else %}disabled{% endif %}{% endif %}{% endfor %}" id="status_cricket">
+{% for s in settings %}{% if s.key == 'cricket_enabled' %}{% if s.value == 'true' %}ENABLED{% else %}DISABLED{% endif %}{% endif %}{% endfor %}
 </span>
 </div>
 
