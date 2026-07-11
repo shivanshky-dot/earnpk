@@ -43,6 +43,126 @@ def force_https():
         url = request.url.replace('http://', 'https://', 1)
         return redirect(url, code=301)
 
+
+@app.route('/admin/cricket/debug')
+@admin_required
+def admin_cricket_debug():
+    """Debug endpoint to test Cricbuzz API"""
+    import requests as req_lib
+    
+    api_key = get_setting('cricket_api_key', '')
+    
+    html = f"""
+    <html><head><title>Cricket API Debug</title>
+    <style>
+    body{{font-family:monospace;background:#0a0a0a;color:#0f0;padding:20px;}}
+    .box{{background:#1a1a1a;padding:15px;margin:10px 0;border-radius:8px;border:1px solid #333;}}
+    .ok{{color:#0f0;}} .bad{{color:#f00;}} .warn{{color:#fa0;}}
+    pre{{background:#000;padding:10px;overflow-x:auto;max-height:400px;overflow-y:auto;color:#0af;font-size:11px;}}
+    h2{{color:#fa0;border-bottom:1px solid #333;padding-bottom:5px;}}
+    </style></head><body>
+    <h1>🏏 Cricket API Debug</h1>
+    """
+    
+    # Check 1: API Key
+    html += f"<div class='box'><h2>1. API Key Check</h2>"
+    if not api_key:
+        html += "<span class='bad'>❌ NO API KEY SET!</span>"
+    else:
+        html += f"<span class='ok'>✅ Key present: {api_key[:20]}...{api_key[-10:]}</span>"
+    html += "</div>"
+    
+    # Check 2: Cricket Enabled
+    enabled = get_setting('cricket_enabled', 'false')
+    html += f"<div class='box'><h2>2. Cricket Enabled</h2>"
+    html += f"<span class='{'ok' if enabled=='true' else 'bad'}'>{enabled.upper()}</span></div>"
+    
+    # Check 3: Test API directly
+    html += "<div class='box'><h2>3. Direct API Test - LIVE Matches</h2>"
+    try:
+        headers = {
+            "x-rapidapi-host": "unofficial-cricbuzz.p.rapidapi.com",
+            "x-rapidapi-key": api_key
+        }
+        r = req_lib.get("https://unofficial-cricbuzz.p.rapidapi.com/matches/v1/live",
+                        headers=headers, timeout=15)
+        html += f"<p>Status Code: <span class='{'ok' if r.status_code==200 else 'bad'}'>{r.status_code}</span></p>"
+        html += f"<p>Response length: {len(r.text)} bytes</p>"
+        html += f"<pre>{r.text[:3000]}</pre>"
+    except Exception as e:
+        html += f"<span class='bad'>❌ ERROR: {str(e)}</span>"
+    html += "</div>"
+    
+    # Check 4: Recent matches (fallback)
+    html += "<div class='box'><h2>4. Direct API Test - RECENT Matches</h2>"
+    try:
+        r = req_lib.get("https://unofficial-cricbuzz.p.rapidapi.com/matches/v1/recent",
+                        headers=headers, timeout=15)
+        html += f"<p>Status Code: <span class='{'ok' if r.status_code==200 else 'bad'}'>{r.status_code}</span></p>"
+        try:
+            data = r.json()
+            type_matches = data.get('typeMatches', [])
+            html += f"<p>typeMatches count: {len(type_matches)}</p>"
+            for tm in type_matches[:3]:
+                match_type = tm.get('matchType', 'Unknown')
+                series = tm.get('seriesMatches', [])
+                html += f"<p>→ {match_type}: {len(series)} series</p>"
+        except:
+            pass
+        html += f"<pre>{r.text[:3000]}</pre>"
+    except Exception as e:
+        html += f"<span class='bad'>❌ ERROR: {str(e)}</span>"
+    html += "</div>"
+    
+    # Check 5: Our parser
+    html += "<div class='box'><h2>5. Our Parser Test</h2>"
+    try:
+        from cricket.cricbuzz_api import CricbuzzAPI
+        live = CricbuzzAPI.get_live_matches(api_key)
+        upcoming = CricbuzzAPI.get_upcoming_matches(api_key)
+        recent = CricbuzzAPI.get_recent_matches(api_key)
+        html += f"<p>Live: <span class='ok'>{len(live)}</span></p>"
+        html += f"<p>Upcoming: <span class='ok'>{len(upcoming)}</span></p>"
+        html += f"<p>Recent: <span class='ok'>{len(recent)}</span></p>"
+        
+        if live or upcoming or recent:
+            html += "<h3>Sample Parsed Match:</h3><pre>"
+            import json
+            sample = (live + upcoming + recent)[0] if (live + upcoming + recent) else {}
+            html += json.dumps(sample, indent=2, default=str)
+            html += "</pre>"
+    except Exception as e:
+        import traceback
+        html += f"<span class='bad'>❌ Parser Error: {str(e)}</span>"
+        html += f"<pre>{traceback.format_exc()}</pre>"
+    html += "</div>"
+    
+    # Check 6: Database
+    html += "<div class='box'><h2>6. Database Cricket Matches</h2>"
+    try:
+        conn = get_db(); cur = conn.cursor()
+        cur.execute("SELECT COUNT(*) as c FROM cricket_matches")
+        count = cur.fetchone()['c']
+        html += f"<p>Total in DB: <span class='ok'>{count}</span></p>"
+        cur.execute("SELECT match_id, team1_short, team2_short, status, last_updated FROM cricket_matches ORDER BY last_updated DESC LIMIT 5")
+        rows = cur.fetchall()
+        html += "<table border='1' style='color:#fff;border-collapse:collapse;width:100%;'>"
+        html += "<tr><th>ID</th><th>Teams</th><th>Status</th><th>Updated</th></tr>"
+        for r in rows:
+            html += f"<tr><td>{r['match_id']}</td><td>{r['team1_short']} vs {r['team2_short']}</td><td>{r['status']}</td><td>{r['last_updated']}</td></tr>"
+        html += "</table>"
+        cur.close(); conn.close()
+    except Exception as e:
+        html += f"<span class='bad'>❌ DB Error: {str(e)}</span>"
+    html += "</div>"
+    
+    html += "<div class='box'><h2>Actions</h2>"
+    html += "<p><a href='/admin/cricket' style='color:#0af;'>← Back to Cricket Admin</a></p>"
+    html += "</div>"
+    
+    html += "</body></html>"
+    return html
+
 @app.after_request
 def add_no_cache_headers(response):
     if request.path.startswith('/admin') or request.path.startswith('/api/') or request.path == '/whichdb':
