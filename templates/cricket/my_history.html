@@ -1,0 +1,151 @@
+{% extends 'base.html' %}
+{% block title %}Activity History — EarnPK Pro{% endblock %}
+{% block content %}
+
+<div class="cricket-app">
+    <header class="cr-topbar">
+        <button class="cr-back" onclick="window.location.href='/cricket'"><i class="fas fa-arrow-left"></i></button>
+        <div class="cr-title">
+            <span class="cr-icon-bat">📜</span>
+            <div>
+                <h1>Activity History</h1>
+                <p>Complete cricket activity log</p>
+            </div>
+        </div>
+        <div class="cr-balance-pill">
+            <i class="fas fa-wallet"></i>
+            <span>₹{{ "%.2f"|format(user.balance) }}</span>
+        </div>
+    </header>
+
+    <div class="history-container" id="historyList"></div>
+    <div class="pagination" id="pagination"></div>
+</div>
+
+<a href="{{ support_telegram }}" target="_blank" class="floating-support-btn">
+    <i class="fab fa-telegram"></i>
+    <span class="fsb-text">Support</span>
+</a>
+
+<script>
+var currentPage = 1;
+
+document.addEventListener('DOMContentLoaded', function() {
+    loadHistory();
+});
+
+async function loadHistory() {
+    try {
+        var res = await fetch('/api/cricket/my_history?page=' + currentPage);
+        var data = await res.json();
+        if (!data.success) return;
+        renderHistory(data.history);
+        renderPagination(data.page, data.total_pages);
+    } catch(e) {
+        console.error(e);
+    }
+}
+
+function renderHistory(history) {
+    var container = document.getElementById('historyList');
+    if (!history || history.length === 0) {
+        container.innerHTML = '<div class="empty-history"><div class="eh-icon">📭</div><h3>No activity yet</h3><p>Your cricket activities will appear here</p></div>';
+        return;
+    }
+    
+    container.innerHTML = history.map(h => {
+        var icon = getIcon(h.type);
+        var color = getColor(h.type);
+        return `
+        <div class="hist-item ${color}">
+            <div class="hi-icon">${icon}</div>
+            <div class="hi-content">
+                <div class="hi-desc">${escapeHtml(h.description)}</div>
+                <div class="hi-time"><i class="fas fa-clock"></i> ${h.created_at}</div>
+                ${h.balance_before !== h.balance_after ? 
+                    '<div class="hi-balance">Balance: ₹'+h.balance_before.toFixed(2)+' → ₹'+h.balance_after.toFixed(2)+'</div>' 
+                    : ''}
+            </div>
+            ${h.amount > 0 ? '<div class="hi-amount '+color+'">'+(h.type.includes('win') ? '+' : h.type.includes('bet_placed') ? '-' : '')+'₹'+h.amount.toFixed(0)+'</div>' : ''}
+        </div>
+        `;
+    }).join('');
+}
+
+function getIcon(type) {
+    var icons = {
+        'cricket_bet_placed': '🎲',
+        'cricket_win': '🏆',
+        'cricket_loss': '💔',
+        'cricket_refund': '💸'
+    };
+    return icons[type] || '📌';
+}
+
+function getColor(type) {
+    if (type === 'cricket_win') return 'green';
+    if (type === 'cricket_loss') return 'red';
+    if (type === 'cricket_refund') return 'blue';
+    return 'yellow';
+}
+
+function renderPagination(page, totalPages) {
+    var container = document.getElementById('pagination');
+    if (totalPages <= 1) { container.innerHTML = ''; return; }
+    var html = '';
+    if (page > 1) html += '<button onclick="goToPage('+(page-1)+')" class="pg-btn">← Prev</button>';
+    html += '<span class="pg-info">Page '+page+' of '+totalPages+'</span>';
+    if (page < totalPages) html += '<button onclick="goToPage('+(page+1)+')" class="pg-btn">Next →</button>';
+    container.innerHTML = html;
+}
+
+function goToPage(p) { currentPage = p; loadHistory(); window.scrollTo(0,0); }
+
+function escapeHtml(str) {
+    if (!str) return '';
+    return String(str).replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
+}
+</script>
+
+<style>
+.cricket-app{background:linear-gradient(180deg,#0a0f1e 0%,#0d1929 100%);min-height:100vh;color:#f1f5f9;font-family:'Inter',sans-serif;padding-bottom:80px;}
+.cr-topbar{background:rgba(10,15,30,0.95);backdrop-filter:blur(20px);padding:14px 18px;display:flex;align-items:center;gap:14px;position:sticky;top:0;z-index:100;border-bottom:1px solid rgba(255,255,255,0.08);}
+.cr-back{background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);border-radius:10px;color:#fff;padding:9px 12px;cursor:pointer;}
+.cr-title{flex:1;display:flex;align-items:center;gap:10px;min-width:0;}
+.cr-icon-bat{font-size:26px;}
+.cr-title h1{font-size:17px;margin:0;font-weight:800;}
+.cr-title p{font-size:12px;color:#94a3b8;margin:0;}
+.cr-balance-pill{background:linear-gradient(135deg,#10b981,#059669);padding:8px 14px;border-radius:20px;font-size:13px;font-weight:700;color:#fff;display:flex;align-items:center;gap:6px;}
+
+.history-container{padding:16px;display:flex;flex-direction:column;gap:10px;}
+.hist-item{background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:14px 16px;display:flex;align-items:center;gap:14px;border-left:3px solid #64748b;}
+.hist-item.green{border-left-color:#10b981;background:rgba(16,185,129,0.05);}
+.hist-item.red{border-left-color:#ef4444;background:rgba(239,68,68,0.04);}
+.hist-item.blue{border-left-color:#3b82f6;background:rgba(59,130,246,0.05);}
+.hist-item.yellow{border-left-color:#fbbf24;background:rgba(251,191,36,0.04);}
+
+.hi-icon{width:44px;height:44px;background:rgba(255,255,255,0.06);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;}
+.hi-content{flex:1;min-width:0;}
+.hi-desc{font-size:14px;font-weight:700;color:#f1f5f9;margin-bottom:4px;line-height:1.4;}
+.hi-time{font-size:11px;color:#94a3b8;display:flex;align-items:center;gap:5px;}
+.hi-balance{font-size:10px;color:#64748b;margin-top:4px;font-family:monospace;}
+.hi-amount{font-size:18px;font-weight:900;white-space:nowrap;}
+.hi-amount.green{color:#10b981;}
+.hi-amount.red{color:#ef4444;}
+.hi-amount.yellow{color:#fbbf24;}
+
+.empty-history{text-align:center;padding:80px 20px;color:#94a3b8;}
+.eh-icon{font-size:60px;margin-bottom:14px;opacity:0.6;}
+.empty-history h3{margin:0 0 6px;color:#e2e8f0;}
+.empty-history p{font-size:13px;margin:0;}
+
+.pagination{padding:20px 16px;display:flex;justify-content:center;align-items:center;gap:12px;}
+.pg-btn{background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);color:#e2e8f0;padding:10px 18px;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;}
+.pg-info{color:#94a3b8;font-size:13px;}
+
+@media(max-width:640px){
+    .cr-title h1{font-size:15px;}
+    .hi-amount{font-size:16px;}
+}
+</style>
+{% endblock %}
