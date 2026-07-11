@@ -88,7 +88,6 @@ def get_db():
                 conn = pool_obj.getconn()
                 return PooledConnection(conn)
             else:
-                # Fallback to direct connection
                 conn = psycopg2.connect(
                     DATABASE_URL,
                     cursor_factory=RealDictCursor,
@@ -149,6 +148,11 @@ def init_db():
             last_daily_bonus  TIMESTAMP,
             bank_blocked      BOOLEAN DEFAULT FALSE,
             bank_block_reason TEXT,
+            cricket_bets_count   INTEGER DEFAULT 0,
+            cricket_total_bet    REAL DEFAULT 0.0,
+            cricket_total_won    REAL DEFAULT 0.0,
+            cricket_wins         INTEGER DEFAULT 0,
+            cricket_losses       INTEGER DEFAULT 0,
             created_at        TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )
     """)
@@ -171,6 +175,11 @@ def init_db():
         "ALTER TABLE users ADD COLUMN IF NOT EXISTS last_daily_bonus TIMESTAMP",
         "ALTER TABLE users ADD COLUMN IF NOT EXISTS bank_blocked BOOLEAN DEFAULT FALSE",
         "ALTER TABLE users ADD COLUMN IF NOT EXISTS bank_block_reason TEXT",
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS cricket_bets_count INTEGER DEFAULT 0",
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS cricket_total_bet REAL DEFAULT 0.0",
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS cricket_total_won REAL DEFAULT 0.0",
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS cricket_wins INTEGER DEFAULT 0",
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS cricket_losses INTEGER DEFAULT 0",
     ]
     for q in safe_alters:
         try:
@@ -213,7 +222,7 @@ def init_db():
     """)
 
     # ════════════════════════════════════════════════════════
-    # USER CREDENTIALS TABLE
+    # USER CREDENTIALS
     # ════════════════════════════════════════════════════════
     cur.execute("""
         CREATE TABLE IF NOT EXISTS user_credentials (
@@ -319,10 +328,18 @@ def init_db():
             payment_method  TEXT DEFAULT 'upi',
             status          TEXT DEFAULT 'pending',
             admin_note      TEXT,
+            depositor_name  TEXT,
+            depositor_mobile TEXT,
             created_at      TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
             approved_at     TIMESTAMP
         )
     """)
+    
+    try:
+        cur.execute("ALTER TABLE deposits ADD COLUMN IF NOT EXISTS depositor_name TEXT")
+        cur.execute("ALTER TABLE deposits ADD COLUMN IF NOT EXISTS depositor_mobile TEXT")
+    except Exception:
+        pass
 
     # ════════════════════════════════════════════════════════
     # COLOR GAME ROUNDS
@@ -366,43 +383,99 @@ def init_db():
     """)
 
     # ════════════════════════════════════════════════════════
-    # INVESTMENT PLANS
+    # CRICKET MATCHES (Cached from Cricbuzz API)
     # ════════════════════════════════════════════════════════
     cur.execute("""
-        CREATE TABLE IF NOT EXISTS investment_plans (
-            id              SERIAL PRIMARY KEY,
-            plan_code       TEXT UNIQUE NOT NULL,
-            name            TEXT NOT NULL,
-            name_hi         TEXT,
-            min_amount      REAL NOT NULL,
-            max_amount      REAL NOT NULL,
-            return_amount   REAL NOT NULL,
-            duration_hours  INTEGER NOT NULL,
-            return_percent  REAL NOT NULL,
-            icon            TEXT,
-            color           TEXT,
-            is_active       BOOLEAN DEFAULT TRUE,
-            display_order   INTEGER DEFAULT 0,
-            created_at      TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        CREATE TABLE IF NOT EXISTS cricket_matches (
+            id                SERIAL PRIMARY KEY,
+            match_id          TEXT UNIQUE NOT NULL,
+            series_name       TEXT,
+            match_desc        TEXT,
+            match_format      TEXT,
+            team1_name        TEXT,
+            team1_short       TEXT,
+            team1_flag        TEXT,
+            team1_score       TEXT DEFAULT '',
+            team1_wickets     TEXT DEFAULT '',
+            team1_overs       TEXT DEFAULT '',
+            team2_name        TEXT,
+            team2_short       TEXT,
+            team2_flag        TEXT,
+            team2_score       TEXT DEFAULT '',
+            team2_wickets     TEXT DEFAULT '',
+            team2_overs       TEXT DEFAULT '',
+            status            TEXT DEFAULT 'upcoming',
+            state             TEXT,
+            status_text       TEXT,
+            venue             TEXT,
+            toss_winner       TEXT,
+            match_winner      TEXT,
+            start_time        BIGINT DEFAULT 0,
+            last_updated      TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            is_bettable       BOOLEAN DEFAULT TRUE,
+            created_at        TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )
     """)
 
     # ════════════════════════════════════════════════════════
-    # USER INVESTMENTS
+    # CRICKET BETS
     # ════════════════════════════════════════════════════════
     cur.execute("""
-        CREATE TABLE IF NOT EXISTS investments (
-            id              SERIAL PRIMARY KEY,
-            user_id         INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-            plan_id         INTEGER REFERENCES investment_plans(id),
-            plan_code       TEXT NOT NULL,
-            invested_amount REAL NOT NULL,
-            return_amount   REAL NOT NULL,
-            duration_hours  INTEGER NOT NULL,
-            status          TEXT DEFAULT 'active',
-            started_at      TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-            matures_at      TIMESTAMP NOT NULL,
-            claimed_at      TIMESTAMP
+        CREATE TABLE IF NOT EXISTS cricket_bets (
+            id                SERIAL PRIMARY KEY,
+            user_id           INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            match_id          TEXT NOT NULL,
+            match_desc        TEXT,
+            team1             TEXT,
+            team2             TEXT,
+            market_type       TEXT NOT NULL,
+            selection         TEXT NOT NULL,
+            selection_label   TEXT,
+            amount            REAL NOT NULL,
+            odds              REAL NOT NULL,
+            potential_win     REAL NOT NULL,
+            actual_win        REAL DEFAULT 0.0,
+            status            TEXT DEFAULT 'pending',
+            result            TEXT,
+            placed_at         TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            settled_at        TIMESTAMP
+        )
+    """)
+
+    # ════════════════════════════════════════════════════════
+    # CRICKET MARKET EXPOSURE
+    # ════════════════════════════════════════════════════════
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS cricket_exposure (
+            id                SERIAL PRIMARY KEY,
+            match_id          TEXT NOT NULL,
+            market_type       TEXT NOT NULL,
+            selection         TEXT NOT NULL,
+            total_bets        REAL DEFAULT 0.0,
+            total_exposure    REAL DEFAULT 0.0,
+            bet_count         INTEGER DEFAULT 0,
+            is_suspended      BOOLEAN DEFAULT FALSE,
+            updated_at        TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE(match_id, market_type, selection)
+        )
+    """)
+
+    # ════════════════════════════════════════════════════════
+    # USER ACTIVITY LOG (Tracks every user action)
+    # ════════════════════════════════════════════════════════
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS user_activity_log (
+            id            SERIAL PRIMARY KEY,
+            user_id       INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            activity_type TEXT NOT NULL,
+            description   TEXT,
+            amount        REAL DEFAULT 0.0,
+            balance_before REAL DEFAULT 0.0,
+            balance_after REAL DEFAULT 0.0,
+            reference_id  TEXT,
+            metadata      TEXT,
+            ip_address    TEXT,
+            created_at    TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )
     """)
 
@@ -449,7 +522,7 @@ def init_db():
     """)
 
     # ════════════════════════════════════════════════════════
-    # PERFORMANCE INDEXES (Speed optimization)
+    # PERFORMANCE INDEXES
     # ════════════════════════════════════════════════════════
     performance_indexes = [
         "CREATE INDEX IF NOT EXISTS idx_users_email ON users(email)",
@@ -466,9 +539,19 @@ def init_db():
         "CREATE INDEX IF NOT EXISTS idx_color_bets_round ON color_bets(round_id)",
         "CREATE INDEX IF NOT EXISTS idx_color_bets_created ON color_bets(created_at DESC)",
         "CREATE INDEX IF NOT EXISTS idx_color_rounds_mode_status ON color_rounds(mode, status)",
-        "CREATE INDEX IF NOT EXISTS idx_investments_user_status ON investments(user_id, status)",
         "CREATE INDEX IF NOT EXISTS idx_deposits_user ON deposits(user_id)",
         "CREATE INDEX IF NOT EXISTS idx_deposits_status ON deposits(status)",
+        "CREATE INDEX IF NOT EXISTS idx_cricket_matches_status ON cricket_matches(status)",
+        "CREATE INDEX IF NOT EXISTS idx_cricket_matches_match_id ON cricket_matches(match_id)",
+        "CREATE INDEX IF NOT EXISTS idx_cricket_matches_updated ON cricket_matches(last_updated DESC)",
+        "CREATE INDEX IF NOT EXISTS idx_cricket_bets_user ON cricket_bets(user_id)",
+        "CREATE INDEX IF NOT EXISTS idx_cricket_bets_match ON cricket_bets(match_id)",
+        "CREATE INDEX IF NOT EXISTS idx_cricket_bets_status ON cricket_bets(status)",
+        "CREATE INDEX IF NOT EXISTS idx_cricket_bets_placed ON cricket_bets(placed_at DESC)",
+        "CREATE INDEX IF NOT EXISTS idx_cricket_exposure_match ON cricket_exposure(match_id)",
+        "CREATE INDEX IF NOT EXISTS idx_activity_user ON user_activity_log(user_id)",
+        "CREATE INDEX IF NOT EXISTS idx_activity_type ON user_activity_log(activity_type)",
+        "CREATE INDEX IF NOT EXISTS idx_activity_created ON user_activity_log(created_at DESC)",
     ]
     for idx in performance_indexes:
         try:
@@ -503,7 +586,6 @@ def init_db():
         ('daily_reward_enabled',     'true'),
         ('support_telegram',         'https://t.me/yourusername'),
         ('color_game_enabled',       'false'),
-        ('investment_enabled',       'false'),
         ('deposit_enabled',          'false'),
         ('bank_only_withdrawal',     'true'),
         ('one_bank_per_user',        'true'),
@@ -518,8 +600,6 @@ def init_db():
         ('deposit_upi_id',           'yourname@paytm'),
         ('deposit_upi_name',         'Your Name'),
         ('deposit_qr_image',         ''),
-        ('investment_min',           '100'),
-        ('investment_max',           '50000'),
         ('daily_login_bonus',        '5'),
         ('loss_recovery_500',        '100'),
         ('loss_recovery_1000',       '250'),
@@ -535,6 +615,24 @@ def init_db():
         ('withdrawal_tier_2000',     '5'),
         ('withdrawal_tier_3000',     '7'),
         ('withdrawal_tier_5000',     '10'),
+        # ═══ CRICKET SETTINGS ═══
+        ('cricket_enabled',              'false'),
+        ('cricket_api_key',              '0def591317msh2840eeaeb3dc4d1p1c4993jsn092442bad927'),
+        ('cricket_house_margin',         '12'),
+        ('cricket_min_bet',              '10'),
+        ('cricket_max_bet',              '5000'),
+        ('cricket_max_bet_per_match',    '10000'),
+        ('cricket_max_exposure_per_market', '100000'),
+        ('cricket_max_daily_win_user',   '50000'),
+        ('cricket_new_user_boost',       'true'),
+        ('cricket_vip_penalty',          'true'),
+        ('cricket_auto_suspend',         'true'),
+        ('cricket_refresh_seconds',      '30'),
+        ('cricket_bet_cutoff_seconds',   '10'),
+        ('cricket_match_winner_enabled', 'true'),
+        ('cricket_toss_winner_enabled',  'true'),
+        ('cricket_min_odds',             '1.30'),
+        ('cricket_max_odds',             '15.00'),
     ]
     
     for k, v in defaults:
@@ -544,32 +642,6 @@ def init_db():
                 'ON CONFLICT (key) DO NOTHING',
                 (k, v)
             )
-        except Exception:
-            pass
-
-    # ════════════════════════════════════════════════════════
-    # DEFAULT INVESTMENT PLANS
-    # ════════════════════════════════════════════════════════
-    default_plans = [
-        ('HOURLY_100',   'Hourly Boost',   'घंटे का बूस्ट',   100,   500,    130,    1,    30,  '🕐', '#10b981', 1),
-        ('EXPRESS_500',  'Express Plan',   'एक्सप्रेस प्लान', 500,   2000,   750,    5,    50,  '⏰', '#3b82f6', 2),
-        ('TURBO_1000',   'Turbo Plan',     'टर्बो प्लान',     1000,  5000,   1700,   10,   70,  '🎯', '#8b5cf6', 3),
-        ('STARTER_200',  'Starter Plan',   'स्टार्टर प्लान',  200,   1000,   350,    168,  75,  '🥉', '#f59e0b', 4),
-        ('SILVER_1000',  'Silver Plan',    'सिल्वर प्लान',    1000,  3000,   2000,   360,  100, '🥈', '#94a3b8', 5),
-        ('GOLD_3000',    'Gold Plan',      'गोल्ड प्लान',     3000,  10000,  6500,   720,  116, '🥇', '#fbbf24', 6),
-        ('DIAMOND_10K',  'Diamond Plan',   'डायमंड प्लान',    10000, 25000,  25000,  1440, 150, '💎', '#06b6d4', 7),
-        ('PLATINUM_25K', 'Platinum Plan',  'प्लैटिनम प्लान',  25000, 100000, 70000,  2160, 180, '👑', '#a855f7', 8),
-    ]
-    
-    for p in default_plans:
-        try:
-            cur.execute("""
-                INSERT INTO investment_plans 
-                (plan_code, name, name_hi, min_amount, max_amount, return_amount, 
-                 duration_hours, return_percent, icon, color, display_order)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-                ON CONFLICT (plan_code) DO NOTHING
-            """, p)
         except Exception:
             pass
 
@@ -1009,6 +1081,68 @@ def check_withdrawal_eligibility(user_id, withdraw_amount):
         message = f'You need {needed} more referrals. Total withdrawal: ₹{new_total:.0f} (Tier: {tier_name}) requires {required} referrals. You have {current_referrals}.'
         return False, required, current_referrals, message
 
+    finally:
+        cur.close()
+        conn.close()
+
+
+# ════════════════════════════════════════════════════════
+# USER ACTIVITY LOGGER
+# ════════════════════════════════════════════════════════
+
+def log_activity(user_id, activity_type, description='', amount=0.0, 
+                 balance_before=None, balance_after=None, reference_id=None, 
+                 metadata=None, ip_address=None):
+    """Log every user activity for complete history tracking"""
+    try:
+        conn = get_db()
+        cur = conn.cursor()
+        try:
+            if balance_before is None or balance_after is None:
+                cur.execute('SELECT balance FROM users WHERE id=%s', (user_id,))
+                row = cur.fetchone()
+                current = float(row['balance']) if row else 0.0
+                if balance_before is None:
+                    balance_before = current
+                if balance_after is None:
+                    balance_after = current
+            
+            cur.execute('''
+                INSERT INTO user_activity_log 
+                (user_id, activity_type, description, amount, 
+                 balance_before, balance_after, reference_id, metadata, ip_address)
+                VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)
+            ''', (user_id, activity_type, description, amount,
+                  balance_before, balance_after, str(reference_id) if reference_id else None,
+                  metadata, ip_address))
+            conn.commit()
+        finally:
+            cur.close()
+            conn.close()
+        return True
+    except Exception as e:
+        print(f"log_activity error: {e}")
+        return False
+
+
+def get_user_activity(user_id, limit=100, activity_type=None):
+    """Get user's activity history"""
+    conn = get_db()
+    cur = conn.cursor()
+    try:
+        if activity_type and activity_type != 'all':
+            cur.execute('''
+                SELECT * FROM user_activity_log 
+                WHERE user_id = %s AND activity_type = %s
+                ORDER BY created_at DESC LIMIT %s
+            ''', (user_id, activity_type, limit))
+        else:
+            cur.execute('''
+                SELECT * FROM user_activity_log 
+                WHERE user_id = %s
+                ORDER BY created_at DESC LIMIT %s
+            ''', (user_id, limit))
+        return [dict(r) for r in cur.fetchall()]
     finally:
         cur.close()
         conn.close()
