@@ -478,8 +478,8 @@ code{background:var(--bg3);border:1px solid var(--border2);border-radius:4px;pad
 <div class="v" style="color:var(--green);" id="qs_game">--</div>
 </div>
 <div class="info-item">
-<div class="k">Investments</div>
-<div class="v" style="color:var(--green);" id="qs_invest">--</div>
+<div class="k">Cricket Bets</div>
+<div class="v" style="color:var(--green);" id="qs_cricket">{{ total_cricket_bets or 0 }}</div>
 </div>
 <div class="info-item">
 <div class="k">Deposits</div>
@@ -721,21 +721,26 @@ code{background:var(--bg3);border:1px solid var(--border2);border-radius:4px;pad
 
 <!-- REFERRALS -->
 <div class="adm-section" id="asec-referrals">
-<div class="stats-grid-3">
+<<div class="stats-grid">
 <div class="stat-box">
 <div class="stat-icon si-teal"><i class="fas fa-handshake"></i></div>
 <div class="stat-val">{{ total_referral_txns }}</div>
-<div class="stat-lbl">Total Txns</div>
+<div class="stat-lbl">Referral Txns</div>
 </div>
 <div class="stat-box">
-<div class="stat-icon si-green"><i class="fas fa-percentage"></i></div>
-<div class="stat-val">₹{{ "%.0f"|format(total_commission_paid) }}</div>
-<div class="stat-lbl">Commission Paid</div>
+<div class="stat-icon si-yellow"><i class="fas fa-coins"></i></div>
+<div class="stat-val">{{ total_daily_claims }}</div>
+<div class="stat-lbl">Daily Claims</div>
 </div>
 <div class="stat-box">
-<div class="stat-icon si-purple"><i class="fas fa-gift"></i></div>
-<div class="stat-val">₹{{ "%.0f"|format(total_signup_bonus_paid) }}</div>
-<div class="stat-lbl">Bonuses Paid</div>
+<div class="stat-icon si-green"><i class="fas fa-money-bill-wave"></i></div>
+<div class="stat-val">₹{{ "%.0f"|format(total_deposits) }}</div>
+<div class="stat-lbl">Total Deposits</div>
+</div>
+<div class="stat-box" style="background:linear-gradient(145deg,#0d2818,#0a4632);border-color:rgba(16,185,129,0.3);">
+<div class="stat-icon si-green"><i class="fas fa-trophy"></i></div>
+<div class="stat-val" style="color:#10b981;">₹{{ "%.0f"|format(cricket_profit or 0) }}</div>
+<div class="stat-lbl">🏏 Cricket Profit</div>
 </div>
 </div>
 
