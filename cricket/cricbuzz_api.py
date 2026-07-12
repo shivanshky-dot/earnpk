@@ -13,7 +13,7 @@ BASE_URL = "https://api.cricapi.com/v1"
 
 
 class CricbuzzAPI:
-    """Named CricbuzzAPI to maintain compatibility - actually uses CricAPI now"""
+    """Named CricbuzzAPI for compatibility - uses CricAPI"""
     
     @staticmethod
     def _safe_get(url, max_retries=2, timeout=15):
@@ -30,8 +30,8 @@ class CricbuzzAPI:
                         if data.get('status') == 'success':
                             return data
                         else:
-                            logger.error(f"🏏 API returned: {data.get('status')} - {data.get('info', {}).get('hitsToday', 'N/A')}")
-                            return data  # Return anyway to check
+                            logger.warning(f"🏏 API status: {data.get('status')} | Info: {data.get('info', {})}")
+                            return data
                     except Exception as e:
                         logger.error(f"🏏 JSON error: {e}")
                         return None
@@ -53,7 +53,13 @@ class CricbuzzAPI:
         data = CricbuzzAPI._safe_get(url)
         if data and data.get('status') == 'success':
             matches = data.get('data', []) or []
-            return [CricbuzzAPI._parse_match(m) for m in matches]
+            parsed = []
+            for m in matches:
+                p = CricbuzzAPI._parse_match(m)
+                if p.get('match_id'):
+                    parsed.append(p)
+            logger.info(f"🏏 Current matches: {len(parsed)}")
+            return parsed
         return []
     
     @staticmethod
@@ -65,18 +71,25 @@ class CricbuzzAPI:
         data = CricbuzzAPI._safe_get(url)
         if data and data.get('status') == 'success':
             matches = data.get('data', []) or []
-            return [CricbuzzAPI._parse_match(m) for m in matches]
+            parsed = []
+            for m in matches:
+                p = CricbuzzAPI._parse_match(m)
+                if p.get('match_id'):
+                    parsed.append(p)
+            logger.info(f"🏏 Matches list: {len(parsed)}")
+            return parsed
         return []
     
     @staticmethod
     def get_live_matches(api_key):
-        """Get live matches (from currentMatches)"""
+        """Get live matches"""
         all_current = CricbuzzAPI.get_current_matches(api_key)
-        return [m for m in all_current if m.get('status') == 'live']
+        live = [m for m in all_current if m.get('status') == 'live']
+        return live
     
     @staticmethod
     def get_upcoming_matches(api_key):
-        """Get upcoming matches from full list"""
+        """Get upcoming matches"""
         all_matches = CricbuzzAPI.get_matches_list(api_key, 0)
         upcoming = [m for m in all_matches if m.get('status') == 'upcoming']
         return upcoming[:20]
@@ -101,25 +114,26 @@ class CricbuzzAPI:
     
     @staticmethod
     def _parse_match(m):
-        """Parse a match from CricAPI response format"""
+        """Parse a match from CricAPI response format with FIXED status detection"""
         try:
             if not m or not isinstance(m, dict):
                 return {}
             
             match_id = str(m.get('id', ''))
-            name = m.get('name', '')  # e.g., "India vs Australia"
-            match_type = m.get('matchType', '')  # t20, odi, test
-            status_text = m.get('status', '')
-            venue = m.get('venue', '')
-            date = m.get('date', '')
-            date_time_gmt = m.get('dateTimeGMT', '')
+            if not match_id:
+                return {}
             
-            # Teams
+            name = m.get('name', '') or ''
+            match_type = m.get('matchType', '') or ''
+            status_text = m.get('status', '') or ''
+            venue = m.get('venue', '') or ''
+            date = m.get('date', '') or ''
+            date_time_gmt = m.get('dateTimeGMT', '') or ''
+            
             teams = m.get('teams', []) or []
             team1_name = teams[0] if len(teams) > 0 else ''
             team2_name = teams[1] if len(teams) > 1 else ''
             
-            # Short names
             team_info = m.get('teamInfo', []) or []
             team1_short = ''
             team2_short = ''
@@ -127,16 +141,21 @@ class CricbuzzAPI:
             team2_flag = ''
             for t in team_info:
                 if t.get('name') == team1_name:
-                    team1_short = t.get('shortname', '') or team1_name[:3].upper()
-                    team1_flag = t.get('img', '')
+                    team1_short = t.get('shortname', '') or (team1_name[:3].upper() if team1_name else '')
+                    team1_flag = t.get('img', '') or ''
                 elif t.get('name') == team2_name:
-                    team2_short = t.get('shortname', '') or team2_name[:3].upper()
-                    team2_flag = t.get('img', '')
+                    team2_short = t.get('shortname', '') or (team2_name[:3].upper() if team2_name else '')
+                    team2_flag = t.get('img', '') or ''
+            
+            if not team1_short and team1_name:
+                team1_short = team1_name[:3].upper()
+            if not team2_short and team2_name:
+                team2_short = team2_name[:3].upper()
             
             if not team1_short:
-                team1_short = team1_name[:3].upper() if team1_name else 'T1'
+                team1_short = 'T1'
             if not team2_short:
-                team2_short = team2_name[:3].upper() if team2_name else 'T2'
+                team2_short = 'T2'
             
             # Scores
             score = m.get('score', []) or []
@@ -148,11 +167,10 @@ class CricbuzzAPI:
             team2_overs = ''
             
             for s in score:
-                inning = s.get('inning', '')
-                runs = s.get('r', 0)
-                wickets = s.get('w', 0)
-                overs = s.get('o', 0)
-                
+                inning = s.get('inning', '') or ''
+                runs = s.get('r', 0) or 0
+                wickets = s.get('w', 0) or 0
+                overs = s.get('o', 0) or 0
                 if team1_name and team1_name.lower() in inning.lower():
                     if not team1_score:
                         team1_score = str(runs)
@@ -164,12 +182,32 @@ class CricbuzzAPI:
                         team2_wickets = str(wickets)
                         team2_overs = str(overs)
             
-            # Determine status
+            # ═══ IMPROVED STATUS DETECTION ═══
             match_started = m.get('matchStarted', False)
             match_ended = m.get('matchEnded', False)
+            status_lower = status_text.lower()
             
+            completed_keywords = ['won by', 'win by', 'beat by', 'drawn', 'tied', 
+                                  'no result', 'abandon', 'cancel', 'washed', 
+                                  'match tied', 'awarded']
+            live_keywords = ['need', 'require', 'trail', 'lead by', 
+                            'innings break', 'drinks break', 'lunch break', 
+                            'tea break', 'stump', 'opt to', 'chose to', 
+                            'elected to', 'in progress']
+            upcoming_keywords = ['match starts', 'match will', 'yet to begin', 
+                                'scheduled to begin', 'preview']
+            
+            # Priority-based status detection
             if match_ended:
                 status = 'completed'
+            elif any(kw in status_lower for kw in completed_keywords):
+                status = 'completed'
+            elif any(kw in status_lower for kw in upcoming_keywords):
+                status = 'upcoming'
+            elif any(kw in status_lower for kw in live_keywords):
+                status = 'live'
+            elif match_started and (team1_score or team2_score):
+                status = 'live'
             elif match_started:
                 status = 'live'
             else:
@@ -181,11 +219,21 @@ class CricbuzzAPI:
                 if date_time_gmt:
                     dt = datetime.strptime(date_time_gmt, '%Y-%m-%dT%H:%M:%S')
                     start_time = int(dt.timestamp() * 1000)
+                    
+                    # Auto-correct: if match is >2 days old and not completed, mark completed
+                    now_ts = int(datetime.utcnow().timestamp() * 1000)
+                    two_days_ms = 2 * 86400 * 1000
+                    if start_time < (now_ts - two_days_ms) and status != 'completed':
+                        status = 'completed'
+                    
+                    # Auto-correct: if match is >3 hours in future, definitely upcoming
+                    three_hours_ms = 3 * 3600 * 1000
+                    if start_time > (now_ts + three_hours_ms) and status == 'live':
+                        status = 'upcoming'
             except Exception:
                 pass
             
-            # Series name
-            series_name = m.get('series', '') or match_type.upper() + ' Match'
+            series_name = m.get('series', '') or (match_type.upper() + ' Match' if match_type else 'Cricket Match')
             
             return {
                 'match_id': match_id,
