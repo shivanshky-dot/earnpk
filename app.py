@@ -2588,20 +2588,56 @@ def api_cricket_matches():
     if get_setting('cricket_enabled', 'false').lower() != 'true':
         return jsonify({'success': False, 'message': 'Cricket disabled'})
     try:
-        matches = get_cricket_matches_cached()
-        live = [m for m in matches if m['status'] == 'live']
-        upcoming = [m for m in matches if m['status'] == 'upcoming']
-        recent = [m for m in matches if m['status'] == 'completed']
+        # Trigger cache refresh in background
+        try:
+            get_cricket_matches_cached()
+        except Exception as ce:
+            logger.error(f"cache refresh error: {ce}")
+        
+        # Read directly from database (most reliable)
+        conn = get_db(); cur = conn.cursor()
+        cur.execute('''
+            SELECT * FROM cricket_matches 
+            ORDER BY 
+                CASE status 
+                    WHEN 'live' THEN 1 
+                    WHEN 'upcoming' THEN 2 
+                    WHEN 'completed' THEN 3 
+                    ELSE 4 
+                END,
+                last_updated DESC
+            LIMIT 100
+        ''')
+        rows = cur.fetchall()
+        cur.close(); conn.close()
+        
+        all_matches = []
+        for r in rows:
+            m = dict(r)
+            for key in ['last_updated', 'created_at']:
+                if m.get(key):
+                    try:
+                        m[key] = m[key].strftime('%Y-%m-%d %H:%M:%S')
+                    except Exception:
+                        m[key] = str(m[key])
+            all_matches.append(m)
+        
+        live = [m for m in all_matches if m['status'] == 'live']
+        upcoming = [m for m in all_matches if m['status'] == 'upcoming']
+        recent = [m for m in all_matches if m['status'] == 'completed']
+        
+        logger.info(f"🏏 API returning: Live={len(live)}, Upcoming={len(upcoming)}, Recent={len(recent)}")
+        
         return jsonify({
             'success': True,
             'live': live,
             'upcoming': upcoming[:15],
             'recent': recent[:10],
-            'total': len(matches)
+            'total': len(all_matches)
         })
     except Exception as e:
-        logger.error(f"api_cricket_matches error: {e}")
-        return jsonify({'success': False, 'live': [], 'upcoming': [], 'recent': []})
+        logger.error(f"api_cricket_matches error: {e}", exc_info=True)
+        return jsonify({'success': False, 'live': [], 'upcoming': [], 'recent': [], 'message': str(e)})
 
 
 @app.route('/api/cricket/match/<match_id>')
@@ -3272,7 +3308,47 @@ def admin_cricket_force_refresh():
         return jsonify({'success': True, 'message': f'Refreshed {len(matches)} matches'})
     except Exception as e:
         return jsonify({'success': False, 'message': str(e)})
-
+@app.route('/admin/cricket/reset')
+@admin_required
+def admin_cricket_reset():
+    """Clear all cricket matches and re-fetch fresh"""
+    try:
+        conn = get_db(); cur = conn.cursor()
+        cur.execute("SELECT COUNT(*) as c FROM cricket_matches")
+        old_count = cur.fetchone()['c']
+        cur.execute("DELETE FROM cricket_matches")
+        conn.commit()
+        cur.close(); conn.close()
+        
+        CRICKET_CACHE['matches'] = []
+        CRICKET_CACHE['last_fetch'] = 0
+        
+        matches = get_cricket_matches_cached()
+        
+        html = f"""
+        <html><head><title>Cricket Reset</title>
+        <style>body{{font-family:monospace;background:#0a0a0a;color:#0f0;padding:30px;}}
+        .box{{background:#1a1a1a;padding:20px;border-radius:10px;margin:15px 0;}}
+        .ok{{color:#0f0;font-weight:bold;font-size:20px;}}
+        a{{color:#0af;}}</style></head><body>
+        <h1>🧹 Cricket Data Reset Complete</h1>
+        <div class="box">
+        <p>✅ Deleted {old_count} old matches</p>
+        <p class="ok">✅ Fetched {len(matches)} fresh matches</p>
+        <p>Live: {len([m for m in matches if m.get('status') == 'live'])}</p>
+        <p>Upcoming: {len([m for m in matches if m.get('status') == 'upcoming'])}</p>
+        <p>Completed: {len([m for m in matches if m.get('status') == 'completed'])}</p>
+        </div>
+        <div class="box">
+        <p><a href='/admin/cricket'>← Cricket Admin</a> | 
+        <a href='/cricket'>🏏 View User Page</a> | 
+        <a href='/admin/cricket/debug'>🐛 Debug</a></p>
+        </div>
+        </body></html>
+        """
+        return html
+    except Exception as e:
+        return f"<h1 style='color:red'>Error: {str(e)}</h1>", 500
 
 # ================================================================
 # CRICKET DEBUG ROUTE
