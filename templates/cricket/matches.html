@@ -3,7 +3,6 @@
 {% block content %}
 
 <div class="cricket-app">
-    <!-- HEADER -->
     <header class="cr-topbar">
         <button class="cr-back" onclick="window.location.href='/'"><i class="fas fa-arrow-left"></i></button>
         <div class="cr-title">
@@ -19,7 +18,6 @@
         </div>
     </header>
 
-    <!-- QUICK ACTIONS -->
     <div class="cr-quick-bar">
         <a href="/cricket/my-bets" class="cr-quick-btn">
             <i class="fas fa-receipt"></i> My Bets
@@ -32,7 +30,6 @@
         </button>
     </div>
 
-    <!-- TABS -->
     <div class="cr-tabs">
         <button class="cr-tab active" data-tab="live" onclick="switchTab('live')">
             <span class="cr-tab-dot live-dot"></span> LIVE
@@ -48,7 +45,6 @@
         </button>
     </div>
 
-    <!-- MATCH LIST -->
     <div class="cr-matches-container">
         <div id="matchesLoader" class="cr-loader">
             <div class="cr-spinner"></div>
@@ -75,33 +71,47 @@ var refreshInterval;
 
 document.addEventListener('DOMContentLoaded', function() {
     loadMatches();
-    // Auto-refresh every 30 seconds
     refreshInterval = setInterval(loadMatches, 30000);
 });
 
 async function loadMatches() {
     try {
-        var res = await fetch('/api/cricket/matches');
+        console.log('🏏 Loading matches from API...');
+        var res = await fetch('/api/cricket/matches?_=' + Date.now());
         var data = await res.json();
+        console.log('🏏 API Response:', data);
+        
+        document.getElementById('matchesLoader').classList.add('hidden');
+        
         if (!data.success) {
-            document.getElementById('matchesLoader').classList.add('hidden');
+            console.error('🏏 API returned success=false:', data.message);
             document.getElementById('matchesEmpty').classList.remove('hidden');
+            document.getElementById('crMatchCount').textContent = 'API error';
             return;
         }
+        
         allMatches.live = data.live || [];
         allMatches.upcoming = data.upcoming || [];
         allMatches.recent = data.recent || [];
         
+        console.log('🏏 Counts - Live:', allMatches.live.length, 
+                    'Upcoming:', allMatches.upcoming.length, 
+                    'Recent:', allMatches.recent.length);
+        
         document.getElementById('liveCount').textContent = allMatches.live.length;
         document.getElementById('upcomingCount').textContent = allMatches.upcoming.length;
         document.getElementById('recentCount').textContent = allMatches.recent.length;
+        
+        var totalActive = allMatches.live.length + allMatches.upcoming.length;
         document.getElementById('crMatchCount').textContent = 
             allMatches.live.length + ' live • ' + allMatches.upcoming.length + ' upcoming';
         
         renderMatches();
     } catch(e) {
-        console.error(e);
+        console.error('🏏 Load error:', e);
         document.getElementById('matchesLoader').classList.add('hidden');
+        document.getElementById('matchesEmpty').classList.remove('hidden');
+        document.getElementById('crMatchCount').textContent = 'Connection error';
     }
 }
 
@@ -118,13 +128,14 @@ function renderMatches() {
     var container = document.getElementById('matchesList');
     var empty = document.getElementById('matchesEmpty');
     
+    console.log('🏏 Rendering', matches.length, currentTab, 'matches');
+    
     if (matches.length === 0) {
         container.innerHTML = '';
         empty.classList.remove('hidden');
         return;
     }
     empty.classList.add('hidden');
-    
     container.innerHTML = matches.map(m => renderMatchCard(m)).join('');
 }
 
@@ -201,6 +212,8 @@ function formatUpcomingTime(ts) {
 function refreshMatches() {
     var icon = document.getElementById('refreshIcon');
     if (icon) icon.classList.add('fa-spin');
+    document.getElementById('matchesLoader').classList.remove('hidden');
+    document.getElementById('matchesEmpty').classList.add('hidden');
     loadMatches().finally(() => {
         setTimeout(() => { if (icon) icon.classList.remove('fa-spin'); }, 800);
     });
