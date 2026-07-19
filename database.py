@@ -631,8 +631,9 @@ def init_db():
         ('cricket_bet_cutoff_seconds',   '10'),
         ('cricket_match_winner_enabled', 'true'),
         ('cricket_toss_winner_enabled',  'true'),
-        ('cricket_min_odds',             '1.30'),
+               ('cricket_min_odds',             '1.30'),
         ('cricket_max_odds',             '15.00'),
+        ('cricket_use_simulation',       'true'),
     ]
     
     for k, v in defaults:
