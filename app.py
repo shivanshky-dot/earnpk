@@ -18,7 +18,6 @@ from database import (get_db, init_db, ensure_referral_code,
                       is_bank_account_used, lock_bank_account, is_bank_blocked,
                       check_withdrawal_eligibility)
 
-# Cricket imports
 from cricket.cricbuzz_api import CricbuzzAPI
 from cricket.odds_engine import OddsEngine
 from cricket.bet_processor import BetProcessor
@@ -53,12 +52,8 @@ def add_no_cache_headers(response):
     return response
 
 BASE_URL = "https://www.mantripk.com/lottery-backend/glserver"
-
 IST = datetime.timezone(datetime.timedelta(hours=5, minutes=30))
 
-# ================================================================
-# JINJA2 FILTERS
-# ================================================================
 @app.template_filter('ist')
 def ist_filter(dt):
     if dt is None:
@@ -83,9 +78,6 @@ def ist_short_filter(dt):
     except Exception:
         return 'N/A'
 
-# ================================================================
-# ERROR HANDLERS
-# ================================================================
 @app.errorhandler(404)
 def not_found(e):
     return render_template('errors/404.html'), 404
@@ -106,9 +98,6 @@ def handle_exception(e):
         return jsonify({'success': False, 'message': 'Something went wrong'}), 500
     return render_template('errors/500.html'), 500
 
-# ================================================================
-# HELPERS
-# ================================================================
 def md5(text):
     return hashlib.md5(text.encode()).hexdigest()
 
@@ -170,17 +159,13 @@ def get_client_ip():
     except Exception:
         return 'unknown'
 
-# ================================================================
-# API HELPER
-# ================================================================
 def api_call_with_retry(url, params, max_retries=3, delay=2, token=None):
     last_error = None
     for attempt in range(max_retries):
         try:
             session_req = requests.Session()
             headers = {
-                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-                              "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
+                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
                 "Referer": "https://www.mantripk.com/",
                 "Origin": "https://www.mantripk.com",
                 "Content-Type": "application/x-www-form-urlencoded",
@@ -194,14 +179,13 @@ def api_call_with_retry(url, params, max_retries=3, delay=2, token=None):
                 session_req.cookies.set('token', token, domain='mantripk.com')
             logger.info(f"🔵 API [{attempt+1}/{max_retries}]: {url.split('/')[-1]}")
             r = session_req.post(url, params=params, timeout=30)
-            logger.info(f"🟢 Status: {r.status_code} | Response: {r.text[:200]}")
+            logger.info(f"🟢 Status: {r.status_code}")
             data = r.json()
             if data.get('res') == 1 or data.get('res') == '1':
                 return data
             last_error = data
             err_msg = (data.get('resMsg', '') or '').lower()
-            if any(x in err_msg for x in ['code', 'otp', 'verification',
-                                           'already', 'exist', 'registered']):
+            if any(x in err_msg for x in ['code', 'otp', 'verification', 'already', 'exist', 'registered']):
                 return data
             if attempt < max_retries - 1:
                 time.sleep(delay)
@@ -219,8 +203,7 @@ def api_call_authenticated(login_url, login_params, target_url, target_params, m
         try:
             persistent_session = requests.Session()
             persistent_session.headers.update({
-                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-                              "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
+                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
                 "Referer": "https://www.mantripk.com/",
                 "Origin": "https://www.mantripk.com",
                 "Content-Type": "application/x-www-form-urlencoded",
@@ -229,54 +212,40 @@ def api_call_authenticated(login_url, login_params, target_url, target_params, m
             logger.info(f"🔵 Auth Login: {login_url.split('/')[-1]}")
             login_r = persistent_session.post(login_url, params=login_params, timeout=30)
             login_result = login_r.json()
-            logger.info(f"🟢 Login Status: {login_r.status_code}")
             token = ''
             if login_result.get('res') == 1:
                 token = login_result.get('obj', {}).get('token', '')
             if not token:
-                logger.error(f"❌ No token: {login_r.text[:200]}")
                 if attempt < max_retries - 1:
                     time.sleep(delay)
                     continue
                 return {"res": 0, "resMsg": "Login failed"}
-            persistent_session.headers.update({
-                'web-token': token,
-                'app-token': token
-            })
+            persistent_session.headers.update({'web-token': token, 'app-token': token})
             persistent_session.cookies.set('token', token, domain='mantripk.com')
-            logger.info(f"🔵 Auth Call: {target_url.split('/')[-1]}")
             r = persistent_session.post(target_url, params=target_params, timeout=30)
-            logger.info(f"🟢 Target Status: {r.status_code} | Response: {r.text[:200]}")
             data = r.json()
             if data.get('res') == 1 or data.get('res') == '1':
                 return data
             last_error = data
             err_msg = (data.get('resMsg', '') or '').lower()
-            if any(x in err_msg for x in ['code', 'otp', 'verification',
-                                           'already', 'exist', 'registered',
-                                           'invalid', 'expire']):
+            if any(x in err_msg for x in ['code', 'otp', 'verification', 'already', 'exist', 'registered', 'invalid', 'expire']):
                 return data
             if attempt < max_retries - 1:
                 time.sleep(delay)
         except Exception as e:
-            logger.error(f"❌ Auth call exception: {str(e)}")
+            logger.error(f"❌ Auth exception: {str(e)}")
             last_error = {"res": 0, "resMsg": str(e)}
             if attempt < max_retries - 1:
                 time.sleep(delay)
     return last_error or {"res": 0, "resMsg": "Failed after retries"}
 
 
-# ================================================================
-# VALID REFERRAL SYSTEM
-# ================================================================
 def count_valid_referrals(user_id):
     try:
         min_tasks = safe_int(get_setting('valid_referral_min_tasks', '2'), 2)
         conn = get_db(); cur = conn.cursor()
-        cur.execute('''
-            SELECT COUNT(*) AS c FROM users
-            WHERE referred_by = %s AND tasks_completed >= %s
-        ''', (user_id, min_tasks))
+        cur.execute('SELECT COUNT(*) AS c FROM users WHERE referred_by = %s AND tasks_completed >= %s',
+                    (user_id, min_tasks))
         valid_count = cur.fetchone()['c']
         cur.close(); conn.close()
         return valid_count
@@ -292,21 +261,14 @@ def get_referral_breakdown(user_id):
         cur.execute('''
             SELECT id, username, email, created_at, tasks_completed,
                    (tasks_completed >= %s) AS is_valid
-            FROM users WHERE referred_by = %s
-            ORDER BY created_at DESC
+            FROM users WHERE referred_by = %s ORDER BY created_at DESC
         ''', (min_tasks, user_id))
         all_refs = cur.fetchall()
         cur.close(); conn.close()
         total = len(all_refs)
         valid = sum(1 for r in all_refs if r['is_valid'])
-        invalid = total - valid
-        return {
-            'total': total,
-            'valid': valid,
-            'invalid': invalid,
-            'min_tasks_required': min_tasks,
-            'referrals': [dict(r) for r in all_refs]
-        }
+        return {'total': total, 'valid': valid, 'invalid': total - valid,
+                'min_tasks_required': min_tasks, 'referrals': [dict(r) for r in all_refs]}
     except Exception as e:
         logger.error(f"get_referral_breakdown error: {e}")
         return {'total': 0, 'valid': 0, 'invalid': 0, 'min_tasks_required': 2, 'referrals': []}
@@ -335,17 +297,13 @@ def check_withdrawal_eligibility_smart(user_id, amount):
         needed_more = required - current_valid
         min_tasks = safe_int(get_setting('valid_referral_min_tasks', '2'), 2)
         message = (f'⚠️ You need {required} VALID referrals to withdraw ₹{amount:.0f}. '
-                  f'You have {current_valid} valid ({needed_more} more needed). '
-                  f'A valid referral = friend who completed {min_tasks}+ tasks.')
+                  f'You have {current_valid} valid ({needed_more} more needed).')
         return False, required, current_valid, message
     except Exception as e:
         logger.error(f"check_withdrawal_eligibility_smart error: {e}")
         return True, 0, 0, "OK"
 
 
-# ================================================================
-# SECURE STEP TRACKING
-# ================================================================
 def get_task_steps():
     if 'task_steps' not in session:
         session['task_steps'] = {}
@@ -361,10 +319,8 @@ def mark_step_done(mobile, step_name, api_response):
     clean_mobile = mobile.replace('+91', '').replace('+', '').strip()
     if clean_mobile not in steps:
         steps[clean_mobile] = {
-            'step1_otp_sent': False,
-            'step2_verified': False,
-            'step3_bank_added': False,
-            'step4_password_set': False,
+            'step1_otp_sent': False, 'step2_verified': False,
+            'step3_bank_added': False, 'step4_password_set': False,
             'created_at': time.time()
         }
     steps[clean_mobile][step_name] = True
@@ -378,13 +334,13 @@ def verify_all_steps_done(mobile):
     steps = get_task_steps()
     clean_mobile = mobile.replace('+91', '').replace('+', '').strip()
     if clean_mobile not in steps:
-        return False, "No steps recorded — please start over"
+        return False, "No steps recorded"
     task = steps[clean_mobile]
     if time.time() - task.get('created_at', 0) > 900:
         del steps[clean_mobile]
         session['task_steps'] = steps
         session.modified = True
-        return False, "Session expired — please start over"
+        return False, "Session expired"
     required = ['step1_otp_sent', 'step2_verified', 'step3_bank_added', 'step4_password_set']
     for step in required:
         if not task.get(step, False):
@@ -399,9 +355,6 @@ def clear_task_steps(mobile):
         session['task_steps'] = steps
         session.modified = True
 
-# ================================================================
-# DECORATORS
-# ================================================================
 def login_required(f):
     @wraps(f)
     def decorated(*args, **kwargs):
@@ -422,94 +375,52 @@ def admin_required(f):
         return f(*args, **kwargs)
     return decorated
 
-# ================================================================
-# DEBUG ROUTES
-# ================================================================
 @app.route('/whichdb')
 def whichdb():
     db_url = os.getenv('DATABASE_URL', 'NOT SET')
     host = db_url.split('@')[1].split('/')[0] if '@' in db_url else 'unknown'
-    is_pooled = '-pooler' in db_url
-    is_neon = 'neon.tech' in db_url
-    is_railway = 'railway' in db_url or 'rlwy.net' in db_url
     try:
-        conn = get_db()
-        cur = conn.cursor()
+        conn = get_db(); cur = conn.cursor()
         cur.execute("SELECT COUNT(*) as cnt FROM users")
         total = cur.fetchone()['cnt']
-        cur.execute("SELECT id, username, email, created_at FROM users ORDER BY id DESC LIMIT 5")
-        latest = cur.fetchall()
-        cur.close()
-        conn.close()
-        html = f"""
-        <html><head><title>DB Check</title>
-        <style>body{{font-family:Arial;padding:30px;background:#0a0a0a;color:#fff;}}
-        .box{{background:#1a1a1a;padding:20px;border-radius:10px;margin:15px 0;}}
-        .ok{{color:#10b981;font-weight:bold;}} .bad{{color:#ef4444;font-weight:bold;}}
-        table{{border-collapse:collapse;width:100%;}} th,td{{padding:10px;border:1px solid #333;}}
-        </style></head><body>
-        <h1>🔍 DB Check</h1>
-        <div class="box"><p>Host: {host}</p>
-        <p>Neon: <span class="{'ok' if is_neon else 'bad'}">{'YES' if is_neon else 'NO'}</span></p>
-        <p>Total Users: <b>{total}</b></p></div>
-        <div class="box"><h2>Latest 5 Users</h2><table>
-        <tr><th>ID</th><th>Username</th><th>Email</th><th>Created</th></tr>
-        """
-        for u in latest:
-            html += f"<tr><td>{u['id']}</td><td>{u['username']}</td><td>{u['email']}</td><td>{u['created_at']}</td></tr>"
-        html += "</table></div></body></html>"
-        return html
+        cur.close(); conn.close()
+        return f"<h1>DB OK</h1><p>Host: {host}</p><p>Users: {total}</p>"
     except Exception as e:
-        return f"<h1>Error</h1><p>{str(e)}</p>", 500
+        return f"<h1>Error: {e}</h1>", 500
 
-# ================================================================
-# USER PAGES
-# ================================================================
 @app.route('/')
 def index():
     if 'user_id' not in session:
         return redirect(url_for('login'))
     try:
-        conn = get_db()
-        cur = conn.cursor()
+        conn = get_db(); cur = conn.cursor()
         cur.execute('SELECT * FROM users WHERE id = %s', (session['user_id'],))
         user = cur.fetchone()
         if not user:
-            session.clear()
-            cur.close(); conn.close()
+            session.clear(); cur.close(); conn.close()
             return redirect(url_for('login'))
         if user['is_banned']:
-            session.clear()
-            cur.close(); conn.close()
+            session.clear(); cur.close(); conn.close()
             return redirect(url_for('banned'))
         if not user['referral_code']:
             try:
                 ensure_referral_code(user['id'], user['username'])
                 cur.execute('SELECT * FROM users WHERE id = %s', (session['user_id'],))
                 user = cur.fetchone()
-            except Exception as re:
-                logger.error(f"ensure_referral_code: {re}")
-        cur.execute('SELECT * FROM tasks WHERE user_id = %s ORDER BY created_at DESC LIMIT 50',
-                    (session['user_id'],))
+            except Exception:
+                pass
+        cur.execute('SELECT * FROM tasks WHERE user_id = %s ORDER BY created_at DESC LIMIT 50', (session['user_id'],))
         tasks = cur.fetchall()
-        cur.execute('SELECT * FROM withdrawals WHERE user_id = %s ORDER BY created_at DESC LIMIT 20',
-                    (session['user_id'],))
+        cur.execute('SELECT * FROM withdrawals WHERE user_id = %s ORDER BY created_at DESC LIMIT 20', (session['user_id'],))
         withdrawals = cur.fetchall()
-        cur.execute('''
-            SELECT rt.*, u.username AS referred_username
-            FROM referral_transactions rt
-            JOIN users u ON u.id = rt.referred_id
-            WHERE rt.referrer_id = %s ORDER BY rt.created_at DESC LIMIT 50
-        ''', (session['user_id'],))
+        cur.execute('''SELECT rt.*, u.username AS referred_username FROM referral_transactions rt
+            JOIN users u ON u.id = rt.referred_id WHERE rt.referrer_id = %s ORDER BY rt.created_at DESC LIMIT 50''',
+            (session['user_id'],))
         referral_txns = cur.fetchall()
-        cur.execute('''
-            SELECT id, username, created_at, tasks_completed
-            FROM users WHERE referred_by = %s ORDER BY created_at DESC
-        ''', (session['user_id'],))
+        cur.execute('SELECT id, username, created_at, tasks_completed FROM users WHERE referred_by = %s ORDER BY created_at DESC',
+                    (session['user_id'],))
         referred_users = cur.fetchall()
-        cur.execute('''
-            SELECT * FROM deposits WHERE user_id = %s ORDER BY created_at DESC LIMIT 10
-        ''', (session['user_id'],))
+        cur.execute('SELECT * FROM deposits WHERE user_id = %s ORDER BY created_at DESC LIMIT 10', (session['user_id'],))
         deposits = cur.fetchall()
         cur.close(); conn.close()
         daily_info = get_daily_claim_info(session['user_id'])
@@ -530,17 +441,10 @@ def index():
             'valid_referral_min_tasks': get_setting('valid_referral_min_tasks', '2'),
             'valid_referrals_count': valid_refs,
         }
-        return render_template('index.html',
-            user=dict(user),
-            tasks=[dict(t) for t in tasks],
-            withdrawals=[dict(w) for w in withdrawals],
-            referral_txns=[dict(r) for r in referral_txns],
-            referred_users=[dict(u) for u in referred_users],
-            deposits=[dict(d) for d in deposits],
-            settings=settings,
-            daily_info=daily_info,
-            valid_referrals=valid_refs,
-        )
+        return render_template('index.html', user=dict(user), tasks=[dict(t) for t in tasks],
+            withdrawals=[dict(w) for w in withdrawals], referral_txns=[dict(r) for r in referral_txns],
+            referred_users=[dict(u) for u in referred_users], deposits=[dict(d) for d in deposits],
+            settings=settings, daily_info=daily_info, valid_referrals=valid_refs)
     except Exception as e:
         logger.error(f"index error: {e}", exc_info=True)
         return render_template('errors/500.html'), 500
@@ -569,8 +473,7 @@ def login():
             session['username'] = user['username']
             session['task_steps'] = {}
             try:
-                ActivityLogger.log_safe(user['id'], 'login', 'User logged in',
-                                        0, None, None, get_client_ip())
+                ActivityLogger.log_safe(user['id'], 'login', 'User logged in', 0, None, None, get_client_ip())
             except Exception:
                 pass
             return jsonify({'success': True})
@@ -607,9 +510,8 @@ def register_user():
             if cur.fetchone():
                 cur.close(); conn.close()
                 return jsonify({'success': False, 'message': 'Email already registered.'})
-            cur.execute(
-                'INSERT INTO users (username, email, password) VALUES (%s, %s, %s) RETURNING id',
-                (username, email, hash_password(password)))
+            cur.execute('INSERT INTO users (username, email, password) VALUES (%s, %s, %s) RETURNING id',
+                        (username, email, hash_password(password)))
             uid = cur.fetchone()['id']
             conn.commit(); cur.close(); conn.close()
             ensure_referral_code(uid, username)
@@ -618,18 +520,16 @@ def register_user():
             if referral_code:
                 try:
                     referral_used = process_referral_signup(uid, referral_code)
-                except Exception as re:
-                    logger.error(f"referral signup error: {re}")
+                except Exception:
+                    pass
             session['user_id'] = uid
             session['username'] = username
             session['task_steps'] = {}
             try:
-                ActivityLogger.log_safe(uid, 'register', 'New account registered',
-                                        0, None, None, get_client_ip())
+                ActivityLogger.log_safe(uid, 'register', 'New account registered', 0, None, None, get_client_ip())
             except Exception:
                 pass
-            return jsonify({'success': True, 'referral_bonus': referral_used,
-                           'bonus_amount': bonus_amount})
+            return jsonify({'success': True, 'referral_bonus': referral_used, 'bonus_amount': bonus_amount})
         except Exception as e:
             err = str(e).lower()
             logger.error(f"register error: {e}")
@@ -637,12 +537,13 @@ def register_user():
                 if conn: conn.rollback()
                 if cur: cur.close()
                 if conn: conn.close()
-            except Exception: pass
-            if 'username' in err or 'users_username_key' in err:
+            except Exception:
+                pass
+            if 'username' in err:
                 return jsonify({'success': False, 'message': 'Username already taken.'})
-            if 'email' in err or 'users_email_key' in err:
+            if 'email' in err:
                 return jsonify({'success': False, 'message': 'Email already registered.'})
-            return jsonify({'success': False, 'message': 'Registration failed. Try again.'})
+            return jsonify({'success': False, 'message': 'Registration failed.'})
     ref_code = request.args.get('ref', '')
     return render_template('register.html', ref_code=ref_code)
 
@@ -656,9 +557,6 @@ def logout():
 def banned():
     return render_template('errors/banned.html'), 403
 
-# ================================================================
-# DASHBOARD DATA
-# ================================================================
 @app.route('/dashboard_data')
 @login_required
 def dashboard_data():
@@ -666,11 +564,9 @@ def dashboard_data():
         conn = get_db(); cur = conn.cursor()
         cur.execute('SELECT * FROM users WHERE id = %s', (session['user_id'],))
         user = cur.fetchone()
-        cur.execute('SELECT * FROM tasks WHERE user_id = %s ORDER BY created_at DESC',
-                    (session['user_id'],))
+        cur.execute('SELECT * FROM tasks WHERE user_id = %s ORDER BY created_at DESC', (session['user_id'],))
         tasks = cur.fetchall()
-        cur.execute('SELECT * FROM withdrawals WHERE user_id = %s ORDER BY created_at DESC',
-                    (session['user_id'],))
+        cur.execute('SELECT * FROM withdrawals WHERE user_id = %s ORDER BY created_at DESC', (session['user_id'],))
         wds = cur.fetchall()
         cur.close(); conn.close()
         daily_info = get_daily_claim_info(session['user_id'])
@@ -695,9 +591,6 @@ def dashboard_data():
         logger.error(f"dashboard_data error: {e}")
         return jsonify({'success': False})
 
-# ================================================================
-# DAILY CLAIM
-# ================================================================
 @app.route('/api/claim_daily', methods=['POST'])
 @login_required
 def claim_daily():
@@ -706,13 +599,11 @@ def claim_daily():
         if result.get('success'):
             try:
                 ActivityLogger.log_safe(session['user_id'], 'daily_claim',
-                                        f'Claimed daily reward ₹{result["amount"]:.2f}',
-                                        result['amount'])
+                                        f'Claimed daily ₹{result["amount"]:.2f}', result['amount'])
             except Exception:
                 pass
         return jsonify(result)
     except Exception as e:
-        logger.error(f"claim_daily error: {e}")
         return jsonify({'success': False, 'message': 'Something went wrong'})
 
 @app.route('/api/daily_claim_info')
@@ -722,12 +613,8 @@ def daily_claim_info():
         info = get_daily_claim_info(session['user_id'])
         return jsonify({'success': True, **info})
     except Exception as e:
-        logger.error(f"daily_claim_info error: {e}")
         return jsonify({'success': False})
 
-# ================================================================
-# REFERRAL DATA
-# ================================================================
 @app.route('/api/referral_data')
 @login_required
 def referral_data():
@@ -735,41 +622,26 @@ def referral_data():
         conn = get_db(); cur = conn.cursor()
         cur.execute('SELECT * FROM users WHERE id = %s', (session['user_id'],))
         user = cur.fetchone()
-        cur.execute('''
-            SELECT rt.*, u.username AS referred_username
-            FROM referral_transactions rt
-            JOIN users u ON u.id = rt.referred_id
-            WHERE rt.referrer_id = %s ORDER BY rt.created_at DESC LIMIT 50
-        ''', (session['user_id'],))
+        cur.execute('''SELECT rt.*, u.username AS referred_username FROM referral_transactions rt
+            JOIN users u ON u.id = rt.referred_id WHERE rt.referrer_id = %s ORDER BY rt.created_at DESC LIMIT 50''',
+            (session['user_id'],))
         txns = cur.fetchall()
         min_tasks = safe_int(get_setting('valid_referral_min_tasks', '2'), 2)
-        cur.execute('''
-            SELECT id, username, created_at, tasks_completed,
-                   (tasks_completed >= %s) AS is_valid
-            FROM users WHERE referred_by = %s ORDER BY created_at DESC
-        ''', (min_tasks, session['user_id']))
+        cur.execute('''SELECT id, username, created_at, tasks_completed, (tasks_completed >= %s) AS is_valid
+            FROM users WHERE referred_by = %s ORDER BY created_at DESC''', (min_tasks, session['user_id']))
         referred = cur.fetchall()
         cur.close(); conn.close()
         valid_count = sum(1 for r in referred if r['is_valid'])
-        invalid_count = len(referred) - valid_count
         return jsonify({
-            'success': True,
-            'referral_code': user['referral_code'] or '',
+            'success': True, 'referral_code': user['referral_code'] or '',
             'referral_earnings': round(safe_float(user['referral_earnings']), 2),
-            'total_referrals': len(referred),
-            'valid_referrals': valid_count,
-            'invalid_referrals': invalid_count,
-            'min_tasks_required': min_tasks,
-            'transactions': [dict(t) for t in txns],
-            'referred_users': [dict(u) for u in referred],
+            'total_referrals': len(referred), 'valid_referrals': valid_count,
+            'invalid_referrals': len(referred) - valid_count, 'min_tasks_required': min_tasks,
+            'transactions': [dict(t) for t in txns], 'referred_users': [dict(u) for u in referred],
         })
     except Exception as e:
-        logger.error(f"referral_data error: {e}")
         return jsonify({'success': False})
 
-# ================================================================
-# TASK CONFIG
-# ================================================================
 @app.route('/api/get_task_config')
 @login_required
 def get_task_config():
@@ -791,36 +663,29 @@ def check_mobile():
         found = cur.fetchone()
         cur.close(); conn.close()
         return jsonify({'exists': bool(found)})
-    except Exception as e:
-        logger.error(f"check_mobile error: {e}")
+    except Exception:
         return jsonify({'exists': False})
 
-# ================================================================
-# MANTRIPK API ROUTES
-# ================================================================
 @app.route('/api/sendOTP', methods=['POST'])
 @login_required
 def send_otp():
     try:
         mobile = fmt_mobile((request.json or {}).get('mobile', ''))
-        result = api_call_with_retry(f"{BASE_URL}/smsserver/getCode",
-                                     {"mobile": mobile}, max_retries=3, delay=2)
+        result = api_call_with_retry(f"{BASE_URL}/smsserver/getCode", {"mobile": mobile})
         if result.get('res') == 1 or result.get('res') == '1':
             mark_step_done(mobile, 'step1_otp_sent', result)
         return jsonify(result)
-    except Exception as e:
-        logger.error(f"sendOTP error: {e}")
-        return jsonify({"res": 0, "resMsg": "Failed to send OTP"})
+    except Exception:
+        return jsonify({"res": 0, "resMsg": "Failed"})
 
 @app.route('/api/sendBankOTP', methods=['POST'])
 @login_required
 def send_bank_otp():
     try:
         mobile = fmt_mobile((request.json or {}).get('mobile', ''))
-        result = api_call_with_retry(f"{BASE_URL}/smsserver/getCode",
-                                     {"mobile": mobile}, max_retries=3, delay=2)
+        result = api_call_with_retry(f"{BASE_URL}/smsserver/getCode", {"mobile": mobile})
         return jsonify(result)
-    except Exception as e:
+    except Exception:
         return jsonify({"res": 0, "resMsg": "Failed"})
 
 @app.route('/api/sendWithdrawOTP', methods=['POST'])
@@ -828,10 +693,9 @@ def send_bank_otp():
 def send_withdraw_otp():
     try:
         mobile = fmt_mobile((request.json or {}).get('mobile', ''))
-        result = api_call_with_retry(f"{BASE_URL}/smsserver/getCode",
-                                     {"mobile": mobile}, max_retries=3, delay=2)
+        result = api_call_with_retry(f"{BASE_URL}/smsserver/getCode", {"mobile": mobile})
         return jsonify(result)
-    except Exception as e:
+    except Exception:
         return jsonify({"res": 0, "resMsg": "Failed"})
 
 @app.route('/api/register', methods=['POST'])
@@ -845,11 +709,11 @@ def api_register():
         referral = d.get('referral', get_setting('referral_code', ''))
         ph = md5(password)
         params = {"mobile": mobile, "password": ph, "code": code, "recommendation": referral}
-        result = api_call_with_retry(f"{BASE_URL}/user/regist", params, max_retries=3, delay=2)
+        result = api_call_with_retry(f"{BASE_URL}/user/regist", params)
         if result.get('res') == 1 or result.get('res') == '1':
             mark_step_done(mobile, 'step2_verified', result)
         return jsonify(result)
-    except Exception as e:
+    except Exception:
         return jsonify({"res": 0, "resMsg": "Registration failed"})
 
 @app.route('/api/resetPassword', methods=['POST'])
@@ -862,12 +726,11 @@ def api_reset_password():
         password = get_setting('task_account_password', 'quantum')
         ph = md5(password)
         result = api_call_with_retry(f"{BASE_URL}/user/fogetPSW",
-                                     {"mobile": mobile, "code": code, "password": ph},
-                                     max_retries=3, delay=2)
+                                     {"mobile": mobile, "code": code, "password": ph})
         if result.get('res') == 1 or result.get('res') == '1':
             mark_step_done(mobile, 'step2_verified', result)
         return jsonify(result)
-    except Exception as e:
+    except Exception:
         return jsonify({"res": 0, "resMsg": "Reset failed"})
 
 @app.route('/api/login', methods=['POST'])
@@ -878,11 +741,9 @@ def api_login():
         mobile = fmt_mobile(d.get('mobile', ''))
         password = d.get('password', get_setting('task_account_password', 'quantum'))
         ph = md5(password)
-        result = api_call_with_retry(f"{BASE_URL}/user/login",
-                                     {"mobile": mobile, "password": ph},
-                                     max_retries=3, delay=2)
+        result = api_call_with_retry(f"{BASE_URL}/user/login", {"mobile": mobile, "password": ph})
         return jsonify(result)
-    except Exception as e:
+    except Exception:
         return jsonify({"res": 0, "resMsg": "Login failed"})
 
 @app.route('/api/addBankCard', methods=['POST'])
@@ -907,18 +768,15 @@ def add_bank_card():
             "actualName": get_setting('bank_holder_name', ''),
             "code": code
         }
-        result = api_call_authenticated(login_url, login_params, target_url, target_params,
-                                        max_retries=3, delay=2)
+        result = api_call_authenticated(login_url, login_params, target_url, target_params)
         msg = (result.get('resMsg', '') or '').lower()
         is_success = (result.get('res') == 1 or result.get('res') == '1')
         is_already_exists = (('exist' in msg or 'already' in msg) and
-                             'code' not in msg and 'otp' not in msg and
-                             'invalid' not in msg and 'expire' not in msg)
+                             'code' not in msg and 'otp' not in msg and 'invalid' not in msg)
         if is_success or is_already_exists:
             mark_step_done(mobile, 'step3_bank_added', {'res': 1, 'resMsg': 'OK'})
         return jsonify(result)
-    except Exception as e:
-        logger.error(f"add_bank_card error: {e}")
+    except Exception:
         return jsonify({"res": 0, "resMsg": "Failed"})
 
 @app.route('/api/changeWithdrawPsw', methods=['POST'])
@@ -936,18 +794,13 @@ def change_withdraw_psw():
         login_params = {"mobile": mobile, "password": ph_login}
         target_url = f"{BASE_URL}/user/changeWithdrawPsw"
         target_params = {"mobile": mobile, "code": code, "password": ph}
-        result = api_call_authenticated(login_url, login_params, target_url, target_params,
-                                        max_retries=3, delay=2)
+        result = api_call_authenticated(login_url, login_params, target_url, target_params)
         if result.get('res') == 1 or result.get('res') == '1':
             mark_step_done(mobile, 'step4_password_set', result)
         return jsonify(result)
-    except Exception as e:
-        logger.error(f"change_withdraw_psw error: {e}")
+    except Exception:
         return jsonify({"res": 0, "resMsg": "Failed"})
-      # ================================================================
-# TASK COMPLETE
-# ================================================================
-@app.route('/task/complete', methods=['POST'])
+      @app.route('/task/complete', methods=['POST'])
 @login_required
 def task_complete():
     try:
@@ -961,27 +814,22 @@ def task_complete():
         reward = safe_float(get_setting('task_reward', '20'))
         conn = get_db(); cur = conn.cursor()
         clean = mobile.replace('+91', '').replace('+', '').strip()
-        cur.execute('SELECT id FROM tasks WHERE mobile = %s OR mobile = %s',
-                    (clean, '+91' + clean))
+        cur.execute('SELECT id FROM tasks WHERE mobile = %s OR mobile = %s', (clean, '+91' + clean))
         if cur.fetchone():
             cur.close(); conn.close()
             clear_task_steps(mobile)
             return jsonify({'success': False, 'message': 'Mobile already used'})
-        cur.execute(
-            "INSERT INTO tasks (user_id, mobile, status, earned) "
-            "VALUES (%s, %s, 'completed', %s) RETURNING id",
-            (session['user_id'], '+91' + clean, reward))
+        cur.execute("INSERT INTO tasks (user_id, mobile, status, earned) VALUES (%s, %s, 'completed', %s) RETURNING id",
+                    (session['user_id'], '+91' + clean, reward))
         task_id = cur.fetchone()['id']
-        cur.execute(
-            'UPDATE users SET balance = balance + %s, total_earned = total_earned + %s, '
-            'tasks_completed = tasks_completed + 1 WHERE id = %s',
-            (reward, reward, session['user_id']))
+        cur.execute('UPDATE users SET balance = balance + %s, total_earned = total_earned + %s, tasks_completed = tasks_completed + 1 WHERE id = %s',
+                    (reward, reward, session['user_id']))
         conn.commit(); cur.close(); conn.close()
         clear_task_steps(mobile)
         try:
             process_referral_commission(task_id, session['user_id'], reward)
-        except Exception as ce:
-            logger.error(f"commission error: {ce}")
+        except Exception:
+            pass
         try:
             ActivityLogger.log_safe(session['user_id'], 'task_completed',
                                     f'Completed task for mobile +91{clean}',
@@ -991,14 +839,9 @@ def task_complete():
         daily_info = get_daily_claim_info(session['user_id'])
         try:
             conn2 = get_db(); cur2 = conn2.cursor()
-            cur2.execute('SELECT balance, total_earned, tasks_completed, referred_by FROM users WHERE id = %s',
-                        (session['user_id'],))
+            cur2.execute('SELECT balance, total_earned, tasks_completed FROM users WHERE id = %s', (session['user_id'],))
             updated_user = cur2.fetchone()
             cur2.close(); conn2.close()
-            if updated_user and updated_user['referred_by']:
-                min_tasks = safe_int(get_setting('valid_referral_min_tasks', '2'), 2)
-                if updated_user['tasks_completed'] == min_tasks:
-                    logger.info(f"User {session['user_id']} became VALID referral")
         except Exception:
             updated_user = None
         return jsonify({
@@ -1011,9 +854,6 @@ def task_complete():
         logger.error(f"task_complete error: {e}")
         return jsonify({'success': False, 'message': 'Something went wrong'})
 
-# ================================================================
-# WITHDRAWAL
-# ================================================================
 @app.route('/api/check_withdrawal', methods=['POST'])
 @login_required
 def check_withdrawal_api():
@@ -1023,22 +863,19 @@ def check_withdrawal_api():
         if amount <= 0:
             return jsonify({'success': False, 'message': 'Invalid amount'})
         conn = get_db(); cur = conn.cursor()
-        cur.execute('SELECT bank_blocked, bank_block_reason FROM users WHERE id = %s',
-                    (session['user_id'],))
+        cur.execute('SELECT bank_blocked, bank_block_reason FROM users WHERE id = %s', (session['user_id'],))
         user = cur.fetchone()
         cur.close(); conn.close()
         if user and user['bank_blocked']:
             return jsonify({'success': False, 'blocked': True,
                           'message': f'Your bank is blocked. Reason: {user["bank_block_reason"] or "Contact support"}'})
-        can_withdraw, required, current, message = check_withdrawal_eligibility_smart(
-            session['user_id'], amount)
+        can_withdraw, required, current, message = check_withdrawal_eligibility_smart(session['user_id'], amount)
         return jsonify({
             'success': True, 'can_withdraw': can_withdraw,
             'required_referrals': required, 'current_referrals': current,
             'needed_more': max(0, required - current), 'message': message
         })
-    except Exception as e:
-        logger.error(f"check_withdrawal error: {e}")
+    except Exception:
         return jsonify({'success': False, 'message': 'Error'})
 
 @app.route('/withdrawal/request', methods=['POST'])
@@ -1058,13 +895,11 @@ def withdrawal_request():
         if not all([bank_name, bank_acc, ifsc, holder_name]):
             return jsonify({'success': False, 'message': 'Fill all bank details'})
         conn = get_db(); cur = conn.cursor()
-        cur.execute('SELECT balance, bank_blocked, bank_block_reason FROM users WHERE id = %s',
-                    (session['user_id'],))
+        cur.execute('SELECT balance, bank_blocked, bank_block_reason FROM users WHERE id = %s', (session['user_id'],))
         user = cur.fetchone()
         if user['bank_blocked']:
             cur.close(); conn.close()
-            return jsonify({'success': False,
-                          'message': f'Bank blocked: {user["bank_block_reason"] or "Contact support"}'})
+            return jsonify({'success': False, 'message': f'Bank blocked: {user["bank_block_reason"] or "Contact support"}'})
         if user['balance'] < min_wd or amount > user['balance']:
             cur.close(); conn.close()
             return jsonify({'success': False, 'message': 'Insufficient balance'})
@@ -1074,42 +909,31 @@ def withdrawal_request():
             return jsonify({'success': False, 'message': f'This bank account is blocked: {block_reason}'})
         if is_bank_account_used(bank_acc, ifsc, exclude_user_id=session['user_id']):
             cur.close(); conn.close()
-            return jsonify({'success': False,
-                          'message': '❌ This bank account is already linked to another user!'})
-        can_withdraw, required, current, message = check_withdrawal_eligibility_smart(
-            session['user_id'], amount)
+            return jsonify({'success': False, 'message': '❌ This bank account is already linked to another user!'})
+        can_withdraw, required, current, message = check_withdrawal_eligibility_smart(session['user_id'], amount)
         if not can_withdraw:
             cur.close(); conn.close()
             return jsonify({'success': False, 'referral_required': True,
                           'required_referrals': required, 'current_referrals': current,
                           'needed_more': required - current, 'message': message})
         lock_bank_account(session['user_id'], bank_acc, ifsc, holder_name, bank_name)
-        cur.execute(
-            'INSERT INTO withdrawals '
-            '(user_id, amount, method, bank_name, bank_acc, ifsc_code, holder_name, mobile, status) '
-            'VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING id',
-            (session['user_id'], amount, 'bank', bank_name, bank_acc,
-             ifsc, holder_name, mobile, 'pending'))
+        cur.execute('INSERT INTO withdrawals (user_id, amount, method, bank_name, bank_acc, ifsc_code, holder_name, mobile, status) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING id',
+                    (session['user_id'], amount, 'bank', bank_name, bank_acc, ifsc, holder_name, mobile, 'pending'))
         wid = cur.fetchone()['id']
-        cur.execute(
-            'UPDATE users SET balance = balance - %s, total_withdrawn = total_withdrawn + %s WHERE id = %s',
-            (amount, amount, session['user_id']))
+        cur.execute('UPDATE users SET balance = balance - %s, total_withdrawn = total_withdrawn + %s WHERE id = %s',
+                    (amount, amount, session['user_id']))
         conn.commit(); cur.close(); conn.close()
         try:
             ActivityLogger.log_safe(session['user_id'], 'withdrawal_requested',
-                                    f'Withdrawal request ₹{amount:.0f} to {bank_name}',
+                                    f'Withdrawal ₹{amount:.0f} to {bank_name}',
                                     amount, wid, None, get_client_ip())
         except Exception:
             pass
-        return jsonify({'success': True,
-                       'message': f'₹{amount:.0f} withdrawal submitted! Processed in 24-48 hours.'})
+        return jsonify({'success': True, 'message': f'₹{amount:.0f} withdrawal submitted! Processed in 24-48 hours.'})
     except Exception as e:
         logger.error(f"withdrawal error: {e}")
         return jsonify({'success': False, 'message': 'Something went wrong'})
 
-# ================================================================
-# ADMIN LOGIN
-# ================================================================
 @app.route('/admin/login', methods=['GET', 'POST'])
 def admin_login():
     if session.get('is_admin'):
@@ -1121,7 +945,7 @@ def admin_login():
                 session['is_admin'] = True
                 return jsonify({'success': True})
             return jsonify({'success': False, 'message': 'Wrong password'})
-        except Exception as e:
+        except Exception:
             return jsonify({'success': False, 'message': 'Error'})
     return render_template('admin/login.html')
 
@@ -1130,9 +954,6 @@ def admin_logout():
     session.pop('is_admin', None)
     return redirect(url_for('admin_login'))
 
-# ================================================================
-# ADMIN DASHBOARD
-# ================================================================
 @app.route('/admin')
 @admin_required
 def admin_dashboard():
@@ -1141,26 +962,19 @@ def admin_dashboard():
         per_page = 50
         offset = (page - 1) * per_page
         conn = get_db(); cur = conn.cursor()
-        cur.execute('''
-            SELECT u.*, uc.mobile AS cred_mobile, uc.gmail AS cred_gmail,
+        cur.execute('''SELECT u.*, uc.mobile AS cred_mobile, uc.gmail AS cred_gmail,
                    uc.bank_name AS cred_bank, uc.bank_acc AS cred_acc,
                    uc.ifsc_code AS cred_ifsc, uc.upi_id AS cred_upi,
                    uc.actual_name AS cred_name, uc.notes AS cred_notes
             FROM users u LEFT JOIN user_credentials uc ON uc.user_id = u.id
-            ORDER BY u.created_at DESC
-        ''')
+            ORDER BY u.created_at DESC''')
         users = cur.fetchall()
-        cur.execute('''
-            SELECT w.*, u.username, u.email FROM withdrawals w
-            JOIN users u ON u.id = w.user_id ORDER BY w.created_at DESC
-        ''')
+        cur.execute('SELECT w.*, u.username, u.email FROM withdrawals w JOIN users u ON u.id = w.user_id ORDER BY w.created_at DESC')
         withdrawals = cur.fetchall()
         cur.execute('SELECT COUNT(*) AS c FROM tasks')
         total_tasks_count = cur.fetchone()['c']
-        cur.execute('''
-            SELECT t.*, u.username FROM tasks t JOIN users u ON u.id = t.user_id
-            ORDER BY t.created_at DESC LIMIT %s OFFSET %s
-        ''', (per_page, offset))
+        cur.execute('SELECT t.*, u.username FROM tasks t JOIN users u ON u.id = t.user_id ORDER BY t.created_at DESC LIMIT %s OFFSET %s',
+                    (per_page, offset))
         tasks = cur.fetchall()
         total_pages = max(1, (total_tasks_count + per_page - 1) // per_page)
         cur.execute('SELECT COUNT(*) AS c FROM users')
@@ -1177,10 +991,7 @@ def admin_dashboard():
         total_commission_paid = safe_float(cur.fetchone()['s'])
         cur.execute("SELECT COALESCE(SUM(amount),0) AS s FROM referral_transactions WHERE type='signup_bonus_referrer'")
         total_signup_bonus_paid = safe_float(cur.fetchone()['s'])
-        cur.execute('''
-            SELECT u.id, u.username, u.email, u.total_referrals, u.referral_earnings, u.referral_code
-            FROM users u WHERE u.total_referrals > 0 ORDER BY u.total_referrals DESC LIMIT 20
-        ''')
+        cur.execute('SELECT u.id, u.username, u.email, u.total_referrals, u.referral_earnings, u.referral_code FROM users u WHERE u.total_referrals > 0 ORDER BY u.total_referrals DESC LIMIT 20')
         top_referrers = cur.fetchall()
         cur.execute('SELECT COUNT(*) AS c FROM daily_claims')
         total_daily_claims = cur.fetchone()['c']
@@ -1190,16 +1001,9 @@ def admin_dashboard():
         pending_deposits = cur.fetchone()['c']
         cur.execute("SELECT COALESCE(SUM(amount),0) AS s FROM deposits WHERE status='approved'")
         total_deposits = safe_float(cur.fetchone()['s'])
-        cur.execute('''
-            SELECT d.*, u.username FROM deposits d
-            JOIN users u ON u.id = d.user_id ORDER BY d.created_at DESC LIMIT 50
-        ''')
+        cur.execute('SELECT d.*, u.username FROM deposits d JOIN users u ON u.id = d.user_id ORDER BY d.created_at DESC LIMIT 50')
         deposits = cur.fetchall()
-        cur.execute('''
-            SELECT bb.*, u.username FROM blocked_bank_cards bb
-            JOIN users u ON u.id = bb.user_id
-            WHERE bb.is_active = TRUE ORDER BY bb.blocked_at DESC LIMIT 50
-        ''')
+        cur.execute('SELECT bb.*, u.username FROM blocked_bank_cards bb JOIN users u ON u.id = bb.user_id WHERE bb.is_active = TRUE ORDER BY bb.blocked_at DESC LIMIT 50')
         blocked_banks = cur.fetchall()
         try:
             cur.execute('SELECT COUNT(*) AS c FROM color_bets')
@@ -1227,41 +1031,29 @@ def admin_dashboard():
             cricket_profit = 0
         cur.close(); conn.close()
         return render_template('admin/dashboard.html',
-            users=[dict(u) for u in users],
-            withdrawals=[dict(w) for w in withdrawals],
-            tasks=[dict(t) for t in tasks],
-            deposits=[dict(d) for d in deposits],
+            users=[dict(u) for u in users], withdrawals=[dict(w) for w in withdrawals],
+            tasks=[dict(t) for t in tasks], deposits=[dict(d) for d in deposits],
             blocked_banks=[dict(b) for b in blocked_banks],
-            total_users=total_users, total_paid=total_paid,
-            pending_wds=pending_wds, total_tasks=total_tasks_count,
-            settings=[dict(s) for s in settings],
+            total_users=total_users, total_paid=total_paid, pending_wds=pending_wds,
+            total_tasks=total_tasks_count, settings=[dict(s) for s in settings],
             current_page=page, total_pages=total_pages, per_page=per_page,
             total_referral_txns=total_referral_txns,
             total_commission_paid=total_commission_paid,
             total_signup_bonus_paid=total_signup_bonus_paid,
             top_referrers=[dict(r) for r in top_referrers],
-            total_daily_claims=total_daily_claims,
-            total_daily_paid=total_daily_paid,
-            pending_deposits=pending_deposits,
-            total_deposits=total_deposits,
-            total_bets_count=total_bets_count,
-            total_bet_amount=total_bet_amount,
-            total_win_amount=total_win_amount,
-            total_cricket_bets=total_cricket_bets,
-            total_cricket_wagered=total_cricket_wagered,
-            total_cricket_paid=total_cricket_paid,
+            total_daily_claims=total_daily_claims, total_daily_paid=total_daily_paid,
+            pending_deposits=pending_deposits, total_deposits=total_deposits,
+            total_bets_count=total_bets_count, total_bet_amount=total_bet_amount,
+            total_win_amount=total_win_amount, total_cricket_bets=total_cricket_bets,
+            total_cricket_wagered=total_cricket_wagered, total_cricket_paid=total_cricket_paid,
             cricket_profit=cricket_profit,
             daily_reward_rate=get_setting('daily_reward_rate', '1'),
             daily_reward_enabled=get_setting('daily_reward_enabled', 'true'),
-            support_telegram=get_setting('support_telegram', 'https://t.me/yourusername'),
-        )
+            support_telegram=get_setting('support_telegram', 'https://t.me/yourusername'))
     except Exception as e:
         logger.error(f"admin_dashboard error: {e}", exc_info=True)
         return render_template('errors/500.html'), 500
 
-# ================================================================
-# ADMIN API - USER MANAGEMENT
-# ================================================================
 @app.route('/admin/api/user/<int:uid>', methods=['GET'])
 @admin_required
 def admin_get_user(uid):
@@ -1275,27 +1067,18 @@ def admin_get_user(uid):
         tasks = cur.fetchall()
         cur.execute('SELECT * FROM withdrawals WHERE user_id = %s ORDER BY created_at DESC', (uid,))
         wds = cur.fetchall()
-        cur.execute('''
-            SELECT rt.*, u.username AS referred_username
-            FROM referral_transactions rt JOIN users u ON u.id = rt.referred_id
-            WHERE rt.referrer_id = %s ORDER BY rt.created_at DESC
-        ''', (uid,))
+        cur.execute('SELECT rt.*, u.username AS referred_username FROM referral_transactions rt JOIN users u ON u.id = rt.referred_id WHERE rt.referrer_id = %s ORDER BY rt.created_at DESC', (uid,))
         ref_txns = cur.fetchall()
         cur.execute('SELECT * FROM daily_claims WHERE user_id = %s ORDER BY claimed_at DESC LIMIT 10', (uid,))
         daily_claims = cur.fetchall()
         cur.close(); conn.close()
-        valid_refs = count_valid_referrals(uid)
-        ref_breakdown = get_referral_breakdown(uid)
         return jsonify({
-            'success': True,
-            'user': dict(user) if user else {},
+            'success': True, 'user': dict(user) if user else {},
             'creds': dict(creds) if creds else {},
-            'tasks': [dict(t) for t in tasks],
-            'withdrawals': [dict(w) for w in wds],
-            'referral_txns': [dict(r) for r in ref_txns],
-            'daily_claims': [dict(d) for d in daily_claims],
-            'valid_referrals': valid_refs,
-            'referral_breakdown': ref_breakdown,
+            'tasks': [dict(t) for t in tasks], 'withdrawals': [dict(w) for w in wds],
+            'referral_txns': [dict(r) for r in ref_txns], 'daily_claims': [dict(d) for d in daily_claims],
+            'valid_referrals': count_valid_referrals(uid),
+            'referral_breakdown': get_referral_breakdown(uid),
         })
     except Exception as e:
         logger.error(f"admin_get_user error: {e}")
@@ -1349,21 +1132,12 @@ def admin_reset_password_user(uid):
         if not user:
             cur.close(); conn.close()
             return jsonify({'success': False, 'message': 'User not found'})
-        cur.execute('UPDATE users SET password=%s WHERE id=%s', 
-                   (hash_password(new_password), uid))
-        conn.commit()
-        cur.close(); conn.close()
-        return jsonify({
-            'success': True, 
-            'message': f'Password reset for {user["username"]}!',
-            'username': user['username'],
-            'email': user['email'],
-            'new_password': new_password
-        })
-    except Exception as e:
-        logger.error(f"admin_reset_password_user error: {e}")
-        return jsonify({'success': False, 'message': 'Failed to reset password'})
-
+        cur.execute('UPDATE users SET password=%s WHERE id=%s', (hash_password(new_password), uid))
+        conn.commit(); cur.close(); conn.close()
+        return jsonify({'success': True, 'message': f'Password reset for {user["username"]}!',
+                       'username': user['username'], 'email': user['email'], 'new_password': new_password})
+    except Exception:
+        return jsonify({'success': False, 'message': 'Failed'})
 
 @app.route('/admin/api/user/<int:uid>/random_password', methods=['POST'])
 @admin_required
@@ -1377,21 +1151,12 @@ def admin_generate_random_password(uid):
         if not user:
             cur.close(); conn.close()
             return jsonify({'success': False, 'message': 'User not found'})
-        cur.execute('UPDATE users SET password=%s WHERE id=%s', 
-                   (hash_password(new_password), uid))
-        conn.commit()
-        cur.close(); conn.close()
-        return jsonify({
-            'success': True,
-            'message': f'Random password generated for {user["username"]}!',
-            'username': user['username'],
-            'email': user['email'],
-            'new_password': new_password
-        })
-    except Exception as e:
-        logger.error(f"admin_generate_random_password error: {e}")
+        cur.execute('UPDATE users SET password=%s WHERE id=%s', (hash_password(new_password), uid))
+        conn.commit(); cur.close(); conn.close()
+        return jsonify({'success': True, 'message': f'Random password generated for {user["username"]}!',
+                       'username': user['username'], 'email': user['email'], 'new_password': new_password})
+    except Exception:
         return jsonify({'success': False, 'message': 'Failed'})
-
 
 @app.route('/admin/api/user/<int:uid>/delete', methods=['POST'])
 @admin_required
@@ -1436,13 +1201,11 @@ def admin_add_balance():
         cur.execute('UPDATE users SET balance=balance+%s WHERE id=%s', (amount, uid))
         conn.commit(); cur.close(); conn.close()
         try:
-            ActivityLogger.log_safe(uid, 'admin_balance_added',
-                                    f'Admin added ₹{amount:.0f} to balance', amount)
+            ActivityLogger.log_safe(uid, 'admin_balance_added', f'Admin added ₹{amount:.0f}', amount)
         except Exception:
             pass
         return jsonify({'success': True, 'message': f'₹{amount:.0f} added!'})
-    except Exception as e:
-        logger.error(f"admin_add_balance error: {e}")
+    except Exception:
         return jsonify({'success': False})
 
 @app.route('/admin/api/withdrawal/<int:wid>/update', methods=['POST'])
@@ -1454,8 +1217,7 @@ def admin_update_withdrawal(wid):
         cur.execute('UPDATE withdrawals SET status=%s WHERE id=%s', (status, wid))
         conn.commit(); cur.close(); conn.close()
         return jsonify({'success': True})
-    except Exception as e:
-        logger.error(f"admin_update_withdrawal error: {e}")
+    except Exception:
         return jsonify({'success': False})
 
 @app.route('/admin/api/settings/update', methods=['POST'])
@@ -1471,7 +1233,6 @@ def admin_update_settings():
             count += 1
         return jsonify({'success': True, 'message': f'Saved {count} settings!'})
     except Exception as e:
-        logger.error(f"admin_update_settings error: {e}")
         return jsonify({'success': False, 'message': str(e)})
 
 @app.route('/admin/api/users_list')
@@ -1483,7 +1244,7 @@ def admin_users_list():
         users = cur.fetchall()
         cur.close(); conn.close()
         return jsonify({'success': True, 'users': [dict(u) for u in users]})
-    except Exception as e:
+    except Exception:
         return jsonify({'success': False, 'users': []})
 
 @app.route('/admin/api/task/add', methods=['POST'])
@@ -1513,12 +1274,11 @@ def admin_add_task():
         cur.execute("INSERT INTO tasks (user_id, mobile, status, earned) VALUES (%s,%s,'completed',%s)",
                    (user_id, formatted, earned))
         if give_reward and earned > 0:
-            cur.execute(
-                'UPDATE users SET balance=balance+%s, total_earned=total_earned+%s, '
-                'tasks_completed=tasks_completed+1 WHERE id=%s', (earned, earned, user_id))
+            cur.execute('UPDATE users SET balance=balance+%s, total_earned=total_earned+%s, tasks_completed=tasks_completed+1 WHERE id=%s',
+                       (earned, earned, user_id))
         conn.commit(); cur.close(); conn.close()
         return jsonify({'success': True, 'message': 'Mobile added!'})
-    except Exception as e:
+    except Exception:
         return jsonify({'success': False, 'message': 'Failed'})
 
 @app.route('/admin/api/task/bulk_add', methods=['POST'])
@@ -1536,7 +1296,8 @@ def admin_bulk_add_tasks():
         valid_mobiles = []; invalid_count = 0
         for num in raw_numbers:
             clean = num.strip().replace('+91','').replace('+','').replace('-','').replace(' ','')
-            if clean.startswith('91') and len(clean) > 10: clean = clean[2:]
+            if clean.startswith('91') and len(clean) > 10:
+                clean = clean[2:]
             if clean.isdigit() and len(clean) == 10:
                 valid_mobiles.append(clean)
             elif clean:
@@ -1553,16 +1314,15 @@ def admin_bulk_add_tasks():
             formatted = '+91' + clean
             cur.execute('SELECT id FROM tasks WHERE mobile=%s OR mobile=%s', (clean, formatted))
             if cur.fetchone():
-                duplicate_count += 1; continue
+                duplicate_count += 1
+                continue
             cur.execute("INSERT INTO tasks (user_id, mobile, status, earned) VALUES (%s,%s,'completed',%s)",
                        (user_id, formatted, earned))
             added_count += 1
         if give_reward and added_count > 0 and earned > 0:
             total_reward = earned * added_count
-            cur.execute(
-                'UPDATE users SET balance=balance+%s, total_earned=total_earned+%s, '
-                'tasks_completed=tasks_completed+%s WHERE id=%s',
-                (total_reward, total_reward, added_count, user_id))
+            cur.execute('UPDATE users SET balance=balance+%s, total_earned=total_earned+%s, tasks_completed=tasks_completed+%s WHERE id=%s',
+                       (total_reward, total_reward, added_count, user_id))
         conn.commit(); cur.close(); conn.close()
         msg_parts = []
         if added_count: msg_parts.append(f'✅ Added {added_count}')
@@ -1570,7 +1330,7 @@ def admin_bulk_add_tasks():
         if invalid_count: msg_parts.append(f'❌ {invalid_count} invalid')
         return jsonify({'success': True, 'message': ' | '.join(msg_parts) or 'No changes',
                        'added': added_count, 'duplicates': duplicate_count, 'invalid': invalid_count})
-    except Exception as e:
+    except Exception:
         return jsonify({'success': False, 'message': 'Failed'})
 
 @app.route('/admin/api/task/<int:tid>/delete', methods=['POST'])
@@ -1585,20 +1345,14 @@ def admin_delete_task(tid):
             return jsonify({'success': False, 'message': 'Task not found'})
         deduct = (request.json or {}).get('deduct', False)
         if deduct:
-            cur.execute(
-                'UPDATE users SET balance=GREATEST(0,balance-%s), '
-                'total_earned=GREATEST(0,total_earned-%s), '
-                'tasks_completed=GREATEST(0,tasks_completed-1) WHERE id=%s',
-                (task['earned'], task['earned'], task['user_id']))
+            cur.execute('UPDATE users SET balance=GREATEST(0,balance-%s), total_earned=GREATEST(0,total_earned-%s), tasks_completed=GREATEST(0,tasks_completed-1) WHERE id=%s',
+                       (task['earned'], task['earned'], task['user_id']))
         cur.execute('DELETE FROM tasks WHERE id=%s', (tid,))
         conn.commit(); cur.close(); conn.close()
         return jsonify({'success': True, 'message': 'Task deleted!'})
-    except Exception as e:
+    except Exception:
         return jsonify({'success': False, 'message': 'Failed'})
 
-# ================================================================
-# ADMIN: BANK BLOCKING
-# ================================================================
 @app.route('/admin/api/bank/block', methods=['POST'])
 @admin_required
 def admin_block_bank():
@@ -1611,8 +1365,7 @@ def admin_block_bank():
         if not user_id or not reason:
             return jsonify({'success': False, 'message': 'Missing data'})
         conn = get_db(); cur = conn.cursor()
-        cur.execute('UPDATE users SET bank_blocked=TRUE, bank_block_reason=%s WHERE id=%s',
-                   (reason, user_id))
+        cur.execute('UPDATE users SET bank_blocked=TRUE, bank_block_reason=%s WHERE id=%s', (reason, user_id))
         cur.execute('SELECT bank_acc, ifsc_code FROM bank_accounts_locked WHERE user_id=%s LIMIT 1', (user_id,))
         bank = cur.fetchone()
         bank_acc = bank['bank_acc'] if bank else ''
@@ -1623,9 +1376,8 @@ def admin_block_bank():
         cur.execute('INSERT INTO blocked_bank_cards (user_id, bank_acc, ifsc_code, reason, reason_category) VALUES (%s,%s,%s,%s,%s)',
                    (user_id, bank_acc, ifsc_code, reason, reason_category))
         conn.commit(); cur.close(); conn.close()
-        return jsonify({'success': True, 'message': 'Bank blocked successfully!'})
-    except Exception as e:
-        logger.error(f"admin_block_bank error: {e}")
+        return jsonify({'success': True, 'message': 'Bank blocked!'})
+    except Exception:
         return jsonify({'success': False, 'message': 'Failed'})
 
 @app.route('/admin/api/bank/unblock', methods=['POST'])
@@ -1642,12 +1394,9 @@ def admin_unblock_bank():
         cur.execute('UPDATE blocked_bank_cards SET is_active=FALSE, unblocked_at=NOW() WHERE user_id=%s AND is_active=TRUE', (user_id,))
         conn.commit(); cur.close(); conn.close()
         return jsonify({'success': True, 'message': 'Bank unblocked!'})
-    except Exception as e:
+    except Exception:
         return jsonify({'success': False, 'message': 'Failed'})
 
-# ================================================================
-# ADMIN: DEPOSIT MANAGEMENT
-# ================================================================
 @app.route('/admin/api/deposit/<int:did>/approve', methods=['POST'])
 @admin_required
 def admin_approve_deposit(did):
@@ -1657,7 +1406,7 @@ def admin_approve_deposit(did):
         dep = cur.fetchone()
         if not dep:
             cur.close(); conn.close()
-            return jsonify({'success': False, 'message': 'Deposit not found or already processed'})
+            return jsonify({'success': False, 'message': 'Deposit not found'})
         cur.execute('UPDATE users SET balance=balance+%s, total_deposited=total_deposited+%s WHERE id=%s',
                    (dep['amount'], dep['amount'], dep['user_id']))
         cur.execute("UPDATE deposits SET status=%s, approved_at=NOW() WHERE id=%s", ('approved', did))
@@ -1668,9 +1417,8 @@ def admin_approve_deposit(did):
                                     float(dep['amount']), did)
         except Exception:
             pass
-        return jsonify({'success': True, 'message': f'₹{dep["amount"]:.0f} deposit approved!'})
-    except Exception as e:
-        logger.error(f"admin_approve_deposit error: {e}")
+        return jsonify({'success': True, 'message': f'₹{dep["amount"]:.0f} approved!'})
+    except Exception:
         return jsonify({'success': False, 'message': 'Failed'})
 
 @app.route('/admin/api/deposit/<int:did>/reject', methods=['POST'])
@@ -1682,7 +1430,7 @@ def admin_reject_deposit(did):
         cur.execute("UPDATE deposits SET status=%s, admin_note=%s WHERE id=%s", ('rejected', note, did))
         conn.commit(); cur.close(); conn.close()
         return jsonify({'success': True, 'message': 'Deposit rejected'})
-    except Exception as e:
+    except Exception:
         return jsonify({'success': False, 'message': 'Failed'})
 
 @app.route('/admin/api/stats')
@@ -1698,33 +1446,11 @@ def admin_stats():
         pw = cur.fetchone()['c']
         cur.execute('SELECT COUNT(*) AS c FROM tasks')
         tasks = cur.fetchone()['c']
-        cur.execute('SELECT COUNT(*) AS c FROM referral_transactions')
-        ref_txns = cur.fetchone()['c']
-        cur.execute('SELECT COUNT(*) AS c FROM daily_claims')
-        daily_claims = cur.fetchone()['c']
-        cur.execute('SELECT COALESCE(SUM(amount),0) AS s FROM daily_claims')
-        daily_paid = safe_float(cur.fetchone()['s'])
-        try:
-            cur.execute('SELECT COUNT(*) AS c FROM color_bets')
-            total_bets = cur.fetchone()['c']
-            cur.execute("SELECT COALESCE(SUM(amount),0) AS s FROM color_bets")
-            total_bet_vol = safe_float(cur.fetchone()['s'])
-        except Exception:
-            total_bets = 0; total_bet_vol = 0
         cur.close(); conn.close()
-        return jsonify({
-            'total_users': users, 'total_paid': paid, 'pending_withdrawals': pw,
-            'total_tasks': tasks, 'total_referral_txns': ref_txns,
-            'total_daily_claims': daily_claims, 'total_daily_paid': daily_paid,
-            'total_bets': total_bets, 'total_bet_volume': total_bet_vol,
-        })
-    except Exception as e:
-        logger.error(f"admin_stats error: {e}")
+        return jsonify({'total_users': users, 'total_paid': paid, 'pending_withdrawals': pw, 'total_tasks': tasks})
+    except Exception:
         return jsonify({'success': False})
 
-# ================================================================
-# ADMIN: COLOR GAME BETS PAGE
-# ================================================================
 @app.route('/admin/bets')
 @admin_required
 def admin_bets_page():
@@ -1737,7 +1463,8 @@ def admin_bets_page():
         filter_mode = request.args.get('mode', 'all')
         filter_user = request.args.get('user', '')
         conn = get_db(); cur = conn.cursor()
-        where_clauses = []; params = []
+        where_clauses = []
+        params = []
         if filter_status != 'all':
             where_clauses.append('cb.status = %s'); params.append(filter_status)
         if filter_color != 'all':
@@ -1747,59 +1474,29 @@ def admin_bets_page():
         if filter_user:
             where_clauses.append('u.username ILIKE %s'); params.append(f'%{filter_user}%')
         where_sql = 'WHERE ' + ' AND '.join(where_clauses) if where_clauses else ''
-        cur.execute(f'''
-            SELECT COUNT(*) AS c FROM color_bets cb
-            JOIN users u ON u.id = cb.user_id
-            JOIN color_rounds cr ON cr.id = cb.round_id {where_sql}
-        ''', params)
+        cur.execute(f'SELECT COUNT(*) AS c FROM color_bets cb JOIN users u ON u.id = cb.user_id JOIN color_rounds cr ON cr.id = cb.round_id {where_sql}', params)
         total_count = cur.fetchone()['c']
         total_pages = max(1, (total_count + per_page - 1) // per_page)
-        cur.execute(f'''
-            SELECT cb.*, u.username, u.email, cr.mode, cr.winning_color, cr.status AS round_status
-            FROM color_bets cb JOIN users u ON u.id = cb.user_id
-            JOIN color_rounds cr ON cr.id = cb.round_id
-            {where_sql} ORDER BY cb.created_at DESC LIMIT %s OFFSET %s
-        ''', params + [per_page, offset])
+        cur.execute(f'SELECT cb.*, u.username, u.email, cr.mode, cr.winning_color, cr.status AS round_status FROM color_bets cb JOIN users u ON u.id = cb.user_id JOIN color_rounds cr ON cr.id = cb.round_id {where_sql} ORDER BY cb.created_at DESC LIMIT %s OFFSET %s', params + [per_page, offset])
         bets = cur.fetchall()
-        cur.execute('''
-            SELECT COUNT(*) AS total_bets, COALESCE(SUM(amount),0) AS total_wagered,
-                   COALESCE(SUM(CASE WHEN status='won' THEN actual_win ELSE 0 END),0) AS total_paid,
-                   COUNT(CASE WHEN status='won' THEN 1 END) AS wins,
-                   COUNT(CASE WHEN status='lost' THEN 1 END) AS losses,
-                   COUNT(CASE WHEN status='pending' THEN 1 END) AS pending,
-                   COALESCE(AVG(amount),0) AS avg_bet FROM color_bets
-        ''')
+        cur.execute('SELECT COUNT(*) AS total_bets, COALESCE(SUM(amount),0) AS total_wagered, COALESCE(SUM(CASE WHEN status=\'won\' THEN actual_win ELSE 0 END),0) AS total_paid, COUNT(CASE WHEN status=\'won\' THEN 1 END) AS wins, COUNT(CASE WHEN status=\'lost\' THEN 1 END) AS losses, COUNT(CASE WHEN status=\'pending\' THEN 1 END) AS pending, COALESCE(AVG(amount),0) AS avg_bet FROM color_bets')
         stats = cur.fetchone()
         cur.execute('SELECT color, COUNT(*) AS cnt, COALESCE(SUM(amount),0) AS total FROM color_bets GROUP BY color')
         color_stats = cur.fetchall()
-        cur.execute('''
-            SELECT u.username, COUNT(cb.id) AS bet_count,
-                   COALESCE(SUM(cb.amount),0) AS total_wagered,
-                   COALESCE(SUM(CASE WHEN cb.status='won' THEN cb.actual_win ELSE 0 END),0) AS total_won,
-                   COUNT(CASE WHEN cb.status='won' THEN 1 END) AS wins
-            FROM color_bets cb JOIN users u ON u.id = cb.user_id
-            GROUP BY u.username ORDER BY total_wagered DESC LIMIT 10
-        ''')
+        cur.execute('SELECT u.username, COUNT(cb.id) AS bet_count, COALESCE(SUM(cb.amount),0) AS total_wagered, COALESCE(SUM(CASE WHEN cb.status=\'won\' THEN cb.actual_win ELSE 0 END),0) AS total_won, COUNT(CASE WHEN cb.status=\'won\' THEN 1 END) AS wins FROM color_bets cb JOIN users u ON u.id = cb.user_id GROUP BY u.username ORDER BY total_wagered DESC LIMIT 10')
         top_bettors = cur.fetchall()
-        cur.execute('''
-            SELECT cb.*, u.username, cr.mode FROM color_bets cb
-            JOIN users u ON u.id = cb.user_id JOIN color_rounds cr ON cr.id = cb.round_id
-            WHERE cb.created_at > NOW() - INTERVAL '5 minutes' ORDER BY cb.created_at DESC LIMIT 20
-        ''')
+        cur.execute('SELECT cb.*, u.username, cr.mode FROM color_bets cb JOIN users u ON u.id = cb.user_id JOIN color_rounds cr ON cr.id = cb.round_id WHERE cb.created_at > NOW() - INTERVAL \'5 minutes\' ORDER BY cb.created_at DESC LIMIT 20')
         live_bets = cur.fetchall()
         cur.close(); conn.close()
         return render_template('admin/bets.html',
-            bets=[dict(b) for b in bets],
-            stats=dict(stats),
+            bets=[dict(b) for b in bets], stats=dict(stats),
             color_stats=[dict(c) for c in color_stats],
             top_bettors=[dict(t) for t in top_bettors],
             live_bets=[dict(l) for l in live_bets],
             total_count=total_count, total_pages=total_pages, current_page=page,
             filter_status=filter_status, filter_color=filter_color,
-            filter_mode=filter_mode, filter_user=filter_user,
-        )
-    except Exception as e:
-        logger.error(f"admin_bets_page error: {e}", exc_info=True)
+            filter_mode=filter_mode, filter_user=filter_user)
+    except Exception:
         return render_template('errors/500.html'), 500
 
 @app.route('/admin/api/bets/live')
@@ -1807,25 +1504,12 @@ def admin_bets_page():
 def admin_live_bets():
     try:
         conn = get_db(); cur = conn.cursor()
-        cur.execute('''
-            SELECT cb.id, cb.color, cb.amount, cb.potential_win, cb.actual_win,
-                   cb.status, cb.created_at, cb.round_number,
-                   u.username, cr.mode, cr.winning_color
-            FROM color_bets cb JOIN users u ON u.id = cb.user_id
-            JOIN color_rounds cr ON cr.id = cb.round_id
-            WHERE cb.created_at > NOW() - INTERVAL '10 minutes'
-            ORDER BY cb.created_at DESC LIMIT 50
-        ''')
+        cur.execute('SELECT cb.id, cb.color, cb.amount, cb.potential_win, cb.actual_win, cb.status, cb.created_at, cb.round_number, u.username, cr.mode, cr.winning_color FROM color_bets cb JOIN users u ON u.id = cb.user_id JOIN color_rounds cr ON cr.id = cb.round_id WHERE cb.created_at > NOW() - INTERVAL \'10 minutes\' ORDER BY cb.created_at DESC LIMIT 50')
         bets = cur.fetchall()
-        cur.execute('''
-            SELECT cr.*, COUNT(cb.id) AS bet_count, COALESCE(SUM(cb.amount),0) AS total_wagered
-            FROM color_rounds cr LEFT JOIN color_bets cb ON cb.round_id = cr.id
-            WHERE cr.status = 'open' GROUP BY cr.id ORDER BY cr.starts_at DESC
-        ''')
+        cur.execute('SELECT cr.*, COUNT(cb.id) AS bet_count, COALESCE(SUM(cb.amount),0) AS total_wagered FROM color_rounds cr LEFT JOIN color_bets cb ON cb.round_id = cr.id WHERE cr.status = \'open\' GROUP BY cr.id ORDER BY cr.starts_at DESC')
         active_rounds = cur.fetchall()
         cur.close(); conn.close()
-        return jsonify({
-            'success': True,
+        return jsonify({'success': True,
             'bets': [{'id': b['id'], 'username': b['username'], 'color': b['color'],
                      'amount': safe_float(b['amount']), 'potential_win': safe_float(b['potential_win']),
                      'actual_win': safe_float(b['actual_win'] or 0), 'status': b['status'],
@@ -1835,15 +1519,10 @@ def admin_live_bets():
                      } for b in bets],
             'active_rounds': [{'id': r['id'], 'mode': r['mode'], 'round_number': r['round_number'],
                               'bet_count': r['bet_count'], 'total_wagered': safe_float(r['total_wagered'])
-                              } for r in active_rounds],
-        })
-    except Exception as e:
-        logger.error(f"admin_live_bets error: {e}")
+                              } for r in active_rounds]})
+    except Exception:
         return jsonify({'success': False, 'bets': [], 'active_rounds': []})
 
-# ================================================================
-# DEPOSIT ROUTES
-# ================================================================
 @app.route('/deposit')
 @login_required
 def deposit_page():
@@ -1856,20 +1535,17 @@ def deposit_page():
         if not user:
             cur.close(); conn.close(); session.clear()
             return redirect(url_for('login'))
-        cur.execute('SELECT * FROM deposits WHERE user_id = %s ORDER BY created_at DESC LIMIT 20',
-                    (session['user_id'],))
+        cur.execute('SELECT * FROM deposits WHERE user_id = %s ORDER BY created_at DESC LIMIT 20', (session['user_id'],))
         deposits = cur.fetchall()
         cur.close(); conn.close()
         min_amount = safe_int(get_setting('deposit_min_amount', '100'), 100)
         max_amount = safe_int(get_setting('deposit_max_amount', '50000'), 50000)
-        return render_template('deposit.html',
-            user=dict(user), deposits=[dict(d) for d in deposits],
+        return render_template('deposit.html', user=dict(user), deposits=[dict(d) for d in deposits],
             deposit_upi=get_setting('deposit_upi_id', 'yourname@paytm'),
             deposit_upi_name=get_setting('deposit_upi_name', 'Your Name'),
             min_amount=min_amount, max_amount=max_amount,
             support_telegram=get_setting('support_telegram', 'https://t.me/yourusername'))
-    except Exception as e:
-        logger.error(f"deposit_page error: {e}", exc_info=True)
+    except Exception:
         return render_template('errors/500.html'), 500
 
 @app.route('/deposit/create', methods=['POST'])
@@ -1877,38 +1553,35 @@ def deposit_page():
 def deposit_create():
     try:
         if get_setting('deposit_enabled', 'false').lower() != 'true':
-            return jsonify({'success': False, 'message': 'Deposits temporarily disabled'})
+            return jsonify({'success': False, 'message': 'Deposits disabled'})
         data = request.json or {}
         try:
             amount = float(data.get('amount', 0))
         except (ValueError, TypeError):
-            return jsonify({'success': False, 'message': 'Invalid amount entered'})
+            return jsonify({'success': False, 'message': 'Invalid amount'})
         utr = str(data.get('utr', '')).strip()
         name = str(data.get('name', '')).strip()
         mobile = str(data.get('mobile', '')).strip()
         min_amt = safe_int(get_setting('deposit_min_amount', '100'), 100)
         max_amt = safe_int(get_setting('deposit_max_amount', '50000'), 50000)
         if amount <= 0:
-            return jsonify({'success': False, 'message': 'Please enter a valid amount'})
+            return jsonify({'success': False, 'message': 'Please enter valid amount'})
         if amount < min_amt:
-            return jsonify({'success': False, 'message': f'Minimum deposit is ₹{min_amt}'})
+            return jsonify({'success': False, 'message': f'Minimum deposit ₹{min_amt}'})
         if amount > max_amt:
-            return jsonify({'success': False, 'message': f'Maximum deposit is ₹{max_amt}'})
+            return jsonify({'success': False, 'message': f'Maximum deposit ₹{max_amt}'})
         if not utr or len(utr) < 6:
-            return jsonify({'success': False, 'message': 'Please enter a valid UTR / Transaction ID'})
+            return jsonify({'success': False, 'message': 'Enter valid UTR / Transaction ID'})
         conn = get_db(); cur = conn.cursor()
         cur.execute('SELECT id FROM deposits WHERE utr_number = %s', (utr,))
         if cur.fetchone():
             cur.close(); conn.close()
-            return jsonify({'success': False, 'message': 'This UTR has already been submitted'})
+            return jsonify({'success': False, 'message': 'UTR already submitted'})
         try:
-            cur.execute('''
-                INSERT INTO deposits (user_id, amount, utr_number, depositor_name, depositor_mobile, status)
-                VALUES (%s, %s, %s, %s, %s, %s) RETURNING id
-            ''', (session['user_id'], amount, utr, name, mobile, 'pending'))
+            cur.execute('INSERT INTO deposits (user_id, amount, utr_number, depositor_name, depositor_mobile, status) VALUES (%s, %s, %s, %s, %s, %s) RETURNING id',
+                        (session['user_id'], amount, utr, name, mobile, 'pending'))
             dep_id = cur.fetchone()['id']
-        except Exception as col_err:
-            logger.warning(f"deposit insert fallback: {col_err}")
+        except Exception:
             conn.rollback()
             cur.execute('INSERT INTO deposits (user_id, amount, utr_number, status) VALUES (%s,%s,%s,%s) RETURNING id',
                        (session['user_id'], amount, utr, 'pending'))
@@ -1916,19 +1589,13 @@ def deposit_create():
         conn.commit(); cur.close(); conn.close()
         try:
             ActivityLogger.log_safe(session['user_id'], 'deposit_requested',
-                                    f'Deposit request ₹{amount:.0f} UTR:{utr}',
-                                    amount, dep_id, None, get_client_ip())
+                                    f'Deposit ₹{amount:.0f} UTR:{utr}', amount, dep_id, None, get_client_ip())
         except Exception:
             pass
-        return jsonify({'success': True,
-                       'message': f'✅ Deposit of ₹{int(amount):,} submitted! Verified in ~30 mins.'})
-    except Exception as e:
-        logger.error(f"deposit_create error: {e}", exc_info=True)
-        return jsonify({'success': False, 'message': 'Something went wrong. Please try again.'})
-      # ================================================================
-# COLOR GAME
-# ================================================================
-game_lock = threading.Lock()
+        return jsonify({'success': True, 'message': f'✅ Deposit of ₹{int(amount):,} submitted!'})
+    except Exception:
+        return jsonify({'success': False, 'message': 'Something went wrong'})
+      game_lock = threading.Lock()
 
 def get_or_create_round(mode='fast'):
     conn = get_db(); cur = conn.cursor()
@@ -1944,10 +1611,9 @@ def get_or_create_round(mode='fast'):
         round_data = cur.fetchone()
         if not round_data:
             ends_at = now + datetime.timedelta(seconds=time_left)
-            cur.execute('''
-                INSERT INTO color_rounds (round_number, mode, status, starts_at, ends_at)
-                VALUES (%s, %s, 'open', %s, %s) RETURNING *
-            ''', (round_num, mode, now, ends_at))
+            cur.execute('''INSERT INTO color_rounds (round_number, mode, status, starts_at, ends_at)
+                VALUES (%s, %s, 'open', %s, %s) RETURNING *''',
+                (round_num, mode, now, ends_at))
             round_data = cur.fetchone()
             conn.commit()
         return dict(round_data), time_left
@@ -1957,32 +1623,24 @@ def get_or_create_round(mode='fast'):
 def calculate_winning_color_smart(round_id):
     conn = get_db(); cur = conn.cursor()
     try:
-        cur.execute('''
-            SELECT cb.*, u.game_wins, u.game_losses, u.game_total_bet, u.game_total_won
-            FROM color_bets cb JOIN users u ON u.id = cb.user_id
-            WHERE cb.round_id = %s
-        ''', (round_id,))
+        cur.execute('''SELECT cb.*, u.game_wins, u.game_losses, u.game_total_bet, u.game_total_won
+            FROM color_bets cb JOIN users u ON u.id = cb.user_id WHERE cb.round_id = %s''', (round_id,))
         all_bets = cur.fetchall()
         if not all_bets:
             return random.choices(['red', 'green', 'violet'], weights=[47, 47, 6], k=1)[0]
-        color_data = {
-            'red': {'total': 0, 'payout': 0, 'bettors': []},
-            'green': {'total': 0, 'payout': 0, 'bettors': []},
-            'violet': {'total': 0, 'payout': 0, 'bettors': []}
-        }
+        color_data = {'red': {'total': 0, 'payout': 0, 'bettors': []},
+                      'green': {'total': 0, 'payout': 0, 'bettors': []},
+                      'violet': {'total': 0, 'payout': 0, 'bettors': []}}
         for bet in all_bets:
             c = bet['color']
             color_data[c]['total'] += safe_float(bet['amount'])
             color_data[c]['payout'] += safe_float(bet['potential_win'])
             color_data[c]['bettors'].append({
-                'user_id': bet['user_id'],
-                'amount': safe_float(bet['amount']),
-                'wins': bet['game_wins'] or 0,
-                'losses': bet['game_losses'] or 0,
+                'user_id': bet['user_id'], 'amount': safe_float(bet['amount']),
+                'wins': bet['game_wins'] or 0, 'losses': bet['game_losses'] or 0,
             })
         cur.execute('SELECT round_number FROM color_rounds WHERE id = %s', (round_id,))
-        round_info = cur.fetchone()
-        round_num = round_info['round_number']
+        round_num = cur.fetchone()['round_number']
         violet_total = color_data['violet']['total']
         violet_win_chance = safe_float(get_setting('color_violet_win_chance', '8')) / 100
         new_user_colors = set()
@@ -1993,7 +1651,6 @@ def calculate_winning_color_smart(round_id):
                     new_user_colors.add(c)
         if new_user_colors and random.random() < 0.25:
             chosen = random.choice(list(new_user_colors))
-            logger.info(f"Round {round_num}: New user boost → {chosen}")
             return chosen
         recovery_colors = set()
         for c in ['red', 'green']:
@@ -2001,38 +1658,32 @@ def calculate_winning_color_smart(round_id):
                 if bettor['losses'] >= bettor['wins'] + 5:
                     recovery_colors.add(c)
         if recovery_colors and random.random() < 0.25:
-            chosen = random.choice(list(recovery_colors))
-            logger.info(f"Round {round_num}: Loss recovery → {chosen}")
-            return chosen
-        if violet_total > 0:
-            if random.random() < violet_win_chance:
-                total_pool = color_data['red']['total'] + color_data['green']['total'] + violet_total
-                violet_payout = color_data['violet']['payout']
-                if violet_payout <= total_pool * 1.2:
-                    logger.info(f"Round {round_num}: Violet win → violet")
-                    return 'violet'
+            return random.choice(list(recovery_colors))
+        if violet_total > 0 and random.random() < violet_win_chance:
+            total_pool = color_data['red']['total'] + color_data['green']['total'] + violet_total
+            violet_payout = color_data['violet']['payout']
+            if violet_payout <= total_pool * 1.2:
+                return 'violet'
         red_payout = color_data['red']['payout']
         green_payout = color_data['green']['payout']
         if red_payout == 0 and green_payout == 0:
             return random.choice(['red', 'green'])
         if random.random() < 0.65:
             if red_payout < green_payout:
-                chosen = 'red'
+                return 'red'
             elif green_payout < red_payout:
-                chosen = 'green'
+                return 'green'
             else:
-                chosen = random.choice(['red', 'green'])
+                return random.choice(['red', 'green'])
         else:
             if red_payout > green_payout:
-                chosen = 'red'
+                return 'red'
             elif green_payout > red_payout:
-                chosen = 'green'
+                return 'green'
             else:
-                chosen = random.choice(['red', 'green'])
-        logger.info(f"Round {round_num}: House edge → {chosen} (R:{red_payout} G:{green_payout} V:{violet_total})")
-        return chosen
+                return random.choice(['red', 'green'])
     except Exception as e:
-        logger.error(f"calculate_winning_color_smart error: {e}")
+        logger.error(f"calculate_winning_color error: {e}")
         return random.choice(['red', 'green'])
     finally:
         cur.close(); conn.close()
@@ -2093,8 +1744,7 @@ def color_current_round():
                        'time_left': time_left,
                        'min_bet': safe_float(get_setting('color_game_min_bet', '10')),
                        'max_bet': safe_float(get_setting('color_game_max_bet', '5000'))})
-    except Exception as e:
-        logger.error(f"color_current_round error: {e}")
+    except Exception:
         return jsonify({'success': False})
 
 @app.route('/api/color/round')
@@ -2112,56 +1762,40 @@ def color_round():
         prev_round = cur.fetchone()
         if prev_round:
             settle_round(prev_round['id'])
-        cur.execute('''
-            SELECT round_number, winning_color, settled_at FROM color_rounds
-            WHERE mode=%s AND status='settled' ORDER BY round_number DESC LIMIT 20
-        ''', (mode,))
+        cur.execute('SELECT round_number, winning_color, settled_at FROM color_rounds WHERE mode=%s AND status=\'settled\' ORDER BY round_number DESC LIMIT 20', (mode,))
         history = cur.fetchall()
-        cur.execute('''
-            SELECT color, SUM(amount) as total, SUM(potential_win) as potential
-            FROM color_bets WHERE user_id=%s AND round_id=%s GROUP BY color
-        ''', (session['user_id'], round_data['id']))
+        cur.execute('SELECT color, SUM(amount) as total, SUM(potential_win) as potential FROM color_bets WHERE user_id=%s AND round_id=%s GROUP BY color',
+                   (session['user_id'], round_data['id']))
         user_bets = cur.fetchall()
-        cur.execute('''
-            SELECT cb.*, cr.winning_color, cr.round_number AS rn
-            FROM color_bets cb JOIN color_rounds cr ON cr.id=cb.round_id
-            WHERE cb.user_id=%s AND cr.status='settled' ORDER BY cb.created_at DESC LIMIT 1
-        ''', (session['user_id'],))
+        cur.execute('SELECT cb.*, cr.winning_color, cr.round_number AS rn FROM color_bets cb JOIN color_rounds cr ON cr.id=cb.round_id WHERE cb.user_id=%s AND cr.status=\'settled\' ORDER BY cb.created_at DESC LIMIT 1',
+                   (session['user_id'],))
         last_bet = cur.fetchone()
         cur.execute('SELECT balance, game_wins, game_losses FROM users WHERE id=%s', (session['user_id'],))
         user = cur.fetchone()
         cur.close(); conn.close()
         result = {
-            'success': True,
-            'round_id': round_data['id'],
-            'round_number': round_data['round_number'],
-            'mode': mode,
-            'time_left': time_left,
+            'success': True, 'round_id': round_data['id'],
+            'round_number': round_data['round_number'], 'mode': mode, 'time_left': time_left,
             'min_bet': safe_float(get_setting('color_game_min_bet', '10')),
             'max_bet': safe_float(get_setting('color_game_max_bet', '5000')),
             'max_violet_bet': safe_float(get_setting('color_game_max_violet_bet', '500')),
             'fee_percent': safe_float(get_setting('color_game_fee_percent', '5')),
             'history': [{'round': h['round_number'], 'color': h['winning_color']} for h in history],
-            'user_bets': [{'color': b['color'], 'amount': safe_float(b['total']),
-                          'potential': safe_float(b['potential'])} for b in user_bets],
-            'is_lucky': (round_data['round_number'] %
-                        safe_int(get_setting('color_game_lucky_round', '5'), 5) == 0),
+            'user_bets': [{'color': b['color'], 'amount': safe_float(b['total']), 'potential': safe_float(b['potential'])} for b in user_bets],
+            'is_lucky': (round_data['round_number'] % safe_int(get_setting('color_game_lucky_round', '5'), 5) == 0),
             'user_balance': safe_float(user['balance']) if user else 0,
             'user_wins': user['game_wins'] if user else 0,
             'user_losses': user['game_losses'] if user else 0,
         }
         if last_bet:
             result['last_bet'] = {
-                'color': last_bet['color'],
-                'winning': last_bet['winning_color'],
-                'amount': safe_float(last_bet['amount']),
-                'won': last_bet['status'] == 'won',
+                'color': last_bet['color'], 'winning': last_bet['winning_color'],
+                'amount': safe_float(last_bet['amount']), 'won': last_bet['status'] == 'won',
                 'win_amount': safe_float(last_bet['actual_win'] or 0),
                 'round_number': last_bet['rn'],
             }
         return jsonify(result)
     except Exception as e:
-        logger.error(f"color_round error: {e}")
         return jsonify({'success': False, 'message': str(e)})
 
 @app.route('/api/color/bet', methods=['POST'])
@@ -2184,8 +1818,7 @@ def color_bet():
         if amount > max_bet:
             return jsonify({'success': False, 'message': f'Maximum bet ₹{max_bet:.0f}'})
         if color == 'violet' and amount > max_violet_bet:
-            return jsonify({'success': False,
-                          'message': f'Maximum violet bet is ₹{max_violet_bet:.0f}'})
+            return jsonify({'success': False, 'message': f'Maximum violet bet is ₹{max_violet_bet:.0f}'})
         round_data, time_left = get_or_create_round(mode)
         if time_left < 5:
             return jsonify({'success': False, 'message': 'Betting closed for this round'})
@@ -2194,38 +1827,28 @@ def color_bet():
         user = cur.fetchone()
         if safe_float(user['balance']) < amount:
             cur.close(); conn.close()
-            return jsonify({'success': False, 'message': 'Insufficient balance. Please deposit.'})
+            return jsonify({'success': False, 'message': 'Insufficient balance'})
         fee_percent = safe_float(get_setting('color_game_fee_percent', '5'))
         fee_amount = round((amount * fee_percent) / 100, 2)
         net_bet = amount - fee_amount
         multiplier = 4.5 if color == 'violet' else 2.0
         potential_win = net_bet * multiplier
-        is_bonus = False
         cur.execute('UPDATE users SET balance=balance-%s, game_total_bet=game_total_bet+%s WHERE id=%s',
                    (amount, amount, session['user_id']))
-        cur.execute('''
-            INSERT INTO color_bets (user_id, round_id, round_number, color, amount, multiplier, potential_win, is_bonus)
-            VALUES (%s,%s,%s,%s,%s,%s,%s,%s)
-        ''', (session['user_id'], round_data['id'], round_data['round_number'],
-              color, amount, multiplier, potential_win, is_bonus))
+        cur.execute('INSERT INTO color_bets (user_id, round_id, round_number, color, amount, multiplier, potential_win, is_bonus) VALUES (%s,%s,%s,%s,%s,%s,%s,%s)',
+                   (session['user_id'], round_data['id'], round_data['round_number'],
+                    color, amount, multiplier, potential_win, False))
         cur.execute(f'UPDATE color_rounds SET total_bets=total_bets+%s, bets_{color}=bets_{color}+%s WHERE id=%s',
                    (amount, amount, round_data['id']))
         conn.commit()
         cur.execute('SELECT balance FROM users WHERE id=%s', (session['user_id'],))
         new_balance = cur.fetchone()['balance']
         cur.close(); conn.close()
-        return jsonify({
-            'success': True,
-            'message': f'Bet placed: ₹{amount:.0f} on {color.upper()} (Fee: ₹{fee_amount:.2f})',
-            'is_bonus': False,
-            'potential_win': potential_win,
-            'fee': fee_amount,
-            'net_bet': net_bet,
-            'new_balance': new_balance,
-            'multiplier': multiplier
-        })
-    except Exception as e:
-        logger.error(f"color_bet error: {e}")
+        return jsonify({'success': True,
+            'message': f'Bet placed: ₹{amount:.0f} on {color.upper()}',
+            'potential_win': potential_win, 'fee': fee_amount,
+            'net_bet': net_bet, 'new_balance': new_balance, 'multiplier': multiplier})
+    except Exception:
         return jsonify({'success': False, 'message': 'Failed'})
 
 @app.route('/api/color/ticker')
@@ -2233,11 +1856,7 @@ def color_bet():
 def color_ticker():
     try:
         conn = get_db(); cur = conn.cursor()
-        cur.execute('''
-            SELECT username, amount, created_at FROM winner_ticker
-            WHERE is_fake=FALSE AND created_at > NOW() - INTERVAL '30 minutes'
-            ORDER BY created_at DESC LIMIT 10
-        ''')
+        cur.execute('SELECT username, amount, created_at FROM winner_ticker WHERE is_fake=FALSE AND created_at > NOW() - INTERVAL \'30 minutes\' ORDER BY created_at DESC LIMIT 10')
         real_winners = cur.fetchall()
         cur.close(); conn.close()
         fake_names = ['Rahul', 'Priya', 'Amit', 'Sneha', 'Vikas', 'Neha', 'Rajesh', 'Pooja', 'Suresh', 'Anjali']
@@ -2248,8 +1867,7 @@ def color_ticker():
                 ticker.append({'name': random.choice(fake_names), 'amount': random.choice(fake_amounts), 'real': False})
         random.shuffle(ticker)
         return jsonify({'success': True, 'winners': ticker[:15]})
-    except Exception as e:
-        logger.error(f"color_ticker error: {e}")
+    except Exception:
         return jsonify({'success': False, 'winners': []})
 
 @app.route('/api/color/my_bets')
@@ -2268,49 +1886,27 @@ def color_my_bets():
             params.append(mode)
         cur.execute(f'SELECT COUNT(*) AS c FROM color_bets cb JOIN color_rounds cr ON cr.id=cb.round_id {where}', params)
         total = cur.fetchone()['c']
-        cur.execute(f'''
-            SELECT cb.*, cr.winning_color, cr.mode, cr.status AS round_status
-            FROM color_bets cb JOIN color_rounds cr ON cr.id=cb.round_id
-            {where} ORDER BY cb.created_at DESC LIMIT %s OFFSET %s
-        ''', params + [per_page, offset])
+        cur.execute(f'SELECT cb.*, cr.winning_color, cr.mode, cr.status AS round_status FROM color_bets cb JOIN color_rounds cr ON cr.id=cb.round_id {where} ORDER BY cb.created_at DESC LIMIT %s OFFSET %s', params + [per_page, offset])
         bets = cur.fetchall()
-        cur.execute(f'''
-            SELECT COUNT(*) AS total_bets,
-                   COALESCE(SUM(cb.amount),0) AS total_wagered,
-                   COUNT(CASE WHEN cb.status='won' THEN 1 END) AS total_wins,
-                   COUNT(CASE WHEN cb.status='lost' THEN 1 END) AS total_losses,
-                   COALESCE(SUM(CASE WHEN cb.status='won' THEN cb.actual_win ELSE 0 END),0) AS total_won
-            FROM color_bets cb JOIN color_rounds cr ON cr.id=cb.round_id {where}
-        ''', params)
+        cur.execute(f'SELECT COUNT(*) AS total_bets, COALESCE(SUM(cb.amount),0) AS total_wagered, COUNT(CASE WHEN cb.status=\'won\' THEN 1 END) AS total_wins, COUNT(CASE WHEN cb.status=\'lost\' THEN 1 END) AS total_losses, COALESCE(SUM(CASE WHEN cb.status=\'won\' THEN cb.actual_win ELSE 0 END),0) AS total_won FROM color_bets cb JOIN color_rounds cr ON cr.id=cb.round_id {where}', params)
         summary = cur.fetchone()
         cur.close(); conn.close()
-        return jsonify({
-            'success': True,
-            'bets': [{
-                'id': b['id'], 'color': b['color'],
-                'amount': safe_float(b['amount']),
-                'multiplier': safe_float(b['multiplier']),
-                'potential_win': safe_float(b['potential_win']),
-                'actual_win': safe_float(b['actual_win'] or 0),
-                'status': b['status'],
-                'round_number': b['round_number'],
-                'winning_color': b['winning_color'],
+        return jsonify({'success': True,
+            'bets': [{'id': b['id'], 'color': b['color'], 'amount': safe_float(b['amount']),
+                'multiplier': safe_float(b['multiplier']), 'potential_win': safe_float(b['potential_win']),
+                'actual_win': safe_float(b['actual_win'] or 0), 'status': b['status'],
+                'round_number': b['round_number'], 'winning_color': b['winning_color'],
                 'mode': b['mode'],
-                'created_at': b['created_at'].strftime('%d %b %Y %H:%M') if b['created_at'] else '',
-            } for b in bets],
-            'summary': {
-                'total_bets': summary['total_bets'],
+                'created_at': b['created_at'].strftime('%d %b %Y %H:%M') if b['created_at'] else ''
+                } for b in bets],
+            'summary': {'total_bets': summary['total_bets'],
                 'total_wagered': safe_float(summary['total_wagered']),
-                'total_wins': summary['total_wins'],
-                'total_losses': summary['total_losses'],
+                'total_wins': summary['total_wins'], 'total_losses': summary['total_losses'],
                 'total_won': safe_float(summary['total_won']),
-                'net_profit': safe_float(summary['total_won']) - safe_float(summary['total_wagered']),
-            },
+                'net_profit': safe_float(summary['total_won']) - safe_float(summary['total_wagered'])},
             'total': total, 'page': page,
-            'total_pages': max(1, (total + per_page - 1) // per_page),
-        })
-    except Exception as e:
-        logger.error(f"color_my_bets error: {e}")
+            'total_pages': max(1, (total + per_page - 1) // per_page)})
+    except Exception:
         return jsonify({'success': True, 'bets': [], 'summary': {}, 'total': 0})
 
 @app.route('/api/color/free_prediction', methods=['POST'])
@@ -2318,31 +1914,22 @@ def color_my_bets():
 def free_prediction():
     try:
         conn = get_db(); cur = conn.cursor()
-        cur.execute('''
-            CREATE TABLE IF NOT EXISTS free_predictions (
-                id SERIAL PRIMARY KEY,
-                user_id INTEGER REFERENCES users(id),
-                predicted_color VARCHAR(20) NOT NULL,
-                claimed_at TIMESTAMP DEFAULT NOW()
-            )
-        ''')
+        cur.execute('''CREATE TABLE IF NOT EXISTS free_predictions (
+            id SERIAL PRIMARY KEY, user_id INTEGER REFERENCES users(id),
+            predicted_color VARCHAR(20) NOT NULL, claimed_at TIMESTAMP DEFAULT NOW())''')
         conn.commit()
         cur.execute('SELECT id FROM free_predictions WHERE user_id=%s AND DATE(claimed_at)=CURRENT_DATE',
                    (session['user_id'],))
         if cur.fetchone():
             cur.close(); conn.close()
-            return jsonify({'success': False, 'message': 'Already claimed today! Come back tomorrow.',
-                          'already_claimed': True})
-        colors = ['red', 'green', 'violet']
-        weights = [42, 42, 16]
-        predicted = random.choices(colors, weights=weights, k=1)[0]
+            return jsonify({'success': False, 'message': 'Already claimed today!', 'already_claimed': True})
+        predicted = random.choices(['red', 'green', 'violet'], weights=[42, 42, 16], k=1)[0]
         cur.execute('INSERT INTO free_predictions (user_id, predicted_color) VALUES (%s,%s)',
                    (session['user_id'], predicted))
         conn.commit(); cur.close(); conn.close()
         return jsonify({'success': True, 'color': predicted,
                        'message': f'Your lucky color is {predicted.upper()}!'})
-    except Exception as e:
-        logger.error(f"free_prediction error: {e}")
+    except Exception:
         return jsonify({'success': False, 'message': 'Failed'})
 
 @app.route('/api/color/free_status')
@@ -2359,7 +1946,7 @@ def free_prediction_status():
         cur.close(); conn.close()
         return jsonify({'success': True, 'claimed': bool(row),
                        'color': row['predicted_color'] if row else None})
-    except Exception as e:
+    except Exception:
         return jsonify({'success': True, 'claimed': False})
 
 @app.route('/color-game')
@@ -2375,24 +1962,139 @@ def color_game_page():
             cur.close(); conn.close(); session.clear()
             return redirect(url_for('login'))
         cur.close(); conn.close()
-        return render_template('color_game.html',
-            user=dict(user),
+        return render_template('color_game.html', user=dict(user),
             min_bet=safe_int(get_setting('color_game_min_bet', '10'), 10),
             max_bet=safe_int(get_setting('color_game_max_bet', '5000'), 5000),
             support_telegram=get_setting('support_telegram', 'https://t.me/yourusername'))
-    except Exception as e:
-        logger.error(f"color_game_page error: {e}")
+    except Exception:
         return render_template('errors/500.html'), 500
 
 
-# ================================================================
+# ═══════════════════════════════════════════════════════════════
 # CRICKET BETTING MODULE
-# ================================================================
+# ═══════════════════════════════════════════════════════════════
 CRICKET_CACHE = {'matches': [], 'last_fetch': 0}
 CRICKET_CACHE_LOCK = threading.Lock()
 
 
-all_matches
+def get_cricket_matches_cached():
+    """Fetch matches with SMART FALLBACK - ALWAYS shows fresh content"""
+    from cricket.cricbuzz_api import MatchSimulator
+    
+    with CRICKET_CACHE_LOCK:
+        refresh_seconds = safe_int(get_setting('cricket_refresh_seconds', '300'), 300)
+        now = time.time()
+        
+        if now - CRICKET_CACHE['last_fetch'] < refresh_seconds and CRICKET_CACHE['matches']:
+            logger.info(f"🏏 Using cache ({len(CRICKET_CACHE['matches'])} matches)")
+            return CRICKET_CACHE['matches']
+        
+        api_key = get_setting('cricket_api_key', '')
+        all_matches = []
+        
+        if api_key:
+            try:
+                live = CricbuzzAPI.get_live_matches(api_key)
+                upcoming = CricbuzzAPI.get_upcoming_matches(api_key)
+                recent = CricbuzzAPI.get_recent_matches(api_key)
+                
+                seen_ids = set()
+                for m in list(live) + list(upcoming) + list(recent):
+                    if m.get('match_id') and m['match_id'] not in seen_ids:
+                        seen_ids.add(m['match_id'])
+                        all_matches.append(m)
+                
+                logger.info(f"🏏 Real API: Live={len(live)}, Upcoming={len(upcoming)}, Recent={len(recent)}, Total unique={len(all_matches)}")
+            except Exception as e:
+                logger.error(f"Real API error: {e}")
+        
+        real_live = [m for m in all_matches if m.get('status') == 'live']
+        real_upcoming = [m for m in all_matches if m.get('status') == 'upcoming']
+        real_completed = [m for m in all_matches if m.get('status') == 'completed']
+        
+        logger.info(f"🏏 Real counts - Live:{len(real_live)} Upcoming:{len(real_upcoming)} Completed:{len(real_completed)}")
+        
+        use_simulation = get_setting('cricket_use_simulation', 'true').lower() == 'true'
+        
+        if use_simulation:
+            min_live = safe_int(get_setting('cricket_min_live_matches', '3'), 3)
+            min_upcoming = safe_int(get_setting('cricket_min_upcoming_matches', '5'), 5)
+            min_completed = safe_int(get_setting('cricket_min_completed_matches', '4'), 4)
+            
+            need_live = max(0, min_live - len(real_live))
+            need_upcoming = max(0, min_upcoming - len(real_upcoming))
+            need_completed = max(0, min_completed - len(real_completed))
+            
+            if need_live > 0 or need_upcoming > 0 or need_completed > 0:
+                sim_matches = MatchSimulator.generate_matches(
+                    count_live=need_live, count_upcoming=need_upcoming, count_completed=need_completed)
+                all_matches += sim_matches
+                logger.info(f"🏏 Added {len(sim_matches)} simulated matches")
+        
+        try:
+            conn = get_db(); cur = conn.cursor()
+            
+            try:
+                cur.execute("DELETE FROM cricket_matches WHERE match_id LIKE 'sim_%' AND last_updated < NOW() - INTERVAL '6 hours'")
+                deleted_sim = cur.rowcount
+                if deleted_sim > 0:
+                    logger.info(f"🏏 Deleted {deleted_sim} old simulated matches")
+            except Exception:
+                pass
+            
+            try:
+                cur.execute("DELETE FROM cricket_matches WHERE status = 'completed' AND last_updated < NOW() - INTERVAL '3 days'")
+                deleted_old = cur.rowcount
+                if deleted_old > 0:
+                    logger.info(f"🏏 Deleted {deleted_old} old completed matches")
+            except Exception:
+                pass
+            
+            for m in all_matches:
+                try:
+                    cur.execute('''INSERT INTO cricket_matches 
+                        (match_id, series_name, match_desc, match_format,
+                         team1_name, team1_short, team1_flag, team1_score, team1_wickets, team1_overs,
+                         team2_name, team2_short, team2_flag, team2_score, team2_wickets, team2_overs,
+                         status, state, status_text, venue, start_time, last_updated)
+                        VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,NOW())
+                        ON CONFLICT (match_id) DO UPDATE SET
+                            team1_score = EXCLUDED.team1_score,
+                            team1_wickets = EXCLUDED.team1_wickets,
+                            team1_overs = EXCLUDED.team1_overs,
+                            team2_score = EXCLUDED.team2_score,
+                            team2_wickets = EXCLUDED.team2_wickets,
+                            team2_overs = EXCLUDED.team2_overs,
+                            status = EXCLUDED.status,
+                            state = EXCLUDED.state,
+                            status_text = EXCLUDED.status_text,
+                            last_updated = NOW()''',
+                        (m['match_id'], m['series_name'], m['match_desc'], m['match_format'],
+                         m['team1_name'], m['team1_short'], m['team1_flag'],
+                         m['team1_score'], m['team1_wickets'], m['team1_overs'],
+                         m['team2_name'], m['team2_short'], m['team2_flag'],
+                         m['team2_score'], m['team2_wickets'], m['team2_overs'],
+                         m['status'], m['state'], m['status_text'], m['venue'],
+                         m.get('start_time', 0)))
+                except Exception as ins_err:
+                    logger.error(f"insert error: {ins_err}")
+                    continue
+            
+            conn.commit()
+            
+            try:
+                settle_completed_matches(conn, all_matches)
+            except Exception as se:
+                logger.error(f"auto-settle error: {se}")
+            
+            cur.close(); conn.close()
+        except Exception as db_err:
+            logger.error(f"DB cache error: {db_err}")
+        
+        CRICKET_CACHE['matches'] = all_matches
+        CRICKET_CACHE['last_fetch'] = now
+        return all_matches
+
 
 def settle_completed_matches(conn, matches):
     try:
@@ -2424,7 +2126,6 @@ def settle_completed_matches(conn, matches):
                     if row and not row['match_winner']:
                         cur.execute("UPDATE cricket_matches SET match_winner='REFUND' WHERE match_id=%s", (m['match_id'],))
                         BetProcessor.refund_match_bets(conn, m['match_id'], 'Match abandoned/no result')
-                        logger.info(f"Refunded match {m['match_id']} - abandoned")
                     continue
                 if winner:
                     cur.execute('SELECT match_winner FROM cricket_matches WHERE match_id=%s', (m['match_id'],))
@@ -2432,8 +2133,7 @@ def settle_completed_matches(conn, matches):
                     if row and not row['match_winner']:
                         cur.execute('UPDATE cricket_matches SET match_winner=%s WHERE match_id=%s',
                                    (winner, m['match_id']))
-                        result = BetProcessor.settle_match_bets(conn, m['match_id'], winner, 'match_winner')
-                        logger.info(f"Auto-settled match {m['match_id']}, winner: {winner}")
+                        BetProcessor.settle_match_bets(conn, m['match_id'], winner, 'match_winner')
             conn.commit()
         finally:
             cur.close()
@@ -2441,7 +2141,6 @@ def settle_completed_matches(conn, matches):
         logger.error(f"settle_completed_matches error: {e}")
 
 
-# ═══ CRICKET USER PAGES ═══
 @app.route('/cricket')
 @login_required
 def cricket_page():
@@ -2452,13 +2151,10 @@ def cricket_page():
         cur.execute('SELECT * FROM users WHERE id=%s', (session['user_id'],))
         user = cur.fetchone()
         cur.close(); conn.close()
-        return render_template('cricket/matches.html',
-            user=dict(user),
+        return render_template('cricket/matches.html', user=dict(user),
             support_telegram=get_setting('support_telegram', 'https://t.me/yourusername'))
-    except Exception as e:
-        logger.error(f"cricket_page error: {e}")
+    except Exception:
         return render_template('errors/500.html'), 500
-
 
 @app.route('/cricket/match/<match_id>')
 @login_required
@@ -2475,13 +2171,10 @@ def cricket_match_detail(match_id):
         cur.close(); conn.close()
         if not match:
             return redirect(url_for('cricket_page'))
-        return render_template('cricket/match_detail.html',
-            user=dict(user), match=dict(match),
+        return render_template('cricket/match_detail.html', user=dict(user), match=dict(match),
             support_telegram=get_setting('support_telegram', 'https://t.me/yourusername'))
-    except Exception as e:
-        logger.error(f"cricket_match_detail error: {e}")
+    except Exception:
         return render_template('errors/500.html'), 500
-
 
 @app.route('/cricket/my-bets')
 @login_required
@@ -2493,13 +2186,10 @@ def cricket_my_bets_page():
         cur.execute('SELECT * FROM users WHERE id=%s', (session['user_id'],))
         user = cur.fetchone()
         cur.close(); conn.close()
-        return render_template('cricket/my_bets.html',
-            user=dict(user),
+        return render_template('cricket/my_bets.html', user=dict(user),
             support_telegram=get_setting('support_telegram', 'https://t.me/yourusername'))
-    except Exception as e:
-        logger.error(f"cricket_my_bets_page error: {e}")
+    except Exception:
         return render_template('errors/500.html'), 500
-
 
 @app.route('/cricket/history')
 @login_required
@@ -2511,33 +2201,24 @@ def cricket_history_page():
         cur.execute('SELECT * FROM users WHERE id=%s', (session['user_id'],))
         user = cur.fetchone()
         cur.close(); conn.close()
-        return render_template('cricket/my_history.html',
-            user=dict(user),
+        return render_template('cricket/my_history.html', user=dict(user),
             support_telegram=get_setting('support_telegram', 'https://t.me/yourusername'))
-    except Exception as e:
-        logger.error(f"cricket_history_page error: {e}")
+    except Exception:
         return render_template('errors/500.html'), 500
 
-
-# ═══ CRICKET USER APIs ═══
 @app.route('/api/cricket/matches')
 @login_required
 def api_cricket_matches():
     if get_setting('cricket_enabled', 'false').lower() != 'true':
         return jsonify({'success': False, 'message': 'Cricket disabled'})
     try:
-        # ALWAYS trigger fresh fetch (respects cache internally)
         try:
             get_cricket_matches_cached()
         except Exception as ce:
             logger.error(f"cache refresh error: {ce}")
         
-        # Read from database
         conn = get_db(); cur = conn.cursor()
-        
-        # Only get matches updated in last 24 hours (fresh data)
-        cur.execute('''
-            SELECT * FROM cricket_matches 
+        cur.execute('''SELECT * FROM cricket_matches 
             WHERE last_updated > NOW() - INTERVAL '24 hours'
             ORDER BY 
                 CASE status 
@@ -2547,8 +2228,7 @@ def api_cricket_matches():
                     ELSE 4 
                 END,
                 start_time DESC
-            LIMIT 100
-        ''')
+            LIMIT 100''')
         rows = cur.fetchall()
         cur.close(); conn.close()
         
@@ -2569,13 +2249,8 @@ def api_cricket_matches():
         
         logger.info(f"🏏 API returning: Live={len(live)}, Upcoming={len(upcoming)}, Recent={len(recent)}")
         
-        return jsonify({
-            'success': True,
-            'live': live,
-            'upcoming': upcoming[:15],
-            'recent': recent[:10],
-            'total': len(all_matches)
-        })
+        return jsonify({'success': True, 'live': live,
+            'upcoming': upcoming[:15], 'recent': recent[:10], 'total': len(all_matches)})
     except Exception as e:
         logger.error(f"api_cricket_matches error: {e}", exc_info=True)
         return jsonify({'success': False, 'live': [], 'upcoming': [], 'recent': [], 'message': str(e)})
@@ -2604,27 +2279,19 @@ def api_cricket_match_detail(match_id):
         new_user_boost = get_setting('cricket_new_user_boost', 'true').lower() == 'true'
         vip_penalty = get_setting('cricket_vip_penalty', 'true').lower() == 'true'
         markets = {}
-        if (get_setting('cricket_match_winner_enabled', 'true').lower() == 'true' 
+        if (get_setting('cricket_match_winner_enabled', 'true').lower() == 'true'
             and match['status'] != 'completed' and match['is_bettable']):
             mw_odds = OddsEngine.get_match_winner_odds(match_dict, exp_data, house_margin)
             markets['match_winner'] = {
                 'name': '🏆 Match Winner',
                 'description': 'Predict who will win the match',
                 'selections': [
-                    {
-                        'id': match['team1_short'],
-                        'label': match['team1_name'],
-                        'short': match['team1_short'],
-                        'flag': match['team1_flag'],
-                        'odds': OddsEngine.apply_user_adjustments(mw_odds['team1'], user_stats, new_user_boost, vip_penalty),
-                    },
-                    {
-                        'id': match['team2_short'],
-                        'label': match['team2_name'],
-                        'short': match['team2_short'],
-                        'flag': match['team2_flag'],
-                        'odds': OddsEngine.apply_user_adjustments(mw_odds['team2'], user_stats, new_user_boost, vip_penalty),
-                    },
+                    {'id': match['team1_short'], 'label': match['team1_name'],
+                     'short': match['team1_short'], 'flag': match['team1_flag'],
+                     'odds': OddsEngine.apply_user_adjustments(mw_odds['team1'], user_stats, new_user_boost, vip_penalty)},
+                    {'id': match['team2_short'], 'label': match['team2_name'],
+                     'short': match['team2_short'], 'flag': match['team2_flag'],
+                     'odds': OddsEngine.apply_user_adjustments(mw_odds['team2'], user_stats, new_user_boost, vip_penalty)},
                 ]
             }
         if (get_setting('cricket_toss_winner_enabled', 'true').lower() == 'true'
@@ -2639,17 +2306,14 @@ def api_cricket_match_detail(match_id):
                 'name': '🎯 Toss Winner',
                 'description': 'Predict who will win the toss',
                 'selections': [
-                    {'id': match['team1_short'], 'label': match['team1_name'], 'short': match['team1_short'],
-                     'flag': match['team1_flag'], 'odds': toss_odds['team1']},
-                    {'id': match['team2_short'], 'label': match['team2_name'], 'short': match['team2_short'],
-                     'flag': match['team2_flag'], 'odds': toss_odds['team2']},
+                    {'id': match['team1_short'], 'label': match['team1_name'],
+                     'short': match['team1_short'], 'flag': match['team1_flag'], 'odds': toss_odds['team1']},
+                    {'id': match['team2_short'], 'label': match['team2_name'],
+                     'short': match['team2_short'], 'flag': match['team2_flag'], 'odds': toss_odds['team2']},
                 ]
             }
-        cur.execute('''
-            SELECT * FROM cricket_bets 
-            WHERE user_id=%s AND match_id=%s 
-            ORDER BY placed_at DESC
-        ''', (session['user_id'], match_id))
+        cur.execute('SELECT * FROM cricket_bets WHERE user_id=%s AND match_id=%s ORDER BY placed_at DESC',
+                   (session['user_id'], match_id))
         my_bets_raw = cur.fetchall()
         my_bets = []
         for b in my_bets_raw:
@@ -2668,38 +2332,25 @@ def api_cricket_match_detail(match_id):
         return jsonify({
             'success': True,
             'match': {
-                'match_id': match['match_id'],
-                'series_name': match['series_name'],
-                'match_desc': match['match_desc'],
-                'match_format': match['match_format'],
-                'team1_name': match['team1_name'],
-                'team1_short': match['team1_short'],
-                'team1_flag': match['team1_flag'],
-                'team1_score': match['team1_score'],
-                'team1_wickets': match['team1_wickets'],
-                'team1_overs': match['team1_overs'],
-                'team2_name': match['team2_name'],
-                'team2_short': match['team2_short'],
-                'team2_flag': match['team2_flag'],
-                'team2_score': match['team2_score'],
-                'team2_wickets': match['team2_wickets'],
-                'team2_overs': match['team2_overs'],
-                'status': match['status'],
-                'status_text': match['status_text'],
-                'venue': match['venue'],
-                'is_bettable': match['is_bettable'],
+                'match_id': match['match_id'], 'series_name': match['series_name'],
+                'match_desc': match['match_desc'], 'match_format': match['match_format'],
+                'team1_name': match['team1_name'], 'team1_short': match['team1_short'],
+                'team1_flag': match['team1_flag'], 'team1_score': match['team1_score'],
+                'team1_wickets': match['team1_wickets'], 'team1_overs': match['team1_overs'],
+                'team2_name': match['team2_name'], 'team2_short': match['team2_short'],
+                'team2_flag': match['team2_flag'], 'team2_score': match['team2_score'],
+                'team2_wickets': match['team2_wickets'], 'team2_overs': match['team2_overs'],
+                'status': match['status'], 'status_text': match['status_text'],
+                'venue': match['venue'], 'is_bettable': match['is_bettable'],
                 'match_winner': match['match_winner'],
             },
-            'markets': markets,
-            'my_bets': my_bets,
-            'balance': balance,
+            'markets': markets, 'my_bets': my_bets, 'balance': balance,
             'min_bet': safe_float(get_setting('cricket_min_bet', '10')),
             'max_bet': safe_float(get_setting('cricket_max_bet', '5000')),
         })
     except Exception as e:
         logger.error(f"api_cricket_match_detail error: {e}", exc_info=True)
         return jsonify({'success': False, 'message': 'Failed to load match'})
-
 
 @app.route('/api/cricket/place_bet', methods=['POST'])
 @login_required
@@ -2746,13 +2397,12 @@ def api_cricket_place_bet():
             conn, session['user_id'], match_id, amount, max_per_match)
         if not ok:
             cur.close(); conn.close()
-            return jsonify({'success': False, 
-                'message': f'You already bet ₹{current:.0f} on this match. Max ₹{max_per_match:.0f} per match.'})
+            return jsonify({'success': False,
+                'message': f'You already bet ₹{current:.0f}. Max ₹{max_per_match:.0f} per match.'})
         user_stats = BetProcessor.get_user_stats(conn, session['user_id'])
         if user_stats['today_won'] >= max_daily_win:
             cur.close(); conn.close()
-            return jsonify({'success': False, 
-                'message': f'Daily win limit ₹{max_daily_win:.0f} reached.'})
+            return jsonify({'success': False, 'message': f'Daily win limit ₹{max_daily_win:.0f} reached.'})
         house_margin = safe_float(get_setting('cricket_house_margin', '12'))
         match_dict = dict(match)
         exposure = BetProcessor.get_exposure(conn, match_id, market_type)
@@ -2772,8 +2422,7 @@ def api_cricket_place_bet():
                 selection_label = match['team2_name']
             new_user_boost = get_setting('cricket_new_user_boost', 'true').lower() == 'true'
             vip_penalty = get_setting('cricket_vip_penalty', 'true').lower() == 'true'
-            current_odds = OddsEngine.apply_user_adjustments(
-                current_odds, user_stats, new_user_boost, vip_penalty)
+            current_odds = OddsEngine.apply_user_adjustments(current_odds, user_stats, new_user_boost, vip_penalty)
         elif market_type == 'toss_winner':
             toss_exp_data = {
                 'team1': exposure.get(match['team1_short'], {'bets': 0, 'exposure': 0}),
@@ -2791,57 +2440,46 @@ def api_cricket_place_bet():
             return jsonify({'success': False, 'message': 'Invalid selection'})
         if expected_odds > 0 and abs(current_odds - expected_odds) / expected_odds > 0.10:
             cur.close(); conn.close()
-            return jsonify({'success': False, 
+            return jsonify({'success': False,
                 'message': f'Odds changed to {current_odds}. Please try again.',
                 'new_odds': current_odds})
         potential_win = round(amount * current_odds, 2)
         current_selection_exposure = exposure.get(selection, {}).get('exposure', 0)
-        ok, new_exp = OddsEngine.check_exposure_limit(
-            current_selection_exposure, potential_win, max_exposure)
+        ok, new_exp = OddsEngine.check_exposure_limit(current_selection_exposure, potential_win, max_exposure)
         if not ok:
             cur.close(); conn.close()
-            return jsonify({'success': False, 
-                'message': 'This market is fully booked. Try smaller amount.'})
+            return jsonify({'success': False, 'message': 'Market fully booked. Try smaller amount.'})
         cur.execute('UPDATE users SET balance = balance - %s, cricket_total_bet = cricket_total_bet + %s, cricket_bets_count = cricket_bets_count + 1 WHERE id=%s',
                    (amount, amount, session['user_id']))
-        cur.execute('''
-            INSERT INTO cricket_bets 
+        cur.execute('''INSERT INTO cricket_bets 
             (user_id, match_id, market_type, selection, selection_label,
              amount, odds, potential_win, match_desc, team1, team2)
-            VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
-            RETURNING id
-        ''', (session['user_id'], match_id, market_type, selection, selection_label,
-              amount, current_odds, potential_win, match['match_desc'],
-              match['team1_short'], match['team2_short']))
+            VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING id''',
+            (session['user_id'], match_id, market_type, selection, selection_label,
+             amount, current_odds, potential_win, match['match_desc'],
+             match['team1_short'], match['team2_short']))
         bet_id = cur.fetchone()['id']
         conn.commit()
         cur.execute('SELECT balance FROM users WHERE id=%s', (session['user_id'],))
         new_balance = safe_float(cur.fetchone()['balance'])
         try:
-            cur.execute('''
-                INSERT INTO user_activity_log 
+            cur.execute('''INSERT INTO user_activity_log 
                 (user_id, activity_type, description, amount, balance_before, balance_after, reference_id, ip_address)
-                VALUES (%s,%s,%s,%s,%s,%s,%s,%s)
-            ''', (session['user_id'], 'cricket_bet_placed',
-                  f'Bet ₹{amount:.0f} @ {current_odds} on {selection_label} ({match["match_desc"]})',
-                  amount, balance, new_balance, str(bet_id), get_client_ip()))
+                VALUES (%s,%s,%s,%s,%s,%s,%s,%s)''',
+                (session['user_id'], 'cricket_bet_placed',
+                 f'Bet ₹{amount:.0f} @ {current_odds} on {selection_label} ({match["match_desc"]})',
+                 amount, balance, new_balance, str(bet_id), get_client_ip()))
             conn.commit()
         except Exception:
             pass
         cur.close(); conn.close()
-        return jsonify({
-            'success': True,
+        return jsonify({'success': True,
             'message': f'✅ Bet placed: ₹{amount:.0f} @ {current_odds} on {selection_label}',
-            'bet_id': bet_id,
-            'amount': amount,
-            'odds': current_odds,
-            'potential_win': potential_win,
-            'new_balance': new_balance,
-        })
+            'bet_id': bet_id, 'amount': amount, 'odds': current_odds,
+            'potential_win': potential_win, 'new_balance': new_balance})
     except Exception as e:
         logger.error(f"api_cricket_place_bet error: {e}", exc_info=True)
         return jsonify({'success': False, 'message': 'Failed to place bet'})
-
 
 @app.route('/api/cricket/my_bets')
 @login_required
@@ -2859,60 +2497,38 @@ def api_cricket_my_bets():
             params.append(status_filter)
         cur.execute(f'SELECT COUNT(*) as c FROM cricket_bets {where}', params)
         total = cur.fetchone()['c']
-        cur.execute(f'''
-            SELECT * FROM cricket_bets 
-            {where}
-            ORDER BY placed_at DESC 
-            LIMIT %s OFFSET %s
-        ''', params + [per_page, offset])
+        cur.execute(f'SELECT * FROM cricket_bets {where} ORDER BY placed_at DESC LIMIT %s OFFSET %s',
+                   params + [per_page, offset])
         bets = cur.fetchall()
-        cur.execute('''
-            SELECT COUNT(*) as total_bets,
-                   COALESCE(SUM(amount), 0) as total_wagered,
+        cur.execute('''SELECT COUNT(*) as total_bets, COALESCE(SUM(amount), 0) as total_wagered,
                    COUNT(CASE WHEN status='won' THEN 1 END) as wins,
                    COUNT(CASE WHEN status='lost' THEN 1 END) as losses,
                    COUNT(CASE WHEN status='pending' THEN 1 END) as pending,
                    COALESCE(SUM(CASE WHEN status='won' THEN actual_win ELSE 0 END), 0) as total_won
-            FROM cricket_bets WHERE user_id = %s
-        ''', (session['user_id'],))
+                   FROM cricket_bets WHERE user_id = %s''', (session['user_id'],))
         summary = cur.fetchone()
         cur.close(); conn.close()
-        return jsonify({
-            'success': True,
-            'bets': [{
-                'id': b['id'],
-                'match_desc': b['match_desc'] or '',
-                'team1': b['team1'] or '',
-                'team2': b['team2'] or '',
-                'market_type': b['market_type'],
-                'selection': b['selection'],
+        return jsonify({'success': True,
+            'bets': [{'id': b['id'], 'match_desc': b['match_desc'] or '',
+                'team1': b['team1'] or '', 'team2': b['team2'] or '',
+                'market_type': b['market_type'], 'selection': b['selection'],
                 'selection_label': b['selection_label'] or b['selection'],
-                'amount': safe_float(b['amount']),
-                'odds': safe_float(b['odds']),
+                'amount': safe_float(b['amount']), 'odds': safe_float(b['odds']),
                 'potential_win': safe_float(b['potential_win']),
                 'actual_win': safe_float(b['actual_win'] or 0),
-                'status': b['status'],
-                'result': b['result'] or '',
+                'status': b['status'], 'result': b['result'] or '',
                 'placed_at': b['placed_at'].strftime('%d %b %Y %H:%M') if b['placed_at'] else '',
                 'settled_at': b['settled_at'].strftime('%d %b %Y %H:%M') if b['settled_at'] else '',
-            } for b in bets],
-            'summary': {
-                'total_bets': summary['total_bets'],
+                } for b in bets],
+            'summary': {'total_bets': summary['total_bets'],
                 'total_wagered': safe_float(summary['total_wagered']),
-                'wins': summary['wins'],
-                'losses': summary['losses'],
-                'pending': summary['pending'],
-                'total_won': safe_float(summary['total_won']),
-                'net_profit': safe_float(summary['total_won']) - safe_float(summary['total_wagered']),
-            },
-            'total': total,
-            'page': page,
-            'total_pages': max(1, (total + per_page - 1) // per_page),
-        })
+                'wins': summary['wins'], 'losses': summary['losses'],
+                'pending': summary['pending'], 'total_won': safe_float(summary['total_won']),
+                'net_profit': safe_float(summary['total_won']) - safe_float(summary['total_wagered'])},
+            'total': total, 'page': page,
+            'total_pages': max(1, (total + per_page - 1) // per_page)})
     except Exception as e:
-        logger.error(f"api_cricket_my_bets error: {e}")
         return jsonify({'success': False, 'bets': [], 'summary': {}})
-
 
 @app.route('/api/cricket/my_history')
 @login_required
@@ -2922,39 +2538,25 @@ def api_cricket_my_history():
         per_page = 30
         offset = (page - 1) * per_page
         conn = get_db(); cur = conn.cursor()
-        cur.execute('''
-            SELECT COUNT(*) as c FROM user_activity_log 
-            WHERE user_id = %s AND activity_type LIKE 'cricket%%'
-        ''', (session['user_id'],))
+        cur.execute("SELECT COUNT(*) as c FROM user_activity_log WHERE user_id = %s AND activity_type LIKE 'cricket%%'",
+                   (session['user_id'],))
         total = cur.fetchone()['c']
-        cur.execute('''
-            SELECT * FROM user_activity_log 
-            WHERE user_id = %s AND activity_type LIKE 'cricket%%'
-            ORDER BY created_at DESC LIMIT %s OFFSET %s
-        ''', (session['user_id'], per_page, offset))
+        cur.execute("SELECT * FROM user_activity_log WHERE user_id = %s AND activity_type LIKE 'cricket%%' ORDER BY created_at DESC LIMIT %s OFFSET %s",
+                   (session['user_id'], per_page, offset))
         history = cur.fetchall()
         cur.close(); conn.close()
-        return jsonify({
-            'success': True,
-            'history': [{
-                'id': h['id'],
-                'type': h['activity_type'],
-                'description': h['description'],
-                'amount': safe_float(h['amount']),
+        return jsonify({'success': True,
+            'history': [{'id': h['id'], 'type': h['activity_type'],
+                'description': h['description'], 'amount': safe_float(h['amount']),
                 'balance_before': safe_float(h['balance_before']),
                 'balance_after': safe_float(h['balance_after']),
-                'created_at': h['created_at'].strftime('%d %b %Y %H:%M') if h['created_at'] else '',
-            } for h in history],
-            'total': total,
-            'page': page,
-            'total_pages': max(1, (total + per_page - 1) // per_page),
-        })
-    except Exception as e:
-        logger.error(f"api_cricket_my_history error: {e}")
+                'created_at': h['created_at'].strftime('%d %b %Y %H:%M') if h['created_at'] else ''
+                } for h in history],
+            'total': total, 'page': page,
+            'total_pages': max(1, (total + per_page - 1) // per_page)})
+    except Exception:
         return jsonify({'success': False, 'history': []})
 
-
-# ═══ CRICKET ADMIN PAGES ═══
 @app.route('/admin/cricket')
 @admin_required
 def admin_cricket_page():
@@ -2980,50 +2582,29 @@ def admin_cricket_page():
         total_matches = cur.fetchone()['c']
         cur.execute("SELECT COUNT(*) as c FROM cricket_matches WHERE status='live'")
         live_matches = cur.fetchone()['c']
-        cur.execute('''
-            SELECT cb.*, u.username FROM cricket_bets cb
-            JOIN users u ON u.id = cb.user_id
-            ORDER BY cb.placed_at DESC LIMIT 100
-        ''')
+        cur.execute('SELECT cb.*, u.username FROM cricket_bets cb JOIN users u ON u.id = cb.user_id ORDER BY cb.placed_at DESC LIMIT 100')
         recent_bets = cur.fetchall()
-        cur.execute('''
-            SELECT cm.*, 
-                   COUNT(cb.id) as bet_count,
+        cur.execute('''SELECT cm.*, COUNT(cb.id) as bet_count,
                    COALESCE(SUM(cb.amount), 0) as total_bet_amount,
                    COALESCE(SUM(CASE WHEN cb.status='pending' THEN cb.potential_win ELSE 0 END), 0) as market_exposure
-            FROM cricket_matches cm
-            LEFT JOIN cricket_bets cb ON cb.match_id = cm.match_id
-            WHERE cm.status IN ('live', 'upcoming')
-            GROUP BY cm.id
-            ORDER BY cm.status DESC, cm.start_time DESC 
-            LIMIT 30
-        ''')
+                   FROM cricket_matches cm LEFT JOIN cricket_bets cb ON cb.match_id = cm.match_id
+                   WHERE cm.status IN ('live', 'upcoming') GROUP BY cm.id
+                   ORDER BY cm.status DESC, cm.start_time DESC LIMIT 30''')
         active_matches = cur.fetchall()
-        cur.execute('''
-            SELECT u.username, u.id,
-                   COUNT(cb.id) as bet_count,
+        cur.execute('''SELECT u.username, u.id, COUNT(cb.id) as bet_count,
                    COALESCE(SUM(cb.amount), 0) as total_wagered,
                    COALESCE(SUM(CASE WHEN cb.status='won' THEN cb.actual_win ELSE 0 END), 0) as total_won,
                    COUNT(CASE WHEN cb.status='won' THEN 1 END) as wins
-            FROM cricket_bets cb 
-            JOIN users u ON u.id = cb.user_id
-            GROUP BY u.username, u.id 
-            ORDER BY total_wagered DESC LIMIT 10
-        ''')
+                   FROM cricket_bets cb JOIN users u ON u.id = cb.user_id
+                   GROUP BY u.username, u.id ORDER BY total_wagered DESC LIMIT 10''')
         top_bettors = cur.fetchall()
         cur.close(); conn.close()
         return render_template('admin/cricket.html',
-            total_bets=total_bets,
-            total_wagered=total_wagered,
-            total_paid=total_paid,
-            house_profit=house_profit,
-            profit_margin=profit_margin,
-            pending_bets=pending_bets,
-            exposure=exposure,
-            wins_count=wins_count,
-            losses_count=losses_count,
-            total_matches=total_matches,
-            live_matches=live_matches,
+            total_bets=total_bets, total_wagered=total_wagered, total_paid=total_paid,
+            house_profit=house_profit, profit_margin=profit_margin,
+            pending_bets=pending_bets, exposure=exposure,
+            wins_count=wins_count, losses_count=losses_count,
+            total_matches=total_matches, live_matches=live_matches,
             recent_bets=[dict(b) for b in recent_bets],
             active_matches=[dict(m) for m in active_matches],
             top_bettors=[dict(b) for b in top_bettors],
@@ -3038,15 +2619,14 @@ def admin_cricket_page():
                 'cricket_new_user_boost': get_setting('cricket_new_user_boost', 'true'),
                 'cricket_vip_penalty': get_setting('cricket_vip_penalty', 'true'),
                 'cricket_api_key': get_setting('cricket_api_key', ''),
-                'cricket_refresh_seconds': get_setting('cricket_refresh_seconds', '30'),
+                'cricket_refresh_seconds': get_setting('cricket_refresh_seconds', '300'),
                 'cricket_match_winner_enabled': get_setting('cricket_match_winner_enabled', 'true'),
                 'cricket_toss_winner_enabled': get_setting('cricket_toss_winner_enabled', 'true'),
-            }
-        )
+                'cricket_use_simulation': get_setting('cricket_use_simulation', 'true'),
+            })
     except Exception as e:
         logger.error(f"admin_cricket_page error: {e}", exc_info=True)
         return render_template('errors/500.html'), 500
-
 
 @app.route('/admin/cricket/bets')
 @admin_required
@@ -3061,60 +2641,38 @@ def admin_cricket_bets_page():
         where_clauses = []
         params = []
         if filter_status != 'all':
-            where_clauses.append('cb.status = %s')
-            params.append(filter_status)
+            where_clauses.append('cb.status = %s'); params.append(filter_status)
         if filter_user:
-            where_clauses.append('u.username ILIKE %s')
-            params.append(f'%{filter_user}%')
+            where_clauses.append('u.username ILIKE %s'); params.append(f'%{filter_user}%')
         where_sql = 'WHERE ' + ' AND '.join(where_clauses) if where_clauses else ''
-        cur.execute(f'''
-            SELECT COUNT(*) as c FROM cricket_bets cb
-            JOIN users u ON u.id = cb.user_id
-            {where_sql}
-        ''', params)
+        cur.execute(f'SELECT COUNT(*) as c FROM cricket_bets cb JOIN users u ON u.id = cb.user_id {where_sql}', params)
         total = cur.fetchone()['c']
         total_pages = max(1, (total + per_page - 1) // per_page)
-        cur.execute(f'''
-            SELECT cb.*, u.username, u.email
-            FROM cricket_bets cb
-            JOIN users u ON u.id = cb.user_id
-            {where_sql}
-            ORDER BY cb.placed_at DESC LIMIT %s OFFSET %s
-        ''', params + [per_page, offset])
+        cur.execute(f'SELECT cb.*, u.username, u.email FROM cricket_bets cb JOIN users u ON u.id = cb.user_id {where_sql} ORDER BY cb.placed_at DESC LIMIT %s OFFSET %s',
+                   params + [per_page, offset])
         bets = cur.fetchall()
         cur.close(); conn.close()
-        return render_template('admin/cricket_bets.html',
-            bets=[dict(b) for b in bets],
+        return render_template('admin/cricket_bets.html', bets=[dict(b) for b in bets],
             total=total, total_pages=total_pages, current_page=page,
             filter_status=filter_status, filter_user=filter_user)
-    except Exception as e:
-        logger.error(f"admin_cricket_bets_page error: {e}", exc_info=True)
+    except Exception:
         return render_template('errors/500.html'), 500
-
 
 @app.route('/admin/cricket/matches')
 @admin_required
 def admin_cricket_matches_page():
     try:
         conn = get_db(); cur = conn.cursor()
-        cur.execute('''
-            SELECT cm.*,
-                   COUNT(cb.id) as bet_count,
+        cur.execute('''SELECT cm.*, COUNT(cb.id) as bet_count,
                    COALESCE(SUM(cb.amount), 0) as total_bet_amount,
                    COALESCE(SUM(CASE WHEN cb.status='pending' THEN cb.potential_win ELSE 0 END), 0) as market_exposure
-            FROM cricket_matches cm
-            LEFT JOIN cricket_bets cb ON cb.match_id = cm.match_id
-            GROUP BY cm.id
-            ORDER BY cm.last_updated DESC LIMIT 100
-        ''')
+                   FROM cricket_matches cm LEFT JOIN cricket_bets cb ON cb.match_id = cm.match_id
+                   GROUP BY cm.id ORDER BY cm.last_updated DESC LIMIT 100''')
         matches = cur.fetchall()
         cur.close(); conn.close()
-        return render_template('admin/cricket_matches.html',
-            matches=[dict(m) for m in matches])
-    except Exception as e:
-        logger.error(f"admin_cricket_matches_page error: {e}")
+        return render_template('admin/cricket_matches.html', matches=[dict(m) for m in matches])
+    except Exception:
         return render_template('errors/500.html'), 500
-
 
 @app.route('/admin/cricket/user/<int:uid>')
 @admin_required
@@ -3126,40 +2684,24 @@ def admin_cricket_user_history(uid):
         if not user:
             cur.close(); conn.close()
             return redirect(url_for('admin_cricket_page'))
-        cur.execute('''
-            SELECT * FROM cricket_bets WHERE user_id=%s
-            ORDER BY placed_at DESC LIMIT 200
-        ''', (uid,))
+        cur.execute('SELECT * FROM cricket_bets WHERE user_id=%s ORDER BY placed_at DESC LIMIT 200', (uid,))
         bets = cur.fetchall()
-        cur.execute('''
-            SELECT * FROM user_activity_log 
-            WHERE user_id=%s 
-            ORDER BY created_at DESC LIMIT 200
-        ''', (uid,))
+        cur.execute('SELECT * FROM user_activity_log WHERE user_id=%s ORDER BY created_at DESC LIMIT 200', (uid,))
         activities = cur.fetchall()
-        cur.execute('''
-            SELECT 
-                COUNT(*) as total_bets,
-                COALESCE(SUM(amount), 0) as total_wagered,
-                COALESCE(SUM(CASE WHEN status='won' THEN actual_win ELSE 0 END), 0) as total_won,
-                COUNT(CASE WHEN status='won' THEN 1 END) as wins,
-                COUNT(CASE WHEN status='lost' THEN 1 END) as losses,
-                COUNT(CASE WHEN status='pending' THEN 1 END) as pending
-            FROM cricket_bets WHERE user_id=%s
-        ''', (uid,))
+        cur.execute('''SELECT COUNT(*) as total_bets, COALESCE(SUM(amount), 0) as total_wagered,
+                   COALESCE(SUM(CASE WHEN status='won' THEN actual_win ELSE 0 END), 0) as total_won,
+                   COUNT(CASE WHEN status='won' THEN 1 END) as wins,
+                   COUNT(CASE WHEN status='lost' THEN 1 END) as losses,
+                   COUNT(CASE WHEN status='pending' THEN 1 END) as pending
+                   FROM cricket_bets WHERE user_id=%s''', (uid,))
         stats = cur.fetchone()
         cur.close(); conn.close()
-        return render_template('admin/cricket_user_history.html',
-            user=dict(user),
-            bets=[dict(b) for b in bets],
-            activities=[dict(a) for a in activities],
+        return render_template('admin/cricket_user_history.html', user=dict(user),
+            bets=[dict(b) for b in bets], activities=[dict(a) for a in activities],
             stats=dict(stats) if stats else {})
-    except Exception as e:
-        logger.error(f"admin_cricket_user_history error: {e}", exc_info=True)
+    except Exception:
         return render_template('errors/500.html'), 500
 
-
-# ═══ CRICKET ADMIN APIs ═══
 @app.route('/admin/api/cricket/suspend_match/<match_id>', methods=['POST'])
 @admin_required
 def admin_cricket_suspend_match(match_id):
@@ -3168,9 +2710,8 @@ def admin_cricket_suspend_match(match_id):
         cur.execute('UPDATE cricket_matches SET is_bettable=FALSE WHERE match_id=%s', (match_id,))
         conn.commit(); cur.close(); conn.close()
         return jsonify({'success': True, 'message': 'Match suspended'})
-    except Exception as e:
+    except Exception:
         return jsonify({'success': False, 'message': 'Failed'})
-
 
 @app.route('/admin/api/cricket/resume_match/<match_id>', methods=['POST'])
 @admin_required
@@ -3180,9 +2721,8 @@ def admin_cricket_resume_match(match_id):
         cur.execute('UPDATE cricket_matches SET is_bettable=TRUE WHERE match_id=%s', (match_id,))
         conn.commit(); cur.close(); conn.close()
         return jsonify({'success': True, 'message': 'Match resumed'})
-    except Exception as e:
+    except Exception:
         return jsonify({'success': False, 'message': 'Failed'})
-
 
 @app.route('/admin/api/cricket/manual_settle/<match_id>', methods=['POST'])
 @admin_required
@@ -3198,12 +2738,10 @@ def admin_cricket_manual_settle(match_id):
                    (winner_short, 'completed', match_id))
         result = BetProcessor.settle_match_bets(conn, match_id, winner_short, market_type)
         conn.commit(); cur.close(); conn.close()
-        return jsonify({'success': True, 
+        return jsonify({'success': True,
             'message': f'Settled {result["settled"]} bets. Payout: ₹{result["total_payout"]:.0f}. Winners: {result["winners"]}'})
     except Exception as e:
-        logger.error(f"admin_cricket_manual_settle error: {e}")
         return jsonify({'success': False, 'message': 'Failed'})
-
 
 @app.route('/admin/api/cricket/refund_match/<match_id>', methods=['POST'])
 @admin_required
@@ -3216,9 +2754,8 @@ def admin_cricket_refund_match(match_id):
         conn.commit(); cur.close(); conn.close()
         return jsonify({'success': True,
             'message': f'Refunded {result["refunded"]} bets, ₹{result["amount"]:.0f}'})
-    except Exception as e:
+    except Exception:
         return jsonify({'success': False, 'message': 'Failed'})
-
 
 @app.route('/admin/api/cricket/refund_bet/<int:bet_id>', methods=['POST'])
 @admin_required
@@ -3235,9 +2772,8 @@ def admin_cricket_refund_bet(bet_id):
         cur.execute("UPDATE cricket_bets SET status='refunded', settled_at=NOW() WHERE id=%s", (bet_id,))
         conn.commit(); cur.close(); conn.close()
         return jsonify({'success': True, 'message': f'Refunded ₹{bet["amount"]:.0f}'})
-    except Exception as e:
+    except Exception:
         return jsonify({'success': False, 'message': 'Failed'})
-
 
 @app.route('/admin/api/cricket/force_refresh', methods=['POST'])
 @admin_required
@@ -3248,28 +2784,21 @@ def admin_cricket_force_refresh():
         return jsonify({'success': True, 'message': f'Refreshed {len(matches)} matches'})
     except Exception as e:
         return jsonify({'success': False, 'message': str(e)})
+
 @app.route('/admin/cricket/reset')
 @admin_required
 def admin_cricket_reset():
     """COMPLETE reset - delete everything and refetch"""
     try:
         conn = get_db(); cur = conn.cursor()
-        
-        # Count old data
         cur.execute("SELECT COUNT(*) as c FROM cricket_matches")
         old_matches = cur.fetchone()['c']
-        
-        cur.execute("SELECT COUNT(*) as c FROM cricket_bets WHERE status='pending'")
-        pending_bets = cur.fetchone()['c']
-        
-        # DELETE EVERYTHING
         cur.execute("DELETE FROM cricket_matches")
-        cur.execute("DELETE FROM cricket_exposure")
-        
-        # Optionally refund pending bets from old matches
-        cur.execute("""
-            SELECT id, user_id, amount FROM cricket_bets WHERE status='pending'
-        """)
+        try:
+            cur.execute("DELETE FROM cricket_exposure")
+        except Exception:
+            pass
+        cur.execute("SELECT id, user_id, amount FROM cricket_bets WHERE status='pending'")
         pending = cur.fetchall()
         refunded = 0
         for b in pending:
@@ -3278,15 +2807,12 @@ def admin_cricket_reset():
             cur.execute("UPDATE cricket_bets SET status='refunded', settled_at=NOW() WHERE id=%s",
                        (b['id'],))
             refunded += 1
-        
         conn.commit()
         cur.close(); conn.close()
         
-        # Clear memory cache
         CRICKET_CACHE['matches'] = []
         CRICKET_CACHE['last_fetch'] = 0
         
-        # Force fresh fetch
         matches = get_cricket_matches_cached()
         
         live_count = len([m for m in matches if m.get('status') == 'live'])
@@ -3302,33 +2828,28 @@ def admin_cricket_reset():
         .box{{background:#111;padding:20px;border-radius:10px;margin:15px 0;border:1px solid #333;}}
         .ok{{color:#0f0;font-weight:bold;font-size:20px;}}
         .warn{{color:#fa0;}}
-        .bad{{color:#f00;}}
         a{{color:#0af;padding:8px 16px;background:#222;border-radius:6px;display:inline-block;margin:5px;text-decoration:none;}}
         a:hover{{background:#333;}}
         h1{{color:#0f0;}}
         h2{{color:#fa0;border-bottom:1px solid #333;padding-bottom:8px;}}
         </style></head><body>
         <h1>🧹 CRICKET RESET COMPLETE!</h1>
-        
         <div class="box">
-        <h2>🗑️ Cleanup Done</h2>
-        <p>✅ Deleted <b>{old_matches}</b> old matches from database</p>
-        <p>✅ Refunded <b>{refunded}</b> pending bets to users</p>
-        <p>✅ Cleared memory cache</p>
+        <h2>🗑️ Cleanup</h2>
+        <p>✅ Deleted <b>{old_matches}</b> old matches</p>
+        <p>✅ Refunded <b>{refunded}</b> pending bets</p>
+        <p>✅ Cleared cache</p>
         </div>
-        
         <div class="box">
-        <h2>🏏 Fresh Data Loaded</h2>
+        <h2>🏏 Fresh Data</h2>
         <p class="ok">📊 Total: {len(matches)} matches</p>
         <p>🔴 Live: <b>{live_count}</b></p>
         <p>📅 Upcoming: <b>{upcoming_count}</b></p>
         <p>✅ Completed: <b>{completed_count}</b></p>
-        <p class="warn">📡 From Real API: <b>{real_count}</b></p>
+        <p class="warn">📡 Real: <b>{real_count}</b></p>
         <p class="warn">🎬 Simulated: <b>{sim_count}</b></p>
         </div>
-        
         <div class="box">
-        <h2>➡️ Next Steps</h2>
         <a href='/admin/cricket'>← Cricket Admin</a>
         <a href='/cricket'>👤 User View</a>
         <a href='/admin/cricket/debug'>🐛 Debug</a>
@@ -3341,9 +2862,6 @@ def admin_cricket_reset():
         import traceback
         return f"<h1 style='color:red'>Error: {str(e)}</h1><pre>{traceback.format_exc()}</pre>", 500
 
-# ================================================================
-# CRICKET DEBUG ROUTE
-# ================================================================
 @app.route('/admin/cricket/debug')
 @admin_required
 def admin_cricket_debug():
@@ -3370,7 +2888,7 @@ def admin_cricket_debug():
     
     html += f"<div class='box'><h2>1. API Key Check</h2>"
     if not api_key:
-        html += "<span class='bad'>❌ NO API KEY SET!</span>"
+        html += "<span class='bad'>❌ NO API KEY!</span>"
     else:
         html += f"<span class='ok'>✅ Key: {api_key[:20]}...{api_key[-10:]}</span>"
     html += "</div>"
@@ -3379,46 +2897,18 @@ def admin_cricket_debug():
     html += f"<div class='box'><h2>2. Cricket Enabled</h2>"
     html += f"<span class='{'ok' if enabled=='true' else 'bad'}'>{enabled.upper()}</span></div>"
     
-    # Test 3: Live Matches
     html += "<div class='box'><h2>3. Cricbuzz - LIVE Matches</h2>"
     try:
-        headers = {
-            "x-rapidapi-host": "cricbuzz-cricket.p.rapidapi.com",
-            "x-rapidapi-key": api_key
-        }
+        headers = {"x-rapidapi-host": "cricbuzz-cricket.p.rapidapi.com", "x-rapidapi-key": api_key}
         r = req_lib.get("https://cricbuzz-cricket.p.rapidapi.com/matches/v1/live",
                         headers=headers, timeout=15)
         html += f"<p>Status: <span class='{'ok' if r.status_code==200 else 'bad'}'>{r.status_code}</span></p>"
-        html += f"<p>Response length: {len(r.text)} bytes</p>"
         html += f"<pre>{r.text[:2500]}</pre>"
     except Exception as e:
         html += f"<span class='bad'>❌ ERROR: {str(e)}</span>"
     html += "</div>"
     
-    # Test 4: Upcoming Matches
-    html += "<div class='box'><h2>4. Cricbuzz - UPCOMING Matches</h2>"
-    try:
-        r = req_lib.get("https://cricbuzz-cricket.p.rapidapi.com/matches/v1/upcoming",
-                        headers=headers, timeout=15)
-        html += f"<p>Status: <span class='{'ok' if r.status_code==200 else 'bad'}'>{r.status_code}</span></p>"
-        html += f"<pre>{r.text[:2500]}</pre>"
-    except Exception as e:
-        html += f"<span class='bad'>❌ ERROR: {str(e)}</span>"
-    html += "</div>"
-    
-    # Test 5: Recent Matches
-    html += "<div class='box'><h2>5. Cricbuzz - RECENT Matches</h2>"
-    try:
-        r = req_lib.get("https://cricbuzz-cricket.p.rapidapi.com/matches/v1/recent",
-                        headers=headers, timeout=15)
-        html += f"<p>Status: <span class='{'ok' if r.status_code==200 else 'bad'}'>{r.status_code}</span></p>"
-        html += f"<pre>{r.text[:2500]}</pre>"
-    except Exception as e:
-        html += f"<span class='bad'>❌ ERROR: {str(e)}</span>"
-    html += "</div>"
-    
-    # Test 6: Our Parser
-    html += "<div class='box'><h2>6. Our Parser Test</h2>"
+    html += "<div class='box'><h2>4. Our Parser Test</h2>"
     try:
         live = CricbuzzAPI.get_live_matches(api_key)
         upcoming = CricbuzzAPI.get_upcoming_matches(api_key)
@@ -3426,21 +2916,13 @@ def admin_cricket_debug():
         html += f"<p>Live: <span class='ok'>{len(live)}</span></p>"
         html += f"<p>Upcoming: <span class='ok'>{len(upcoming)}</span></p>"
         html += f"<p>Recent: <span class='ok'>{len(recent)}</span></p>"
-        
-        all_parsed = live + upcoming + recent
-        if all_parsed:
-            html += "<h3>Sample Parsed Match:</h3><pre>"
-            import json
-            html += json.dumps(all_parsed[0], indent=2, default=str)
-            html += "</pre>"
     except Exception as e:
         import traceback
         html += f"<span class='bad'>❌ Parser Error: {str(e)}</span>"
         html += f"<pre>{traceback.format_exc()}</pre>"
     html += "</div>"
     
-    # Test 7: Database
-    html += "<div class='box'><h2>7. Database Cricket Matches</h2>"
+    html += "<div class='box'><h2>5. Database</h2>"
     try:
         conn = get_db(); cur = conn.cursor()
         cur.execute("SELECT status, COUNT(*) as c FROM cricket_matches GROUP BY status")
@@ -3449,7 +2931,6 @@ def admin_cricket_debug():
         for c in counts:
             html += f"<span class='ok'>{c['status']}={c['c']}</span> "
         html += "</p>"
-        
         cur.execute("SELECT match_id, team1_short, team2_short, status, status_text FROM cricket_matches ORDER BY last_updated DESC LIMIT 10")
         rows = cur.fetchall()
         html += "<table border='1' style='color:#fff;border-collapse:collapse;width:100%;'>"
@@ -3466,9 +2947,9 @@ def admin_cricket_debug():
     return html
 
 
-# ================================================================
+# ═══════════════════════════════════════════════════════════════
 # BACKGROUND SCHEDULER
-# ================================================================
+# ═══════════════════════════════════════════════════════════════
 _scheduler_started = False
 _scheduler_lock = threading.Lock()
 
@@ -3476,7 +2957,7 @@ def cricket_background_worker():
     logger.info("🏏 Cricket background worker started")
     while True:
         try:
-            time.sleep(30)
+            time.sleep(60)
             if get_setting('cricket_enabled', 'false').lower() == 'true':
                 try:
                     matches = get_cricket_matches_cached()
@@ -3498,9 +2979,9 @@ def start_scheduler():
         logger.info("✅ Cricket scheduler started")
 
 
-# ================================================================
+# ═══════════════════════════════════════════════════════════════
 # START
-# ================================================================
+# ═══════════════════════════════════════════════════════════════
 try:
     init_db()
     logger.info("✅ Database initialized successfully")
