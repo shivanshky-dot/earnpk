@@ -3363,44 +3363,95 @@ def admin_cricket_force_refresh():
 @app.route('/admin/cricket/reset')
 @admin_required
 def admin_cricket_reset():
-    """Clear all cricket matches and re-fetch fresh"""
+    """COMPLETE reset - delete everything and refetch"""
     try:
         conn = get_db(); cur = conn.cursor()
+        
+        # Count old data
         cur.execute("SELECT COUNT(*) as c FROM cricket_matches")
-        old_count = cur.fetchone()['c']
+        old_matches = cur.fetchone()['c']
+        
+        cur.execute("SELECT COUNT(*) as c FROM cricket_bets WHERE status='pending'")
+        pending_bets = cur.fetchone()['c']
+        
+        # DELETE EVERYTHING
         cur.execute("DELETE FROM cricket_matches")
+        cur.execute("DELETE FROM cricket_exposure")
+        
+        # Optionally refund pending bets from old matches
+        cur.execute("""
+            SELECT id, user_id, amount FROM cricket_bets WHERE status='pending'
+        """)
+        pending = cur.fetchall()
+        refunded = 0
+        for b in pending:
+            cur.execute('UPDATE users SET balance = balance + %s WHERE id=%s',
+                       (b['amount'], b['user_id']))
+            cur.execute("UPDATE cricket_bets SET status='refunded', settled_at=NOW() WHERE id=%s",
+                       (b['id'],))
+            refunded += 1
+        
         conn.commit()
         cur.close(); conn.close()
         
+        # Clear memory cache
         CRICKET_CACHE['matches'] = []
         CRICKET_CACHE['last_fetch'] = 0
         
+        # Force fresh fetch
         matches = get_cricket_matches_cached()
         
+        live_count = len([m for m in matches if m.get('status') == 'live'])
+        upcoming_count = len([m for m in matches if m.get('status') == 'upcoming'])
+        completed_count = len([m for m in matches if m.get('status') == 'completed'])
+        real_count = len([m for m in matches if not m.get('match_id', '').startswith('sim_')])
+        sim_count = len([m for m in matches if m.get('match_id', '').startswith('sim_')])
+        
         html = f"""
-        <html><head><title>Cricket Reset</title>
-        <style>body{{font-family:monospace;background:#0a0a0a;color:#0f0;padding:30px;}}
-        .box{{background:#1a1a1a;padding:20px;border-radius:10px;margin:15px 0;}}
+        <html><head><title>Cricket Reset Complete</title>
+        <style>
+        body{{font-family:monospace;background:#000;color:#0f0;padding:30px;}}
+        .box{{background:#111;padding:20px;border-radius:10px;margin:15px 0;border:1px solid #333;}}
         .ok{{color:#0f0;font-weight:bold;font-size:20px;}}
-        a{{color:#0af;}}</style></head><body>
-        <h1>🧹 Cricket Data Reset Complete</h1>
+        .warn{{color:#fa0;}}
+        .bad{{color:#f00;}}
+        a{{color:#0af;padding:8px 16px;background:#222;border-radius:6px;display:inline-block;margin:5px;text-decoration:none;}}
+        a:hover{{background:#333;}}
+        h1{{color:#0f0;}}
+        h2{{color:#fa0;border-bottom:1px solid #333;padding-bottom:8px;}}
+        </style></head><body>
+        <h1>🧹 CRICKET RESET COMPLETE!</h1>
+        
         <div class="box">
-        <p>✅ Deleted {old_count} old matches</p>
-        <p class="ok">✅ Fetched {len(matches)} fresh matches</p>
-        <p>Live: {len([m for m in matches if m.get('status') == 'live'])}</p>
-        <p>Upcoming: {len([m for m in matches if m.get('status') == 'upcoming'])}</p>
-        <p>Completed: {len([m for m in matches if m.get('status') == 'completed'])}</p>
+        <h2>🗑️ Cleanup Done</h2>
+        <p>✅ Deleted <b>{old_matches}</b> old matches from database</p>
+        <p>✅ Refunded <b>{refunded}</b> pending bets to users</p>
+        <p>✅ Cleared memory cache</p>
         </div>
+        
         <div class="box">
-        <p><a href='/admin/cricket'>← Cricket Admin</a> | 
-        <a href='/cricket'>🏏 View User Page</a> | 
-        <a href='/admin/cricket/debug'>🐛 Debug</a></p>
+        <h2>🏏 Fresh Data Loaded</h2>
+        <p class="ok">📊 Total: {len(matches)} matches</p>
+        <p>🔴 Live: <b>{live_count}</b></p>
+        <p>📅 Upcoming: <b>{upcoming_count}</b></p>
+        <p>✅ Completed: <b>{completed_count}</b></p>
+        <p class="warn">📡 From Real API: <b>{real_count}</b></p>
+        <p class="warn">🎬 Simulated: <b>{sim_count}</b></p>
+        </div>
+        
+        <div class="box">
+        <h2>➡️ Next Steps</h2>
+        <a href='/admin/cricket'>← Cricket Admin</a>
+        <a href='/cricket'>👤 User View</a>
+        <a href='/admin/cricket/debug'>🐛 Debug</a>
+        <a href='/admin/cricket/reset'>🔄 Reset Again</a>
         </div>
         </body></html>
         """
         return html
     except Exception as e:
-        return f"<h1 style='color:red'>Error: {str(e)}</h1>", 500
+        import traceback
+        return f"<h1 style='color:red'>Error: {str(e)}</h1><pre>{traceback.format_exc()}</pre>", 500
 
 # ================================================================
 # CRICKET DEBUG ROUTE
