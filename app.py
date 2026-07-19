@@ -802,6 +802,64 @@ def change_withdraw_psw():
         return jsonify({"res": 0, "resMsg": "Failed"})
 
 
+# ================================================================
+# TASK COMPLETE
+# ================================================================
+@app.route('/task/complete', methods=['POST'])
+@login_required
+def task_complete():
+    try:
+        data = request.json or {}
+        mobile = data.get('mobile', '')
+        if not mobile:
+            return jsonify({'success': False, 'message': 'No mobile provided'})
+        all_done, msg = verify_all_steps_done(mobile)
+        if not all_done:
+            return jsonify({'success': False, 'message': 'Please complete all steps. ' + msg})
+        reward = safe_float(get_setting('task_reward', '20'))
+        conn = get_db(); cur = conn.cursor()
+        clean = mobile.replace('+91', '').replace('+', '').strip()
+        cur.execute('SELECT id FROM tasks WHERE mobile = %s OR mobile = %s', (clean, '+91' + clean))
+        if cur.fetchone():
+            cur.close(); conn.close()
+            clear_task_steps(mobile)
+            return jsonify({'success': False, 'message': 'Mobile already used'})
+        cur.execute("INSERT INTO tasks (user_id, mobile, status, earned) VALUES (%s, %s, 'completed', %s) RETURNING id",
+                    (session['user_id'], '+91' + clean, reward))
+        task_id = cur.fetchone()['id']
+        cur.execute('UPDATE users SET balance = balance + %s, total_earned = total_earned + %s, tasks_completed = tasks_completed + 1 WHERE id = %s',
+                    (reward, reward, session['user_id']))
+        conn.commit(); cur.close(); conn.close()
+        clear_task_steps(mobile)
+        try:
+            process_referral_commission(task_id, session['user_id'], reward)
+        except Exception:
+            pass
+        try:
+            ActivityLogger.log_safe(session['user_id'], 'task_completed',
+                                    f'Completed task for mobile +91{clean}',
+                                    reward, task_id, None, get_client_ip())
+        except Exception:
+            pass
+        daily_info = get_daily_claim_info(session['user_id'])
+        try:
+            conn2 = get_db(); cur2 = conn2.cursor()
+            cur2.execute('SELECT balance, total_earned, tasks_completed FROM users WHERE id = %s', (session['user_id'],))
+            updated_user = cur2.fetchone()
+            cur2.close(); conn2.close()
+        except Exception:
+            updated_user = None
+        return jsonify({
+            'success': True, 'earned': reward, 'daily_info': daily_info,
+            'new_balance': round(safe_float(updated_user['balance']), 2) if updated_user else None,
+            'new_tasks': updated_user['tasks_completed'] if updated_user else None,
+            'total_earned': round(safe_float(updated_user['total_earned']), 2) if updated_user else None,
+        })
+    except Exception as e:
+        logger.error(f"task_complete error: {e}")
+        return jsonify({'success': False, 'message': 'Something went wrong'})
+
+
  @app.route('/task/complete', methods=['POST'])
  @login_required
  def task_complete():
