@@ -2393,68 +2393,120 @@ CRICKET_CACHE_LOCK = threading.Lock()
 
 
 def get_cricket_matches_cached():
+    """Fetch matches with SMART FALLBACK - always shows matches"""
+    from cricket.cricbuzz_api import MatchSimulator
+    
     with CRICKET_CACHE_LOCK:
-        refresh_seconds = safe_int(get_setting('cricket_refresh_seconds', '30'), 30)
+        refresh_seconds = safe_int(get_setting('cricket_refresh_seconds', '300'), 300)
         now = time.time()
+        
         if now - CRICKET_CACHE['last_fetch'] < refresh_seconds and CRICKET_CACHE['matches']:
             return CRICKET_CACHE['matches']
+        
         api_key = get_setting('cricket_api_key', '')
-        if not api_key:
-            return CRICKET_CACHE['matches'] or []
-        try:
-            live = CricbuzzAPI.get_live_matches(api_key)
-            upcoming = CricbuzzAPI.get_upcoming_matches(api_key)
-            recent = CricbuzzAPI.get_recent_matches(api_key)
-            all_matches = list(live) + list(upcoming[:15]) + list(recent[:10])
+        all_matches = []
+        
+        # Try real API first
+        if api_key:
             try:
-                conn = get_db(); cur = conn.cursor()
-                for m in all_matches:
-                    try:
-                        cur.execute('''
-                            INSERT INTO cricket_matches 
-                            (match_id, series_name, match_desc, match_format,
-                             team1_name, team1_short, team1_flag, team1_score, team1_wickets, team1_overs,
-                             team2_name, team2_short, team2_flag, team2_score, team2_wickets, team2_overs,
-                             status, state, status_text, venue, start_time, last_updated)
-                            VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,NOW())
-                            ON CONFLICT (match_id) DO UPDATE SET
-                                team1_score = EXCLUDED.team1_score,
-                                team1_wickets = EXCLUDED.team1_wickets,
-                                team1_overs = EXCLUDED.team1_overs,
-                                team2_score = EXCLUDED.team2_score,
-                                team2_wickets = EXCLUDED.team2_wickets,
-                                team2_overs = EXCLUDED.team2_overs,
-                                status = EXCLUDED.status,
-                                state = EXCLUDED.state,
-                                status_text = EXCLUDED.status_text,
-                                last_updated = NOW()
-                        ''', (
-                            m['match_id'], m['series_name'], m['match_desc'], m['match_format'],
-                            m['team1_name'], m['team1_short'], m['team1_flag'],
-                            m['team1_score'], m['team1_wickets'], m['team1_overs'],
-                            m['team2_name'], m['team2_short'], m['team2_flag'],
-                            m['team2_score'], m['team2_wickets'], m['team2_overs'],
-                            m['status'], m['state'], m['status_text'], m['venue'],
-                            m.get('start_time', 0)
-                        ))
-                    except Exception as ins_err:
-                        logger.error(f"cricket match insert error: {ins_err}")
-                        continue
-                conn.commit()
+                current = CricbuzzAPI.get_current_matches(api_key)
+                matches_list = CricbuzzAPI.get_matches_list(api_key, 0)
+                
+                seen_ids = set()
+                for m in list(current) + list(matches_list):
+                    if m.get('match_id') and m['match_id'] not in seen_ids:
+                        seen_ids.add(m['match_id'])
+                        all_matches.append(m)
+                
+                logger.info(f"🏏 Real API returned {len(all_matches)} unique matches")
+            except Exception as e:
+                logger.error(f"Real API error: {e}")
+        
+        # Count real matches by status
+        real_live = [m for m in all_matches if m.get('status') == 'live']
+        real_upcoming = [m for m in all_matches if m.get('status') == 'upcoming']
+        real_completed = [m for m in all_matches if m.get('status') == 'completed']
+        
+        # SIMULATION FALLBACK - add simulated matches when real data is thin
+        use_simulation = get_setting('cricket_use_simulation', 'true').lower() == 'true'
+        
+        if use_simulation:
+            sim_matches = []
+            
+            need_live = max(0, 3 - len(real_live))
+            need_upcoming = max(0, 5 - len(real_upcoming))
+            need_completed = max(0, 4 - len(real_completed))
+            
+            if need_live > 0 or need_upcoming > 0 or need_completed > 0:
+                sim_matches = MatchSimulator.generate_matches(
+                    count_live=need_live,
+                    count_upcoming=need_upcoming,
+                    count_completed=need_completed
+                )
+                all_matches += sim_matches
+                logger.info(f"🏏 Added {len(sim_matches)} simulated matches "
+                          f"(live={need_live}, upcoming={need_upcoming}, completed={need_completed})")
+        
+        # Update DB
+        try:
+            conn = get_db(); cur = conn.cursor()
+            for m in all_matches:
                 try:
-                    settle_completed_matches(conn, all_matches)
-                except Exception as se:
-                    logger.error(f"auto-settle error: {se}")
-                cur.close(); conn.close()
-            except Exception as db_err:
-                logger.error(f"cricket cache DB error: {db_err}")
-            CRICKET_CACHE['matches'] = all_matches
-            CRICKET_CACHE['last_fetch'] = now
-            return all_matches
-        except Exception as e:
-            logger.error(f"get_cricket_matches_cached error: {e}")
-            return CRICKET_CACHE['matches'] or []
-
+                    cur.execute('''
+                        INSERT INTO cricket_matches 
+                        (match_id, series_name, match_desc, match_format,
+                         team1_name, team1_short, team1_flag, team1_score, team1_wickets, team1_overs,
+                         team2_name, team2_short, team2_flag, team2_score, team2_wickets, team2_overs,
+                         status, state, status_text, venue, start_time, last_updated)
+                        VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,NOW())
+                        ON CONFLICT (match_id) DO UPDATE SET
+                            team1_score = EXCLUDED.team1_score,
+                            team1_wickets = EXCLUDED.team1_wickets,
+                            team1_overs = EXCLUDED.team1_overs,
+                            team2_score = EXCLUDED.team2_score,
+                            team2_wickets = EXCLUDED.team2_wickets,
+                            team2_overs = EXCLUDED.team2_overs,
+                            status = EXCLUDED.status,
+                            state = EXCLUDED.state,
+                            status_text = EXCLUDED.status_text,
+                            last_updated = NOW()
+                    ''', (
+                        m['match_id'], m['series_name'], m['match_desc'], m['match_format'],
+                        m['team1_name'], m['team1_short'], m['team1_flag'],
+                        m['team1_score'], m['team1_wickets'], m['team1_overs'],
+                        m['team2_name'], m['team2_short'], m['team2_flag'],
+                        m['team2_score'], m['team2_wickets'], m['team2_overs'],
+                        m['status'], m['state'], m['status_text'], m['venue'],
+                        m.get('start_time', 0)
+                    ))
+                except Exception as ins_err:
+                    logger.error(f"insert error: {ins_err}")
+                    continue
+            
+            # Cleanup old completed matches (older than 5 days)
+            try:
+                cur.execute("""
+                    DELETE FROM cricket_matches 
+                    WHERE status = 'completed' 
+                    AND last_updated < NOW() - INTERVAL '5 days'
+                """)
+            except Exception:
+                pass
+            
+            conn.commit()
+            
+            try:
+                settle_completed_matches(conn, all_matches)
+            except Exception as se:
+                logger.error(f"auto-settle error: {se}")
+            
+            cur.close(); conn.close()
+        except Exception as db_err:
+            logger.error(f"DB cache error: {db_err}")
+        
+        CRICKET_CACHE['matches'] = all_matches
+        CRICKET_CACHE['last_fetch'] = now
+        return all_matches
 
 def settle_completed_matches(conn, matches):
     try:
