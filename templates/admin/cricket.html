@@ -17,11 +17,12 @@ body{font-family:'Inter',sans-serif;background:#0a0f1e;color:#f1f5f9;min-height:
 .ac-title{display:flex;align-items:center;gap:12px;}
 .ac-title h1{font-size:20px;font-weight:800;background:linear-gradient(135deg,#10b981,#3b82f6);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
 .ac-title-icon{font-size:32px;}
-.ac-actions{display:flex;gap:10px;}
+.ac-actions{display:flex;gap:10px;flex-wrap:wrap;}
 .ac-btn{background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);color:#fff;padding:9px 16px;border-radius:10px;font-weight:600;cursor:pointer;font-size:13px;display:flex;align-items:center;gap:6px;text-decoration:none;}
 .ac-btn:hover{background:rgba(255,255,255,0.12);}
 .ac-btn.primary{background:linear-gradient(135deg,#10b981,#059669);border-color:#10b981;}
 .ac-btn.warn{background:linear-gradient(135deg,#f59e0b,#d97706);border-color:#f59e0b;}
+.ac-btn.purple{background:linear-gradient(135deg,#8b5cf6,#7c3aed);border-color:#8b5cf6;}
 
 .ac-content{padding:24px;max-width:1400px;margin:0 auto;}
 
@@ -44,7 +45,7 @@ body{font-family:'Inter',sans-serif;background:#0a0f1e;color:#f1f5f9;min-height:
 .ac-stat-label{font-size:12px;color:#94a3b8;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;}
 
 .ac-section{background:#141d2e;border:1px solid rgba(255,255,255,0.08);border-radius:14px;margin-bottom:20px;overflow:hidden;}
-.ac-section-head{padding:16px 20px;border-bottom:1px solid rgba(255,255,255,0.08);display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,0.02);}
+.ac-section-head{padding:16px 20px;border-bottom:1px solid rgba(255,255,255,0.08);display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,0.02);flex-wrap:wrap;gap:10px;}
 .ac-section-head h3{font-size:16px;font-weight:800;display:flex;align-items:center;gap:10px;}
 
 .ac-settings-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:20px;padding:20px;}
@@ -54,11 +55,11 @@ body{font-family:'Inter',sans-serif;background:#0a0f1e;color:#f1f5f9;min-height:
 .ac-fg input:focus,.ac-fg select:focus{border-color:#10b981;}
 .ac-fg .help{font-size:11px;color:#64748b;margin-top:2px;}
 
-.ac-toggle-row{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;background:rgba(255,255,255,0.03);border-radius:10px;margin-bottom:8px;}
+.ac-toggle-row{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;background:rgba(255,255,255,0.03);border-radius:10px;margin-bottom:8px;gap:14px;}
 .ac-toggle-info{flex:1;}
 .ac-toggle-title{font-size:14px;font-weight:700;color:#f1f5f9;margin-bottom:3px;}
-.ac-toggle-desc{font-size:11px;color:#94a3b8;}
-.ac-switch{position:relative;width:52px;height:28px;}
+.ac-toggle-desc{font-size:11px;color:#94a3b8;line-height:1.4;}
+.ac-switch{position:relative;width:52px;height:28px;flex-shrink:0;}
 .ac-switch input{display:none;}
 .ac-switch-slider{position:absolute;inset:0;background:#0a0f1e;border:1px solid rgba(255,255,255,0.15);border-radius:14px;cursor:pointer;transition:0.3s;}
 .ac-switch-slider::before{content:'';position:absolute;width:22px;height:22px;background:#64748b;border-radius:50%;top:2px;left:2px;transition:0.3s;}
@@ -105,6 +106,12 @@ tbody tr:hover{background:rgba(255,255,255,0.02);}
 .btn-cancel{background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);color:#e2e8f0;padding:10px 20px;border-radius:8px;font-weight:700;cursor:pointer;}
 .btn-confirm{background:linear-gradient(135deg,#10b981,#059669);border:none;color:#fff;padding:10px 20px;border-radius:8px;font-weight:700;cursor:pointer;}
 
+.info-banner{background:linear-gradient(135deg,rgba(139,92,246,0.1),rgba(139,92,246,0.05));border:1px solid rgba(139,92,246,0.3);border-radius:12px;padding:16px 20px;margin-bottom:20px;display:flex;align-items:center;gap:14px;}
+.info-banner-icon{font-size:28px;}
+.info-banner-content{flex:1;}
+.info-banner-title{font-size:14px;font-weight:800;color:#a78bfa;margin-bottom:4px;}
+.info-banner-text{font-size:12px;color:#c4b5fd;line-height:1.5;}
+
 @media(max-width:900px){
 .ac-stats-grid{grid-template-columns:repeat(2,1fr);}
 .ac-settings-grid{grid-template-columns:1fr;}
@@ -122,6 +129,8 @@ tbody tr:hover{background:rgba(255,255,255,0.02);}
     <div class="ac-actions">
         <a href="/admin/cricket/bets" class="ac-btn"><i class="fas fa-list"></i> All Bets</a>
         <a href="/admin/cricket/matches" class="ac-btn"><i class="fas fa-trophy"></i> Matches</a>
+        <a href="/admin/cricket/debug" class="ac-btn purple"><i class="fas fa-bug"></i> Debug</a>
+        <a href="/admin/cricket/reset" class="ac-btn warn"><i class="fas fa-broom"></i> Reset Data</a>
         <button class="ac-btn primary" onclick="forceRefresh()"><i class="fas fa-sync-alt"></i> Refresh API</button>
         <a href="/admin" class="ac-back"><i class="fas fa-arrow-left"></i> Dashboard</a>
     </div>
@@ -135,6 +144,21 @@ tbody tr:hover{background:rgba(255,255,255,0.02);}
         <div class="ac-profit-amount">₹{{ "%.0f"|format(house_profit) }}</div>
         <div class="ac-profit-margin">{{ "%.1f"|format(profit_margin) }}% Margin</div>
     </div>
+
+    <!-- INFO BANNER FOR SIMULATION -->
+    {% if settings.get('cricket_use_simulation', 'true') == 'true' %}
+    <div class="info-banner">
+        <div class="info-banner-icon">🎬</div>
+        <div class="info-banner-content">
+            <div class="info-banner-title">Auto-Generated Matches Active</div>
+            <div class="info-banner-text">
+                System automatically adds realistic simulated matches when real API data is limited. 
+                Users see full match lists always. YOU manually settle matches to control profit.
+                <strong>Recommended for maximum revenue!</strong>
+            </div>
+        </div>
+    </div>
+    {% endif %}
 
     <!-- STATS -->
     <div class="ac-stats-grid">
@@ -237,6 +261,19 @@ tbody tr:hover{background:rgba(255,255,255,0.02);}
                     <span class="ac-switch-slider"></span>
                 </label>
             </div>
+            <div class="ac-toggle-row" style="background:linear-gradient(135deg,rgba(139,92,246,0.15),rgba(139,92,246,0.05));border:1px solid rgba(139,92,246,0.3);">
+                <div class="ac-toggle-info">
+                    <div class="ac-toggle-title" style="color:#a78bfa;">🎬 Auto-Generated Matches</div>
+                    <div class="ac-toggle-desc">
+                        Shows realistic simulated matches when real API data is limited.<br>
+                        <strong style="color:#c4b5fd;">✅ Users always see matches | ✅ YOU control outcomes | ✅ Guaranteed profit</strong>
+                    </div>
+                </div>
+                <label class="ac-switch">
+                    <input type="checkbox" id="s_sim" {% if settings.get('cricket_use_simulation', 'true') == 'true' %}checked{% endif %}>
+                    <span class="ac-switch-slider"></span>
+                </label>
+            </div>
         </div>
 
         <div class="ac-settings-grid">
@@ -273,12 +310,12 @@ tbody tr:hover{background:rgba(255,255,255,0.02);}
             <div class="ac-fg">
                 <label>⚡ Refresh Interval (seconds)</label>
                 <input type="number" id="s_refresh" value="{{ settings.cricket_refresh_seconds }}">
-                <div class="help">How often to fetch from Cricbuzz</div>
+                <div class="help">Recommended: 300-600 (5-10 min) to save API quota</div>
             </div>
             <div class="ac-fg">
-                <label>🔑 RapidAPI Key</label>
+                <label>🔑 CricAPI Key</label>
                 <input type="text" id="s_api_key" value="{{ settings.cricket_api_key }}">
-                <div class="help">Cricbuzz Unofficial API key</div>
+                <div class="help">Your cricapi.com API key</div>
             </div>
         </div>
 
@@ -462,6 +499,9 @@ tbody tr:hover{background:rgba(255,255,255,0.02);}
             <div style="background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.3);padding:12px;border-radius:8px;margin-top:14px;font-size:12px;color:#fbbf24;">
                 ⚠️ This will settle ALL pending match-winner bets. Winners get paid, losers lose their stake. Cannot be undone!
             </div>
+            <div style="background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.3);padding:12px;border-radius:8px;margin-top:10px;font-size:12px;color:#10b981;">
+                💡 <strong>Profit Tip:</strong> Choose the team with LESS money bet on it to maximize your profit!
+            </div>
         </div>
         <div class="modal-ft">
             <button class="btn-cancel" onclick="closeModal('settleModal')">Cancel</button>
@@ -490,6 +530,7 @@ async function saveSettings() {
         cricket_toss_winner_enabled: document.getElementById('s_toss').checked ? 'true' : 'false',
         cricket_new_user_boost: document.getElementById('s_boost').checked ? 'true' : 'false',
         cricket_vip_penalty: document.getElementById('s_vip').checked ? 'true' : 'false',
+        cricket_use_simulation: document.getElementById('s_sim').checked ? 'true' : 'false',
         cricket_house_margin: document.getElementById('s_margin').value,
         cricket_min_bet: document.getElementById('s_min_bet').value,
         cricket_max_bet: document.getElementById('s_max_bet').value,
