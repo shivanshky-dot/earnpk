@@ -1,8 +1,6 @@
 """
-Smart Cricket API - Hybrid approach
-- Real data from CricAPI when available
-- Admin-created featured matches
-- Auto-generated realistic matches as fallback
+Cricbuzz Cricket API (RapidAPI) - REAL-TIME LIVE SCORES
+Uses the official Cricbuzz data source via apidojo
 """
 import requests
 import logging
@@ -12,24 +10,46 @@ from datetime import datetime, timedelta
 
 logger = logging.getLogger(__name__)
 
-BASE_URL = "https://api.cricapi.com/v1"
+BASE_URL = "https://cricbuzz-cricket.p.rapidapi.com"
+API_HOST = "cricbuzz-cricket.p.rapidapi.com"
 
 
 class CricbuzzAPI:
+    """Cricbuzz API for real-time cricket data"""
     
     @staticmethod
-    def _safe_get(url, max_retries=2, timeout=15):
+    def _headers(api_key):
+        return {
+            "x-rapidapi-host": API_HOST,
+            "x-rapidapi-key": api_key
+        }
+    
+    @staticmethod
+    def _safe_get(url, api_key, max_retries=2, timeout=15):
         for attempt in range(max_retries):
             try:
-                logger.info(f"🏏 API: {url.split('?')[0]}")
-                r = requests.get(url, timeout=timeout)
+                logger.info(f"🏏 API: {url.split('/')[-1]}")
+                r = requests.get(url, headers=CricbuzzAPI._headers(api_key), timeout=timeout)
+                logger.info(f"🏏 Status: {r.status_code}")
+                
                 if r.status_code == 200:
                     try:
                         return r.json()
-                    except Exception:
+                    except Exception as e:
+                        logger.error(f"🏏 JSON error: {e}")
                         return None
+                elif r.status_code == 429:
+                    logger.warning("🏏 Rate limit hit")
+                    time.sleep(3)
+                    continue
+                elif r.status_code == 403:
+                    logger.error("🏏 403 Forbidden - Check API subscription!")
+                    return None
+                elif r.status_code == 401:
+                    logger.error("🏏 401 Unauthorized - Invalid API key!")
+                    return None
                 else:
-                    logger.error(f"🏏 HTTP {r.status_code}")
+                    logger.error(f"🏏 HTTP {r.status_code}: {r.text[:200]}")
                     return None
             except Exception as e:
                 logger.error(f"🏏 Exception: {e}")
@@ -38,230 +58,201 @@ class CricbuzzAPI:
         return None
     
     @staticmethod
-    def get_current_matches(api_key):
-        if not api_key:
-            return []
-        url = f"{BASE_URL}/currentMatches?apikey={api_key}&offset=0"
-        data = CricbuzzAPI._safe_get(url)
-        if data and data.get('status') == 'success':
-            matches = data.get('data', []) or []
-            parsed = []
-            for m in matches:
-                p = CricbuzzAPI._parse_match(m)
-                if p.get('match_id'):
-                    parsed.append(p)
-            return parsed
-        return []
-    
-    @staticmethod
-    def get_matches_list(api_key, offset=0):
-        if not api_key:
-            return []
-        url = f"{BASE_URL}/matches?apikey={api_key}&offset={offset}"
-        data = CricbuzzAPI._safe_get(url)
-        if data and data.get('status') == 'success':
-            matches = data.get('data', []) or []
-            parsed = []
-            for m in matches:
-                p = CricbuzzAPI._parse_match(m)
-                if p.get('match_id'):
-                    parsed.append(p)
-            return parsed
-        return []
-    
-    @staticmethod
     def get_live_matches(api_key):
-        all_current = CricbuzzAPI.get_current_matches(api_key)
-        return [m for m in all_current if m.get('status') == 'live']
+        """Get all currently LIVE matches with real-time scores"""
+        if not api_key:
+            return []
+        url = f"{BASE_URL}/matches/v1/live"
+        data = CricbuzzAPI._safe_get(url, api_key)
+        return CricbuzzAPI._parse_matches_list(data) if data else []
     
     @staticmethod
     def get_upcoming_matches(api_key):
-        all_matches = CricbuzzAPI.get_matches_list(api_key, 0)
-        upcoming = [m for m in all_matches if m.get('status') == 'upcoming']
-        return upcoming[:20]
+        """Get upcoming matches"""
+        if not api_key:
+            return []
+        url = f"{BASE_URL}/matches/v1/upcoming"
+        data = CricbuzzAPI._safe_get(url, api_key)
+        return CricbuzzAPI._parse_matches_list(data) if data else []
     
     @staticmethod
     def get_recent_matches(api_key):
-        all_matches = CricbuzzAPI.get_matches_list(api_key, 0)
-        recent = [m for m in all_matches if m.get('status') == 'completed']
-        return recent[:10]
+        """Get recent completed matches"""
+        if not api_key:
+            return []
+        url = f"{BASE_URL}/matches/v1/recent"
+        data = CricbuzzAPI._safe_get(url, api_key)
+        return CricbuzzAPI._parse_matches_list(data) if data else []
+    
+    @staticmethod
+    def get_current_matches(api_key):
+        """Alias for live matches"""
+        return CricbuzzAPI.get_live_matches(api_key)
+    
+    @staticmethod
+    def get_matches_list(api_key, offset=0):
+        """Get combined list of live + upcoming + recent"""
+        live = CricbuzzAPI.get_live_matches(api_key)
+        upcoming = CricbuzzAPI.get_upcoming_matches(api_key)
+        recent = CricbuzzAPI.get_recent_matches(api_key)
+        return live + upcoming + recent
     
     @staticmethod
     def get_match_info(api_key, match_id):
+        """Get detailed match info"""
         if not api_key or not match_id:
             return None
-        url = f"{BASE_URL}/match_info?apikey={api_key}&id={match_id}"
-        data = CricbuzzAPI._safe_get(url)
-        if data and data.get('status') == 'success':
-            return data.get('data', {})
-        return None
+        url = f"{BASE_URL}/mcenter/v1/{match_id}"
+        return CricbuzzAPI._safe_get(url, api_key)
     
     @staticmethod
-    def _parse_match(m):
-        """Parse with STRICT status detection based on ACTUAL match time"""
+    def get_live_score(api_key, match_id):
+        """Get real-time live score for a specific match"""
+        if not api_key or not match_id:
+            return None
+        url = f"{BASE_URL}/mcenter/v1/{match_id}/scard"
+        return CricbuzzAPI._safe_get(url, api_key)
+    
+    @staticmethod
+    def _parse_matches_list(data):
+        """Parse Cricbuzz matches list response"""
+        matches = []
+        if not data or not isinstance(data, dict):
+            return matches
+        
         try:
-            if not m or not isinstance(m, dict):
-                return {}
+            type_matches = data.get('typeMatches', []) or []
+            for type_match in type_matches:
+                series_matches = type_match.get('seriesMatches', []) or []
+                
+                for series in series_matches:
+                    series_data = series.get('seriesAdWrapper', {})
+                    if not series_data:
+                        continue
+                    
+                    series_name = series_data.get('seriesName', '') or ''
+                    match_list = series_data.get('matches', []) or []
+                    
+                    for m in match_list:
+                        try:
+                            parsed = CricbuzzAPI._parse_single_match(m, series_name)
+                            if parsed and parsed.get('match_id'):
+                                matches.append(parsed)
+                        except Exception as e:
+                            logger.error(f"🏏 Single match parse error: {e}")
+                            continue
+        except Exception as e:
+            logger.error(f"🏏 _parse_matches_list error: {e}")
+        
+        logger.info(f"🏏 Parsed {len(matches)} matches from Cricbuzz")
+        return matches
+    
+    @staticmethod
+    def _parse_single_match(m, series_name):
+        """Parse single match with live score details"""
+        try:
+            info = m.get('matchInfo', {}) or {}
+            score = m.get('matchScore', {}) or {}
             
-            match_id = str(m.get('id', ''))
+            team1 = info.get('team1', {}) or {}
+            team2 = info.get('team2', {}) or {}
+            
+            # Live scores - try both innings, use latest
+            t1_score_data = score.get('team1Score', {}) or {}
+            t2_score_data = score.get('team2Score', {}) or {}
+            
+            # Prefer inngs2 if available, else inngs1
+            t1_inngs = t1_score_data.get('inngs2') or t1_score_data.get('inngs1', {}) or {}
+            t2_inngs = t2_score_data.get('inngs2') or t2_score_data.get('inngs1', {}) or {}
+            
+            team1_id = team1.get('imageId', 0) or 0
+            team2_id = team2.get('imageId', 0) or 0
+            
+            match_id = str(info.get('matchId', ''))
             if not match_id:
                 return {}
             
-            name = m.get('name', '') or ''
-            match_type = m.get('matchType', '') or ''
-            status_text = m.get('status', '') or ''
-            venue = m.get('venue', '') or ''
-            date_time_gmt = m.get('dateTimeGMT', '') or ''
+            # Team names
+            team1_name = team1.get('teamName', '') or ''
+            team2_name = team2.get('teamName', '') or ''
+            team1_short = team1.get('teamSName', '') or (team1_name[:3].upper() if team1_name else 'T1')
+            team2_short = team2.get('teamSName', '') or (team2_name[:3].upper() if team2_name else 'T2')
             
-            teams = m.get('teams', []) or []
-            team1_name = teams[0] if len(teams) > 0 else ''
-            team2_name = teams[1] if len(teams) > 1 else ''
-            
-            team_info = m.get('teamInfo', []) or []
-            team1_short = ''
-            team2_short = ''
-            team1_flag = ''
-            team2_flag = ''
-            for t in team_info:
-                if t.get('name') == team1_name:
-                    team1_short = t.get('shortname', '') or (team1_name[:3].upper() if team1_name else '')
-                    team1_flag = t.get('img', '') or ''
-                elif t.get('name') == team2_name:
-                    team2_short = t.get('shortname', '') or (team2_name[:3].upper() if team2_name else '')
-                    team2_flag = t.get('img', '') or ''
-            
-            if not team1_short and team1_name:
-                team1_short = team1_name[:3].upper()
-            if not team2_short and team2_name:
-                team2_short = team2_name[:3].upper()
-            if not team1_short:
-                team1_short = 'T1'
-            if not team2_short:
-                team2_short = 'T2'
-            
-            score = m.get('score', []) or []
-            team1_score = team1_wickets = team1_overs = ''
-            team2_score = team2_wickets = team2_overs = ''
-            for s in score:
-                inning = s.get('inning', '') or ''
-                runs = s.get('r', 0) or 0
-                wickets = s.get('w', 0) or 0
-                overs = s.get('o', 0) or 0
-                if team1_name and team1_name.lower() in inning.lower():
-                    if not team1_score:
-                        team1_score = str(runs)
-                        team1_wickets = str(wickets)
-                        team1_overs = str(overs)
-                elif team2_name and team2_name.lower() in inning.lower():
-                    if not team2_score:
-                        team2_score = str(runs)
-                        team2_wickets = str(wickets)
-                        team2_overs = str(overs)
-            
-            # ULTRA STRICT STATUS
-            match_started = m.get('matchStarted', False)
-            match_ended = m.get('matchEnded', False)
+            # Determine status
+            state = info.get('state', '') or ''
+            status_text = info.get('status', '') or ''
+            state_lower = state.lower()
             status_lower = status_text.lower()
-            match_time = None
-            now_utc = datetime.utcnow()
-            try:
-                if date_time_gmt:
-                    match_time = datetime.strptime(date_time_gmt, '%Y-%m-%dT%H:%M:%S')
-            except Exception:
-                pass
             
-            status = 'upcoming'
-            completed_kw = ['won by', 'win by', 'beat by', 'drawn', 'tied', 
-                           'no result', 'abandon', 'cancel', 'washed', 
-                           'match tied', 'awarded', 'won the match']
-            
-            if any(kw in status_lower for kw in completed_kw):
+            # Priority-based status detection
+            if any(x in state_lower for x in ['complete', 'ended', 'abandon', 'cancel']):
                 status = 'completed'
-            elif match_ended:
+            elif any(x in status_lower for x in ['won by', 'win by', 'beat by', 'drawn', 'tied']):
                 status = 'completed'
-            elif match_time and now_utc > match_time + timedelta(hours=12):
-                status = 'completed'
-            elif match_time and match_time > now_utc + timedelta(minutes=30):
+            elif any(x in state_lower for x in ['preview', 'upcoming', 'scheduled']):
                 status = 'upcoming'
-            elif any(kw in status_lower for kw in ['match starts', 'yet to begin']):
-                status = 'upcoming'
-            elif match_time and match_started:
-                time_diff = (now_utc - match_time).total_seconds()
-                if -1800 <= time_diff <= 43200:
-                    status = 'live'
-                elif time_diff > 43200:
-                    status = 'completed'
-                else:
-                    status = 'upcoming'
-            elif match_started:
+            elif any(x in state_lower for x in ['live', 'inprogress', 'in progress', 'stump', 
+                                                  'lunch', 'tea', 'innings break', 'drinks',
+                                                  'rain', 'delay']):
                 status = 'live'
             else:
                 status = 'upcoming'
             
-            start_time = 0
-            if match_time:
-                start_time = int(match_time.timestamp() * 1000)
-            
-            series_name = m.get('series', '') or (match_type.upper() + ' Match' if match_type else 'Cricket')
-            
             return {
                 'match_id': match_id,
                 'series_name': series_name,
-                'match_desc': name,
-                'match_format': match_type.upper() if match_type else 'MATCH',
+                'match_desc': info.get('matchDesc', '') or '',
+                'match_format': info.get('matchFormat', '') or '',
                 'team1_name': team1_name,
                 'team1_short': team1_short,
-                'team1_flag': team1_flag,
-                'team1_score': team1_score,
-                'team1_wickets': team1_wickets,
-                'team1_overs': team1_overs,
+                'team1_flag': f"https://static.cricbuzz.com/a/img/v1/48x48/i1/c{team1_id}/flag.jpg" if team1_id else '',
+                'team1_score': str(t1_inngs.get('runs', '') if t1_inngs else ''),
+                'team1_wickets': str(t1_inngs.get('wickets', '') if t1_inngs else ''),
+                'team1_overs': str(t1_inngs.get('overs', '') if t1_inngs else ''),
                 'team2_name': team2_name,
                 'team2_short': team2_short,
-                'team2_flag': team2_flag,
-                'team2_score': team2_score,
-                'team2_wickets': team2_wickets,
-                'team2_overs': team2_overs,
+                'team2_flag': f"https://static.cricbuzz.com/a/img/v1/48x48/i1/c{team2_id}/flag.jpg" if team2_id else '',
+                'team2_score': str(t2_inngs.get('runs', '') if t2_inngs else ''),
+                'team2_wickets': str(t2_inngs.get('wickets', '') if t2_inngs else ''),
+                'team2_overs': str(t2_inngs.get('overs', '') if t2_inngs else ''),
                 'status': status,
-                'state': 'Live' if status == 'live' else ('Complete' if status == 'completed' else 'Preview'),
+                'state': state,
                 'status_text': status_text,
-                'venue': venue,
-                'start_time': start_time,
+                'venue': (info.get('venueInfo', {}) or {}).get('ground', '') or '',
+                'start_time': int(info.get('startDate', 0) or 0),
             }
         except Exception as e:
-            logger.error(f"🏏 _parse_match error: {e}")
+            logger.error(f"🏏 _parse_single_match error: {e}")
             return {}
 
 
 class MatchSimulator:
-    """
-    Generates realistic-looking cricket matches so users always see something.
-    Used as fallback when real API data is unavailable.
-    """
+    """Fallback simulator - generates realistic matches when API is limited"""
     
     IPL_TEAMS = [
-        ('Mumbai Indians', 'MI', '#004BA0'),
-        ('Chennai Super Kings', 'CSK', '#FDB913'),
-        ('Royal Challengers Bengaluru', 'RCB', '#EC1C24'),
-        ('Kolkata Knight Riders', 'KKR', '#3A225D'),
-        ('Delhi Capitals', 'DC', '#00008B'),
-        ('Punjab Kings', 'PBKS', '#DD1F2D'),
-        ('Rajasthan Royals', 'RR', '#EA1A85'),
-        ('Sunrisers Hyderabad', 'SRH', '#F26522'),
-        ('Gujarat Titans', 'GT', '#1B2133'),
-        ('Lucknow Super Giants', 'LSG', '#A72056'),
+        ('Mumbai Indians', 'MI'),
+        ('Chennai Super Kings', 'CSK'),
+        ('Royal Challengers Bengaluru', 'RCB'),
+        ('Kolkata Knight Riders', 'KKR'),
+        ('Delhi Capitals', 'DC'),
+        ('Punjab Kings', 'PBKS'),
+        ('Rajasthan Royals', 'RR'),
+        ('Sunrisers Hyderabad', 'SRH'),
+        ('Gujarat Titans', 'GT'),
+        ('Lucknow Super Giants', 'LSG'),
     ]
     
     INTL_TEAMS = [
-        ('India', 'IND', 'https://static.cricbuzz.com/a/img/v1/24x18/i1/c58/india.jpg'),
-        ('Australia', 'AUS', 'https://static.cricbuzz.com/a/img/v1/24x18/i1/c15/australia.jpg'),
-        ('England', 'ENG', 'https://static.cricbuzz.com/a/img/v1/24x18/i1/c33/england.jpg'),
-        ('Pakistan', 'PAK', 'https://static.cricbuzz.com/a/img/v1/24x18/i1/c151/pakistan.jpg'),
-        ('South Africa', 'SA', 'https://static.cricbuzz.com/a/img/v1/24x18/i1/c178/south-africa.jpg'),
-        ('New Zealand', 'NZ', 'https://static.cricbuzz.com/a/img/v1/24x18/i1/c141/new-zealand.jpg'),
-        ('Sri Lanka', 'SL', 'https://static.cricbuzz.com/a/img/v1/24x18/i1/c185/sri-lanka.jpg'),
-        ('Bangladesh', 'BAN', 'https://static.cricbuzz.com/a/img/v1/24x18/i1/c19/bangladesh.jpg'),
-        ('West Indies', 'WI', 'https://static.cricbuzz.com/a/img/v1/24x18/i1/c214/west-indies.jpg'),
-        ('Afghanistan', 'AFG', 'https://static.cricbuzz.com/a/img/v1/24x18/i1/c2/afghanistan.jpg'),
+        ('India', 'IND'),
+        ('Australia', 'AUS'),
+        ('England', 'ENG'),
+        ('Pakistan', 'PAK'),
+        ('South Africa', 'SA'),
+        ('New Zealand', 'NZ'),
+        ('Sri Lanka', 'SL'),
+        ('Bangladesh', 'BAN'),
+        ('West Indies', 'WI'),
+        ('Afghanistan', 'AFG'),
     ]
     
     VENUES = [
@@ -276,38 +267,25 @@ class MatchSimulator:
         'The Oval, London',
         'SCG, Sydney',
         'Wanderers, Johannesburg',
-    ]
-    
-    SERIES_NAMES = [
-        'IPL 2025',
-        'India vs Australia T20 Series',
-        'England vs India Test Series',
-        'ICC World Cup 2025',
-        'BBL 2025',
-        'PSL 2025',
-        'CPL 2025',
-        'Asia Cup 2025',
-        'Champions Trophy 2025',
+        'Dubai International Stadium',
+        'Sharjah Cricket Stadium',
     ]
     
     @staticmethod
-    def generate_matches(count_live=2, count_upcoming=6, count_completed=4):
+    def generate_matches(count_live=3, count_upcoming=5, count_completed=4):
         """Generate realistic match set"""
         matches = []
         now = datetime.utcnow()
         
-        # LIVE matches
         for i in range(count_live):
             matches.append(MatchSimulator._create_match('live', now, i))
         
-        # UPCOMING matches (spread across next 3 days)
         for i in range(count_upcoming):
-            hours_ahead = 3 + (i * 8) + random.randint(1, 4)
+            hours_ahead = 2 + (i * 6) + random.randint(1, 3)
             matches.append(MatchSimulator._create_match('upcoming', now + timedelta(hours=hours_ahead), i))
         
-        # COMPLETED matches (from past 3 days)
         for i in range(count_completed):
-            hours_ago = 12 + (i * 12) + random.randint(1, 6)
+            hours_ago = 6 + (i * 12) + random.randint(1, 4)
             matches.append(MatchSimulator._create_match('completed', now - timedelta(hours=hours_ago), i))
         
         return matches
@@ -320,48 +298,44 @@ class MatchSimulator:
         if use_intl:
             team_pool = MatchSimulator.INTL_TEAMS
             format_type = random.choice(['T20', 'ODI', 'TEST'])
-            series = random.choice([
-                f"{team_pool[0][0]} vs {team_pool[1][0]} {format_type} Series",
+            series_options = [
                 'ICC World Cup 2025',
                 'Asia Cup 2025',
                 f'{format_type} International Series',
-            ])
+                'Champions Trophy 2025',
+                f'Tri-Nation {format_type} Series',
+            ]
+            series = random.choice(series_options)
         else:
             team_pool = MatchSimulator.IPL_TEAMS
             format_type = 'T20'
             series = 'IPL 2025'
         
-        # Pick two different teams
         t1, t2 = random.sample(team_pool, 2)
         team1_name, team1_short = t1[0], t1[1]
         team2_name, team2_short = t2[0], t2[1]
-        team1_flag = t1[2] if len(t1) > 2 and t1[2].startswith('http') else ''
-        team2_flag = t2[2] if len(t2) > 2 and t2[2].startswith('http') else ''
         
         venue = random.choice(MatchSimulator.VENUES)
-        match_desc = f"{team1_short} vs {team2_short}, Match {random.randint(1, 60)}"
+        match_num = random.randint(1, 60)
+        match_desc = f"{team1_short} vs {team2_short}, Match {match_num}"
         
-        # Generate unique match_id for simulated match
         match_id = f"sim_{status}_{index}_{int(match_time.timestamp())}"
         
-        # Scores based on status
         team1_score = team1_wickets = team1_overs = ''
         team2_score = team2_wickets = team2_overs = ''
         status_text = ''
         
         if status == 'live':
-            # Match in progress
             team1_score = str(random.randint(60, 180))
             team1_wickets = str(random.randint(2, 8))
             team1_overs = f"{random.randint(8, 19)}.{random.randint(0, 5)}"
             
             if random.random() > 0.5:
-                # 2nd innings started
                 team2_score = str(random.randint(30, int(team1_score)))
                 team2_wickets = str(random.randint(1, 6))
                 team2_overs = f"{random.randint(3, 15)}.{random.randint(0, 5)}"
                 need = int(team1_score) - int(team2_score) + 1
-                balls_left = (20 - int(float(team2_overs))) * 6
+                balls_left = max(6, (20 - int(float(team2_overs))) * 6)
                 status_text = f"{team2_name} need {need} runs in {balls_left} balls"
             else:
                 status_text = f"{team1_name} batting"
@@ -381,7 +355,7 @@ class MatchSimulator:
                 wkts_left = 10 - int(team2_wickets)
                 status_text = f"{team2_name} won by {wkts_left} wickets"
         
-        else:  # upcoming
+        else:
             time_str = match_time.strftime('%d %b, %I:%M %p GMT')
             status_text = f"Match starts at {time_str}"
         
@@ -392,13 +366,13 @@ class MatchSimulator:
             'match_format': format_type,
             'team1_name': team1_name,
             'team1_short': team1_short,
-            'team1_flag': team1_flag,
+            'team1_flag': '',
             'team1_score': team1_score,
             'team1_wickets': team1_wickets,
             'team1_overs': team1_overs,
             'team2_name': team2_name,
             'team2_short': team2_short,
-            'team2_flag': team2_flag,
+            'team2_flag': '',
             'team2_score': team2_score,
             'team2_wickets': team2_wickets,
             'team2_overs': team2_overs,
@@ -407,5 +381,4 @@ class MatchSimulator:
             'status_text': status_text,
             'venue': venue,
             'start_time': int(match_time.timestamp() * 1000),
-            'is_simulated': True,  # Marker for internal use
         }
