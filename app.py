@@ -934,7 +934,7 @@ def withdrawal_request():
     except Exception as e:
         logger.error(f"withdrawal error: {e}")
         return jsonify({'success': False, 'message': 'Something went wrong'})
-      @app.route('/admin/login', methods=['GET', 'POST'])
+@app.route('/admin/login', methods=['GET', 'POST'])
 def admin_login():
     if session.get('is_admin'):
         return redirect(url_for('admin_dashboard'))
