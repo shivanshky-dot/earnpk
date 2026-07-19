@@ -373,7 +373,7 @@ def admin_required(f):
             return redirect(url_for('admin_login'))
         return f(*args, **kwargs)
     return decorated
-  @app.route('/whichdb')
+@app.route('/whichdb')
 def whichdb():
     db_url = os.getenv('DATABASE_URL', 'NOT SET')
     host = db_url.split('@')[1].split('/')[0] if '@' in db_url else 'unknown'
