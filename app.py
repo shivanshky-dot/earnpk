@@ -3408,60 +3408,78 @@ def admin_cricket_reset():
 @app.route('/admin/cricket/debug')
 @admin_required
 def admin_cricket_debug():
-    """Debug endpoint to test Cricbuzz API"""
+    """Debug endpoint for Cricbuzz RapidAPI"""
     import requests as req_lib
     
     api_key = get_setting('cricket_api_key', '')
     
     html = f"""
-    <html><head><title>Cricket API Debug</title>
+    <html><head><title>Cricket Debug</title>
     <style>
     body{{font-family:monospace;background:#0a0a0a;color:#0f0;padding:20px;}}
     .box{{background:#1a1a1a;padding:15px;margin:10px 0;border-radius:8px;border:1px solid #333;}}
     .ok{{color:#0f0;}} .bad{{color:#f00;}} .warn{{color:#fa0;}}
     pre{{background:#000;padding:10px;overflow-x:auto;max-height:400px;overflow-y:auto;color:#0af;font-size:11px;}}
     h2{{color:#fa0;border-bottom:1px solid #333;padding-bottom:5px;}}
+    a{{color:#0af;}}
     </style></head><body>
-    <h1>🏏 Cricket API Debug</h1>
+    <h1>🏏 Cricbuzz API Debug</h1>
+    <p><a href='/admin/cricket/reset'>🧹 RESET</a> | 
+    <a href='/admin/cricket'>← Cricket Admin</a> | 
+    <a href='/cricket'>👤 User View</a></p>
     """
     
     html += f"<div class='box'><h2>1. API Key Check</h2>"
     if not api_key:
         html += "<span class='bad'>❌ NO API KEY SET!</span>"
     else:
-        html += f"<span class='ok'>✅ Key present: {api_key[:20]}...{api_key[-10:]}</span>"
+        html += f"<span class='ok'>✅ Key: {api_key[:20]}...{api_key[-10:]}</span>"
     html += "</div>"
     
     enabled = get_setting('cricket_enabled', 'false')
     html += f"<div class='box'><h2>2. Cricket Enabled</h2>"
     html += f"<span class='{'ok' if enabled=='true' else 'bad'}'>{enabled.upper()}</span></div>"
     
-    html += "<div class='box'><h2>3. Direct API Test - LIVE Matches</h2>"
+    # Test 3: Live Matches
+    html += "<div class='box'><h2>3. Cricbuzz - LIVE Matches</h2>"
     try:
         headers = {
-            "x-rapidapi-host": "unofficial-cricbuzz.p.rapidapi.com",
+            "x-rapidapi-host": "cricbuzz-cricket.p.rapidapi.com",
             "x-rapidapi-key": api_key
         }
-        r = req_lib.get("https://unofficial-cricbuzz.p.rapidapi.com/matches/v1/live",
+        r = req_lib.get("https://cricbuzz-cricket.p.rapidapi.com/matches/v1/live",
                         headers=headers, timeout=15)
-        html += f"<p>Status Code: <span class='{'ok' if r.status_code==200 else 'bad'}'>{r.status_code}</span></p>"
+        html += f"<p>Status: <span class='{'ok' if r.status_code==200 else 'bad'}'>{r.status_code}</span></p>"
         html += f"<p>Response length: {len(r.text)} bytes</p>"
-        html += f"<pre>{r.text[:3000]}</pre>"
+        html += f"<pre>{r.text[:2500]}</pre>"
     except Exception as e:
         html += f"<span class='bad'>❌ ERROR: {str(e)}</span>"
     html += "</div>"
     
-    html += "<div class='box'><h2>4. Direct API Test - RECENT Matches</h2>"
+    # Test 4: Upcoming Matches
+    html += "<div class='box'><h2>4. Cricbuzz - UPCOMING Matches</h2>"
     try:
-        r = req_lib.get("https://unofficial-cricbuzz.p.rapidapi.com/matches/v1/recent",
+        r = req_lib.get("https://cricbuzz-cricket.p.rapidapi.com/matches/v1/upcoming",
                         headers=headers, timeout=15)
-        html += f"<p>Status Code: <span class='{'ok' if r.status_code==200 else 'bad'}'>{r.status_code}</span></p>"
-        html += f"<pre>{r.text[:3000]}</pre>"
+        html += f"<p>Status: <span class='{'ok' if r.status_code==200 else 'bad'}'>{r.status_code}</span></p>"
+        html += f"<pre>{r.text[:2500]}</pre>"
     except Exception as e:
         html += f"<span class='bad'>❌ ERROR: {str(e)}</span>"
     html += "</div>"
     
-    html += "<div class='box'><h2>5. Our Parser Test</h2>"
+    # Test 5: Recent Matches
+    html += "<div class='box'><h2>5. Cricbuzz - RECENT Matches</h2>"
+    try:
+        r = req_lib.get("https://cricbuzz-cricket.p.rapidapi.com/matches/v1/recent",
+                        headers=headers, timeout=15)
+        html += f"<p>Status: <span class='{'ok' if r.status_code==200 else 'bad'}'>{r.status_code}</span></p>"
+        html += f"<pre>{r.text[:2500]}</pre>"
+    except Exception as e:
+        html += f"<span class='bad'>❌ ERROR: {str(e)}</span>"
+    html += "</div>"
+    
+    # Test 6: Our Parser
+    html += "<div class='box'><h2>6. Our Parser Test</h2>"
     try:
         live = CricbuzzAPI.get_live_matches(api_key)
         upcoming = CricbuzzAPI.get_upcoming_matches(api_key)
@@ -3469,11 +3487,12 @@ def admin_cricket_debug():
         html += f"<p>Live: <span class='ok'>{len(live)}</span></p>"
         html += f"<p>Upcoming: <span class='ok'>{len(upcoming)}</span></p>"
         html += f"<p>Recent: <span class='ok'>{len(recent)}</span></p>"
-        if live or upcoming or recent:
+        
+        all_parsed = live + upcoming + recent
+        if all_parsed:
             html += "<h3>Sample Parsed Match:</h3><pre>"
             import json
-            sample = (live + upcoming + recent)[0]
-            html += json.dumps(sample, indent=2, default=str)
+            html += json.dumps(all_parsed[0], indent=2, default=str)
             html += "</pre>"
     except Exception as e:
         import traceback
@@ -3481,25 +3500,29 @@ def admin_cricket_debug():
         html += f"<pre>{traceback.format_exc()}</pre>"
     html += "</div>"
     
-    html += "<div class='box'><h2>6. Database Cricket Matches</h2>"
+    # Test 7: Database
+    html += "<div class='box'><h2>7. Database Cricket Matches</h2>"
     try:
         conn = get_db(); cur = conn.cursor()
-        cur.execute("SELECT COUNT(*) as c FROM cricket_matches")
-        count = cur.fetchone()['c']
-        html += f"<p>Total in DB: <span class='ok'>{count}</span></p>"
-        cur.execute("SELECT match_id, team1_short, team2_short, status FROM cricket_matches ORDER BY last_updated DESC LIMIT 5")
+        cur.execute("SELECT status, COUNT(*) as c FROM cricket_matches GROUP BY status")
+        counts = cur.fetchall()
+        html += "<p>Status counts: "
+        for c in counts:
+            html += f"<span class='ok'>{c['status']}={c['c']}</span> "
+        html += "</p>"
+        
+        cur.execute("SELECT match_id, team1_short, team2_short, status, status_text FROM cricket_matches ORDER BY last_updated DESC LIMIT 10")
         rows = cur.fetchall()
         html += "<table border='1' style='color:#fff;border-collapse:collapse;width:100%;'>"
-        html += "<tr><th>ID</th><th>Teams</th><th>Status</th></tr>"
+        html += "<tr><th style='padding:8px;background:#333;'>ID</th><th style='padding:8px;background:#333;'>Teams</th><th style='padding:8px;background:#333;'>Status</th><th style='padding:8px;background:#333;'>Text</th></tr>"
         for r in rows:
-            html += f"<tr><td>{r['match_id']}</td><td>{r['team1_short']} vs {r['team2_short']}</td><td>{r['status']}</td></tr>"
+            html += f"<tr><td style='padding:8px;'>{r['match_id'][:20]}</td><td style='padding:8px;'>{r['team1_short']} vs {r['team2_short']}</td><td style='padding:8px;'>{r['status']}</td><td style='padding:8px;'>{(r['status_text'] or '')[:40]}</td></tr>"
         html += "</table>"
         cur.close(); conn.close()
     except Exception as e:
         html += f"<span class='bad'>❌ DB Error: {str(e)}</span>"
     html += "</div>"
     
-    html += "<p><a href='/admin/cricket' style='color:#0af;'>← Back to Cricket Admin</a></p>"
     html += "</body></html>"
     return html
 
