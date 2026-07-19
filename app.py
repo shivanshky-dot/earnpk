@@ -2526,16 +2526,19 @@ def api_cricket_matches():
     if get_setting('cricket_enabled', 'false').lower() != 'true':
         return jsonify({'success': False, 'message': 'Cricket disabled'})
     try:
-        # Trigger cache refresh in background
+        # ALWAYS trigger fresh fetch (respects cache internally)
         try:
             get_cricket_matches_cached()
         except Exception as ce:
             logger.error(f"cache refresh error: {ce}")
         
-        # Read directly from database (most reliable)
+        # Read from database
         conn = get_db(); cur = conn.cursor()
+        
+        # Only get matches updated in last 24 hours (fresh data)
         cur.execute('''
             SELECT * FROM cricket_matches 
+            WHERE last_updated > NOW() - INTERVAL '24 hours'
             ORDER BY 
                 CASE status 
                     WHEN 'live' THEN 1 
@@ -2543,7 +2546,7 @@ def api_cricket_matches():
                     WHEN 'completed' THEN 3 
                     ELSE 4 
                 END,
-                last_updated DESC
+                start_time DESC
             LIMIT 100
         ''')
         rows = cur.fetchall()
@@ -2576,7 +2579,6 @@ def api_cricket_matches():
     except Exception as e:
         logger.error(f"api_cricket_matches error: {e}", exc_info=True)
         return jsonify({'success': False, 'live': [], 'upcoming': [], 'recent': [], 'message': str(e)})
-
 
 @app.route('/api/cricket/match/<match_id>')
 @login_required
