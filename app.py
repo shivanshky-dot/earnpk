@@ -798,13 +798,13 @@ def change_withdraw_psw():
         if result.get('res') == 1 or result.get('res') == '1':
             mark_step_done(mobile, 'step4_password_set', result)
         return jsonify(result)
-   801    except Exception:
-802        return jsonify({"res": 0, "resMsg": "Failed"})
-803
-804
-805 @app.route('/task/complete', methods=['POST'])
-806 @login_required
-807 def task_complete():
+    except Exception:
+        return jsonify({"res": 0, "resMsg": "Failed"})
+
+
+ @app.route('/task/complete', methods=['POST'])
+ @login_required
+ def task_complete():
         mobile = data.get('mobile', '')
         if not mobile:
             return jsonify({'success': False, 'message': 'No mobile provided'})
