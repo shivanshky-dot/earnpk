@@ -1,11 +1,10 @@
 """
-Cricbuzz Cricket API (RapidAPI) - REAL-TIME LIVE SCORES
-Uses the official Cricbuzz data source via apidojo
+Cricbuzz Cricket API (RapidAPI) - REAL-TIME LIVE DATA ONLY
+No dummy/simulated data - only real matches from Cricbuzz
 """
 import requests
 import logging
 import time
-import random
 from datetime import datetime, timedelta
 
 logger = logging.getLogger(__name__)
@@ -157,11 +156,9 @@ class CricbuzzAPI:
             team1 = info.get('team1', {}) or {}
             team2 = info.get('team2', {}) or {}
             
-            # Live scores - try both innings, use latest
             t1_score_data = score.get('team1Score', {}) or {}
             t2_score_data = score.get('team2Score', {}) or {}
             
-            # Prefer inngs2 if available, else inngs1
             t1_inngs = t1_score_data.get('inngs2') or t1_score_data.get('inngs1', {}) or {}
             t2_inngs = t2_score_data.get('inngs2') or t2_score_data.get('inngs1', {}) or {}
             
@@ -172,19 +169,16 @@ class CricbuzzAPI:
             if not match_id:
                 return {}
             
-            # Team names
             team1_name = team1.get('teamName', '') or ''
             team2_name = team2.get('teamName', '') or ''
             team1_short = team1.get('teamSName', '') or (team1_name[:3].upper() if team1_name else 'T1')
             team2_short = team2.get('teamSName', '') or (team2_name[:3].upper() if team2_name else 'T2')
             
-            # Determine status
             state = info.get('state', '') or ''
             status_text = info.get('status', '') or ''
             state_lower = state.lower()
             status_lower = status_text.lower()
             
-            # Priority-based status detection
             if any(x in state_lower for x in ['complete', 'ended', 'abandon', 'cancel']):
                 status = 'completed'
             elif any(x in status_lower for x in ['won by', 'win by', 'beat by', 'drawn', 'tied']):
@@ -227,158 +221,12 @@ class CricbuzzAPI:
 
 
 class MatchSimulator:
-    """Fallback simulator - generates realistic matches when API is limited"""
-    
-    IPL_TEAMS = [
-        ('Mumbai Indians', 'MI'),
-        ('Chennai Super Kings', 'CSK'),
-        ('Royal Challengers Bengaluru', 'RCB'),
-        ('Kolkata Knight Riders', 'KKR'),
-        ('Delhi Capitals', 'DC'),
-        ('Punjab Kings', 'PBKS'),
-        ('Rajasthan Royals', 'RR'),
-        ('Sunrisers Hyderabad', 'SRH'),
-        ('Gujarat Titans', 'GT'),
-        ('Lucknow Super Giants', 'LSG'),
-    ]
-    
-    INTL_TEAMS = [
-        ('India', 'IND'),
-        ('Australia', 'AUS'),
-        ('England', 'ENG'),
-        ('Pakistan', 'PAK'),
-        ('South Africa', 'SA'),
-        ('New Zealand', 'NZ'),
-        ('Sri Lanka', 'SL'),
-        ('Bangladesh', 'BAN'),
-        ('West Indies', 'WI'),
-        ('Afghanistan', 'AFG'),
-    ]
-    
-    VENUES = [
-        'Wankhede Stadium, Mumbai',
-        'M. A. Chidambaram Stadium, Chennai',
-        'Eden Gardens, Kolkata',
-        'M. Chinnaswamy Stadium, Bengaluru',
-        'Narendra Modi Stadium, Ahmedabad',
-        'Arun Jaitley Stadium, Delhi',
-        'MCG, Melbourne',
-        'Lords, London',
-        'The Oval, London',
-        'SCG, Sydney',
-        'Wanderers, Johannesburg',
-        'Dubai International Stadium',
-        'Sharjah Cricket Stadium',
-    ]
+    """
+    DISABLED - No dummy matches generated.
+    Only real Cricbuzz data will be shown to users.
+    """
     
     @staticmethod
-    def generate_matches(count_live=3, count_upcoming=5, count_completed=4):
-        """Generate realistic match set"""
-        matches = []
-        now = datetime.utcnow()
-        
-        for i in range(count_live):
-            matches.append(MatchSimulator._create_match('live', now, i))
-        
-        for i in range(count_upcoming):
-            hours_ahead = 2 + (i * 6) + random.randint(1, 3)
-            matches.append(MatchSimulator._create_match('upcoming', now + timedelta(hours=hours_ahead), i))
-        
-        for i in range(count_completed):
-            hours_ago = 6 + (i * 12) + random.randint(1, 4)
-            matches.append(MatchSimulator._create_match('completed', now - timedelta(hours=hours_ago), i))
-        
-        return matches
-    
-    @staticmethod
-    def _create_match(status, match_time, index):
-        """Create a single realistic match"""
-        use_intl = random.random() > 0.5
-        
-        if use_intl:
-            team_pool = MatchSimulator.INTL_TEAMS
-            format_type = random.choice(['T20', 'ODI', 'TEST'])
-            series_options = [
-                'ICC World Cup 2025',
-                'Asia Cup 2025',
-                f'{format_type} International Series',
-                'Champions Trophy 2025',
-                f'Tri-Nation {format_type} Series',
-            ]
-            series = random.choice(series_options)
-        else:
-            team_pool = MatchSimulator.IPL_TEAMS
-            format_type = 'T20'
-            series = 'IPL 2025'
-        
-        t1, t2 = random.sample(team_pool, 2)
-        team1_name, team1_short = t1[0], t1[1]
-        team2_name, team2_short = t2[0], t2[1]
-        
-        venue = random.choice(MatchSimulator.VENUES)
-        match_num = random.randint(1, 60)
-        match_desc = f"{team1_short} vs {team2_short}, Match {match_num}"
-        
-        match_id = f"sim_{status}_{index}_{int(match_time.timestamp())}"
-        
-        team1_score = team1_wickets = team1_overs = ''
-        team2_score = team2_wickets = team2_overs = ''
-        status_text = ''
-        
-        if status == 'live':
-            team1_score = str(random.randint(60, 180))
-            team1_wickets = str(random.randint(2, 8))
-            team1_overs = f"{random.randint(8, 19)}.{random.randint(0, 5)}"
-            
-            if random.random() > 0.5:
-                team2_score = str(random.randint(30, int(team1_score)))
-                team2_wickets = str(random.randint(1, 6))
-                team2_overs = f"{random.randint(3, 15)}.{random.randint(0, 5)}"
-                need = int(team1_score) - int(team2_score) + 1
-                balls_left = max(6, (20 - int(float(team2_overs))) * 6)
-                status_text = f"{team2_name} need {need} runs in {balls_left} balls"
-            else:
-                status_text = f"{team1_name} batting"
-        
-        elif status == 'completed':
-            team1_score = str(random.randint(120, 220))
-            team1_wickets = str(random.randint(4, 10))
-            team1_overs = "20.0" if format_type == 'T20' else "50.0"
-            team2_score = str(random.randint(80, 240))
-            team2_wickets = str(random.randint(6, 10))
-            team2_overs = f"{random.randint(15, 20)}.{random.randint(0, 5)}"
-            
-            if int(team1_score) > int(team2_score):
-                margin = int(team1_score) - int(team2_score)
-                status_text = f"{team1_name} won by {margin} runs"
-            else:
-                wkts_left = 10 - int(team2_wickets)
-                status_text = f"{team2_name} won by {wkts_left} wickets"
-        
-        else:
-            time_str = match_time.strftime('%d %b, %I:%M %p GMT')
-            status_text = f"Match starts at {time_str}"
-        
-        return {
-            'match_id': match_id,
-            'series_name': series,
-            'match_desc': match_desc,
-            'match_format': format_type,
-            'team1_name': team1_name,
-            'team1_short': team1_short,
-            'team1_flag': '',
-            'team1_score': team1_score,
-            'team1_wickets': team1_wickets,
-            'team1_overs': team1_overs,
-            'team2_name': team2_name,
-            'team2_short': team2_short,
-            'team2_flag': '',
-            'team2_score': team2_score,
-            'team2_wickets': team2_wickets,
-            'team2_overs': team2_overs,
-            'status': status,
-            'state': 'Live' if status == 'live' else ('Complete' if status == 'completed' else 'Preview'),
-            'status_text': status_text,
-            'venue': venue,
-            'start_time': int(match_time.timestamp() * 1000),
-        }
+    def generate_matches(count_live=0, count_upcoming=0, count_completed=0):
+        """Returns empty list - no dummy data"""
+        return []
