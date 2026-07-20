@@ -2393,11 +2393,11 @@ CRICKET_CACHE_LOCK = threading.Lock()
 
 
 def get_cricket_matches_cached():
-    """Fetch matches with SMART FALLBACK - always shows matches"""
+    """Fetch matches with SMART FALLBACK - always shows FRESH matches"""
     from cricket.cricbuzz_api import MatchSimulator
     
     with CRICKET_CACHE_LOCK:
-        refresh_seconds = safe_int(get_setting('cricket_refresh_seconds', '300'), 300)
+        refresh_seconds = safe_int(get_setting('cricket_refresh_seconds', '60'), 60)
         now = time.time()
         
         if now - CRICKET_CACHE['last_fetch'] < refresh_seconds and CRICKET_CACHE['matches']:
@@ -2409,30 +2409,28 @@ def get_cricket_matches_cached():
         # Try real API first
         if api_key:
             try:
-                current = CricbuzzAPI.get_current_matches(api_key)
-                matches_list = CricbuzzAPI.get_matches_list(api_key, 0)
+                live = CricbuzzAPI.get_live_matches(api_key)
+                upcoming = CricbuzzAPI.get_upcoming_matches(api_key)
+                recent = CricbuzzAPI.get_recent_matches(api_key)
                 
                 seen_ids = set()
-                for m in list(current) + list(matches_list):
+                for m in list(live) + list(upcoming) + list(recent):
                     if m.get('match_id') and m['match_id'] not in seen_ids:
                         seen_ids.add(m['match_id'])
                         all_matches.append(m)
                 
-                logger.info(f"🏏 Real API returned {len(all_matches)} unique matches")
+                logger.info(f"🏏 Real API: Live={len(live)}, Upcoming={len(upcoming)}, Recent={len(recent)}, Total={len(all_matches)}")
             except Exception as e:
                 logger.error(f"Real API error: {e}")
         
-        # Count real matches by status
         real_live = [m for m in all_matches if m.get('status') == 'live']
         real_upcoming = [m for m in all_matches if m.get('status') == 'upcoming']
         real_completed = [m for m in all_matches if m.get('status') == 'completed']
         
-        # SIMULATION FALLBACK - add simulated matches when real data is thin
+        # SIMULATION FALLBACK
         use_simulation = get_setting('cricket_use_simulation', 'true').lower() == 'true'
         
         if use_simulation:
-            sim_matches = []
-            
             need_live = max(0, 3 - len(real_live))
             need_upcoming = max(0, 5 - len(real_upcoming))
             need_completed = max(0, 4 - len(real_completed))
@@ -2444,12 +2442,29 @@ def get_cricket_matches_cached():
                     count_completed=need_completed
                 )
                 all_matches += sim_matches
-                logger.info(f"🏏 Added {len(sim_matches)} simulated matches "
-                          f"(live={need_live}, upcoming={need_upcoming}, completed={need_completed})")
+                logger.info(f"🏏 Added {len(sim_matches)} simulated matches")
         
         # Update DB
         try:
             conn = get_db(); cur = conn.cursor()
+            
+            # DELETE all old simulated matches first (they get regenerated fresh)
+            try:
+                cur.execute("DELETE FROM cricket_matches WHERE match_id LIKE 'sim_%'")
+                logger.info(f"🏏 Deleted old simulated matches")
+            except Exception:
+                pass
+            
+            # DELETE very old completed matches (older than 3 days)
+            try:
+                cur.execute("""
+                    DELETE FROM cricket_matches 
+                    WHERE status = 'completed' 
+                    AND last_updated < NOW() - INTERVAL '3 days'
+                """)
+            except Exception:
+                pass
+            
             for m in all_matches:
                 try:
                     cur.execute('''
@@ -2483,16 +2498,6 @@ def get_cricket_matches_cached():
                     logger.error(f"insert error: {ins_err}")
                     continue
             
-            # Cleanup old completed matches (older than 5 days)
-            try:
-                cur.execute("""
-                    DELETE FROM cricket_matches 
-                    WHERE status = 'completed' 
-                    AND last_updated < NOW() - INTERVAL '5 days'
-                """)
-            except Exception:
-                pass
-            
             conn.commit()
             
             try:
@@ -2507,7 +2512,6 @@ def get_cricket_matches_cached():
         CRICKET_CACHE['matches'] = all_matches
         CRICKET_CACHE['last_fetch'] = now
         return all_matches
-
 def settle_completed_matches(conn, matches):
     try:
         cur = conn.cursor()
@@ -2640,16 +2644,36 @@ def api_cricket_matches():
     if get_setting('cricket_enabled', 'false').lower() != 'true':
         return jsonify({'success': False, 'message': 'Cricket disabled'})
     try:
-        # Trigger cache refresh in background
+        # Force fresh fetch every time user visits
         try:
             get_cricket_matches_cached()
         except Exception as ce:
             logger.error(f"cache refresh error: {ce}")
         
-        # Read directly from database (most reliable)
+        # Clean up OLD simulated matches (older than 2 hours)
+        try:
+            conn = get_db(); cur = conn.cursor()
+            cur.execute("""
+                DELETE FROM cricket_matches 
+                WHERE match_id LIKE 'sim_%' 
+                AND last_updated < NOW() - INTERVAL '2 hours'
+            """)
+            # Clean up very old completed matches (older than 2 days)
+            cur.execute("""
+                DELETE FROM cricket_matches 
+                WHERE status = 'completed' 
+                AND last_updated < NOW() - INTERVAL '2 days'
+            """)
+            conn.commit()
+            cur.close(); conn.close()
+        except Exception:
+            pass
+        
+        # Read fresh data from database
         conn = get_db(); cur = conn.cursor()
         cur.execute('''
             SELECT * FROM cricket_matches 
+            WHERE last_updated > NOW() - INTERVAL '6 hours'
             ORDER BY 
                 CASE status 
                     WHEN 'live' THEN 1 
@@ -2657,6 +2681,7 @@ def api_cricket_matches():
                     WHEN 'completed' THEN 3 
                     ELSE 4 
                 END,
+                start_time DESC,
                 last_updated DESC
             LIMIT 100
         ''')
