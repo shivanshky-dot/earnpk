@@ -1,6 +1,6 @@
 """
 Cricbuzz Cricket API (RapidAPI) - REAL-TIME LIVE DATA ONLY
-No dummy/simulated data - only real matches from Cricbuzz
+Filters out old matches (older than 3 days) and far-future matches (30+ days)
 """
 import requests
 import logging
@@ -148,7 +148,7 @@ class CricbuzzAPI:
     
     @staticmethod
     def _parse_single_match(m, series_name):
-        """Parse single match with live score details"""
+        """Parse single match with STRICT date filtering"""
         try:
             info = m.get('matchInfo', {}) or {}
             score = m.get('matchScore', {}) or {}
@@ -179,18 +179,60 @@ class CricbuzzAPI:
             state_lower = state.lower()
             status_lower = status_text.lower()
             
+            # Parse match start time
+            start_date_ms = 0
+            try:
+                start_date_ms = int(info.get('startDate', 0) or 0)
+            except Exception:
+                pass
+            
+            # Current time in milliseconds
+            now_ms = int(datetime.utcnow().timestamp() * 1000)
+            
+            # ═══ STRICT DATE FILTERING ═══
+            # Skip matches older than 3 days (filters out old IPL matches)
+            three_days_ago_ms = now_ms - (3 * 24 * 60 * 60 * 1000)
+            if start_date_ms > 0 and start_date_ms < three_days_ago_ms:
+                logger.debug(f"🏏 Skipping OLD match: {team1_short} vs {team2_short} ({series_name})")
+                return {}
+            
+            # Skip matches more than 30 days in future
+            thirty_days_future_ms = now_ms + (30 * 24 * 60 * 60 * 1000)
+            if start_date_ms > thirty_days_future_ms:
+                logger.debug(f"🏏 Skipping FAR-FUTURE match: {team1_short} vs {team2_short} ({series_name})")
+                return {}
+            
+            # ═══ SMART STATUS DETECTION ═══
+            # Priority 1: Explicit completed states
             if any(x in state_lower for x in ['complete', 'ended', 'abandon', 'cancel']):
                 status = 'completed'
-            elif any(x in status_lower for x in ['won by', 'win by', 'beat by', 'drawn', 'tied']):
+            # Priority 2: Status text contains win keywords
+            elif any(x in status_lower for x in ['won by', 'win by', 'beat by', 'drawn', 'tied', 
+                                                   'no result', 'match awarded', 'awarded']):
                 status = 'completed'
-            elif any(x in state_lower for x in ['preview', 'upcoming', 'scheduled']):
-                status = 'upcoming'
+            # Priority 3: Explicit live states
             elif any(x in state_lower for x in ['live', 'inprogress', 'in progress', 'stump', 
                                                   'lunch', 'tea', 'innings break', 'drinks',
                                                   'rain', 'delay']):
                 status = 'live'
+            # Priority 4: Preview/upcoming state
+            elif any(x in state_lower for x in ['preview', 'upcoming', 'scheduled']):
+                # Double-check with time
+                if start_date_ms > 0 and start_date_ms < now_ms - (12 * 60 * 60 * 1000):
+                    status = 'completed'  # Was scheduled but time passed 12h ago
+                else:
+                    status = 'upcoming'
+            # Priority 5: Fallback based on time
             else:
-                status = 'upcoming'
+                if start_date_ms > 0:
+                    if start_date_ms > now_ms + (30 * 60 * 1000):  # 30 min in future
+                        status = 'upcoming'
+                    elif start_date_ms > now_ms - (12 * 60 * 60 * 1000):  # Started within 12h
+                        status = 'live'
+                    else:
+                        status = 'completed'
+                else:
+                    status = 'upcoming'
             
             return {
                 'match_id': match_id,
@@ -213,7 +255,7 @@ class CricbuzzAPI:
                 'state': state,
                 'status_text': status_text,
                 'venue': (info.get('venueInfo', {}) or {}).get('ground', '') or '',
-                'start_time': int(info.get('startDate', 0) or 0),
+                'start_time': start_date_ms,
             }
         except Exception as e:
             logger.error(f"🏏 _parse_single_match error: {e}")
