@@ -3,17 +3,16 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta name="theme-color" content="#080A0F">
+    <meta name="theme-color" content="#FFFFFF">
     <title>{% block title %}EarnPK Pro{% endblock %}</title>
     <link rel="icon" type="image/png" href="{{ url_for('static', filename='logo.png') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=4">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=5">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
-    <script src="https://unpkg.com/lenis@1.1.18/dist/lenis.min.js" defer></script>
-    <script src="{{ url_for('static', filename='motion.js') }}?v=4" defer></script>
+    <script src="{{ url_for('static', filename='motion.js') }}?v=5" defer></script>
     {% block head_extra %}{% endblock %}
 </head>
 <body>
@@ -48,10 +47,10 @@ function showToast(msg, type, title) {
     title = title || '';
     clearTimeout(_toastTimer);
     var cfg = {
-        success: { icon: 'fa-check-circle',        cls: 'toast-success', def: 'Success' },
-        error:   { icon: 'fa-times-circle',         cls: 'toast-error',   def: 'Error'   },
-        info:    { icon: 'fa-info-circle',           cls: 'toast-info',    def: 'Notice'  },
-        warning: { icon: 'fa-exclamation-triangle',  cls: 'toast-warning', def: 'Warning' }
+        success: { icon: 'fa-check-circle',       cls: 'toast-success', def: 'Success' },
+        error:   { icon: 'fa-times-circle',        cls: 'toast-error',   def: 'Error'   },
+        info:    { icon: 'fa-info-circle',          cls: 'toast-info',    def: 'Notice'  },
+        warning: { icon: 'fa-exclamation-triangle', cls: 'toast-warning', def: 'Warning' }
     }[type] || { icon: 'fa-check-circle', cls: 'toast-success', def: '' };
 
     document.getElementById('toastMsg').textContent    = msg;

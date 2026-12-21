@@ -1,47 +1,18 @@
 /**
- * EarnPK Pro — 60fps Motion & Tactile Interaction Engine
- * GSAP + Lenis accelerated transitions, smooth balance interpolation,
- * pointer metallic sheen, press detents, and reduced-motion fallbacks.
+ * EarnPK Pro — Daylight Motion Engine (v5)
+ * Native 120Hz scrolling (zero wheel hijacking!), GPU spring animations,
+ * click ripples, odometer counters, floating payout pops, and confetti.
  */
 (function () {
     'use strict';
 
     var prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var isTouch = window.matchMedia && window.matchMedia('(hover: none)').matches;
-    var lenisInstance = null;
 
-    function initLenis() {
-        if (prefersReduced || isTouch || typeof window.Lenis === 'undefined') return;
-        // Use native momentum scrolling on touch devices; smooth wheel on desktop
-        try {
-            lenisInstance = new window.Lenis({
-                duration: 1.05,
-                easing: function (t) { return Math.min(1, 1.001 - Math.pow(2, -10 * t)); },
-                smoothWheel: true,
-                wheelMultiplier: 0.95,
-                touchMultiplier: 1.2
-            });
-            if (typeof window.gsap !== 'undefined') {
-                window.gsap.ticker.add(function (time) {
-                    if (lenisInstance) lenisInstance.raf(time * 1000);
-                });
-                window.gsap.ticker.lagSmoothing(0);
-            } else {
-                function raf(time) {
-                    if (lenisInstance) lenisInstance.raf(time);
-                    requestAnimationFrame(raf);
-                }
-                requestAnimationFrame(raf);
-            }
-        } catch (e) {
-            lenisInstance = null;
-        }
-    }
-
-    function pauseScroll(paused) {
-        if (!lenisInstance) return;
-        if (paused) lenisInstance.stop();
-        else lenisInstance.start();
+    // Guarantee body scroll is never stuck locked after resize or history nav
+    function unlockScrollSafety() {
+        if (document.querySelector('.sidebar.open, .adm-sb.open')) return;
+        document.body.style.overflow = '';
+        document.documentElement.style.overflow = '';
     }
 
     /** Smoothly animate numeric currency/stat changes inside an element */
@@ -66,7 +37,7 @@
 
         function step(now) {
             var p = Math.min(1, (now - start) / dur);
-            var eased = 1 - Math.pow(1 - p, 4); // Expo out
+            var eased = 1 - Math.pow(1 - p, 4);
             var val = current + (target - current) * eased;
             el.dataset.lastNum = val;
             el.textContent = decimals > 0 ? val.toFixed(decimals) : Math.round(val).toString();
@@ -90,8 +61,7 @@
             { id: 'crBalance', dec: 2 },
             { id: 'balNum', dec: 0 },
             { id: 'scTotalEarned', dec: 0 },
-            { id: 'scDailyEarn', dec: 0 },
-            { id: 'statProfit', dec: 0 }
+            { id: 'scDailyEarn', dec: 0 }
         ];
         ids.forEach(function (cfg) {
             var el = document.getElementById(cfg.id);
@@ -113,29 +83,26 @@
         });
     }
 
-    /** Subtle pointer-following specular sheen on sovereign wallet cards and interactive slabs */
-    function initPointerSheen() {
-        if (isTouch || prefersReduced) return;
-        var slabs = document.querySelectorAll('.ultra-wallet-card, .mega-cricket-banner, .mega-deposit-card, .round-card, .live-scoreboard, .ac-profit-hero, .hero-banner');
-        slabs.forEach(function (slab) {
-            slab.addEventListener('mousemove', function (e) {
-                var r = slab.getBoundingClientRect();
-                var x = ((e.clientX - r.left) / r.width) * 100;
-                var y = ((e.clientY - r.top) / r.height) * 100;
-                slab.style.setProperty('--mx', x.toFixed(1) + '%');
-                slab.style.setProperty('--my', y.toFixed(1) + '%');
-            }, { passive: true });
-        });
-    }
-
-    /** Tactile pointer press detent across primary controls */
-    function initPressDetents() {
+    /** Expanding light ripple on tactile cards & buttons */
+    function initRipples() {
         if (prefersReduced) return;
-        var sel = '.btn-main, .uwc-btn, .qa-card, .c-btn, .chip, .selection-btn, .amt-btn, .btn-primary, .pdc-claim-btn, .prc-btn, .mcb-cta-btn, .sb-withdraw-btn, .adm-nav-item, .sb-nav-item, .dock-item, .act-btn';
         document.addEventListener('pointerdown', function (e) {
-            var target = e.target.closest(sel);
+            var target = e.target.closest('.btn-main, .c-btn, .chip, .amt-btn, .selection-btn, .bento-tile, .top-pill, .dock-item, .hero-cta');
             if (!target || target.disabled) return;
             target.classList.add('epk-pressed');
+
+            var rect = target.getBoundingClientRect();
+            var ripple = document.createElement('span');
+            ripple.className = 'epk-ripple';
+            var size = Math.max(rect.width, rect.height) * 1.4;
+            ripple.style.width = ripple.style.height = size + 'px';
+            ripple.style.left = (e.clientX - rect.left - size / 2) + 'px';
+            ripple.style.top = (e.clientY - rect.top - size / 2) + 'px';
+            if (getComputedStyle(target).position === 'static') {
+                target.style.position = 'relative';
+            }
+            target.appendChild(ripple);
+            setTimeout(function () { if (ripple.parentNode) ripple.parentNode.removeChild(ripple); }, 550);
         }, { passive: true });
 
         ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (evt) {
@@ -147,75 +114,91 @@
         });
     }
 
-    /** Initial calm staggered entrance — elements remain visible even if script skips */
+    /** Calm spring entrance without hiding content on failure */
     function runEntrance() {
         if (prefersReduced || typeof window.gsap === 'undefined') return;
-        var targets = document.querySelectorAll('.epk-stagger, .auth-form-wrap, .ultra-wallet-card, .round-card, .hero-banner, .live-scoreboard, .ac-profit-hero');
-        if (!targets.length) return;
         try {
-            window.gsap.from(targets, {
-                y: 12,
-                opacity: 0.01,
-                duration: 0.36,
-                stagger: 0.045,
-                ease: 'power3.out',
-                clearProps: 'transform,opacity'
-            });
-            var gridItems = document.querySelectorAll('.qa-card, .ps-card, .stat-box, .ac-stat-card, .af-item, .hiw-step, .tier-item');
-            if (gridItems.length) {
-                window.gsap.from(gridItems, {
-                    y: 10,
+            var hero = document.querySelectorAll('.epk-stagger, .wealth-hero, .wg-stage-card, .auth-card');
+            if (hero.length) {
+                window.gsap.from(hero, {
+                    y: 16,
+                    opacity: 0.02,
+                    duration: 0.48,
+                    stagger: 0.06,
+                    ease: 'power3.out',
+                    clearProps: 'transform,opacity'
+                });
+            }
+            var tiles = document.querySelectorAll('.bento-tile, .kpi-card, .af-card, .hiw-row, .stat-box, .cr-match-card');
+            if (tiles.length) {
+                window.gsap.from(tiles, {
+                    y: 12,
                     scale: 0.985,
-                    duration: 0.32,
-                    stagger: { amount: 0.22 },
-                    ease: 'power2.out',
+                    duration: 0.42,
+                    stagger: { amount: 0.24 },
+                    ease: 'back.out(1.2)',
                     clearProps: 'transform'
                 });
             }
         } catch (e) {}
     }
 
-    /** Animate newly activated sections or dynamically rendered lists */
     function animateSection(sectionEl) {
         if (!sectionEl || prefersReduced || typeof window.gsap === 'undefined') return;
         try {
             window.gsap.fromTo(
                 sectionEl,
-                { y: 10, opacity: 0.35 },
-                { y: 0, opacity: 1, duration: 0.26, ease: 'power3.out', clearProps: 'transform,opacity' }
+                { y: 12, opacity: 0.25 },
+                { y: 0, opacity: 1, duration: 0.32, ease: 'power3.out', clearProps: 'transform,opacity' }
             );
         } catch (e) {}
     }
 
-    /** Celebration burst on reward claim / win */
+    /** Floating payout pop (+₹40) */
+    function floatPayout(text, color) {
+        if (prefersReduced) return;
+        var el = document.createElement('div');
+        el.className = 'epk-float-pop';
+        el.textContent = text;
+        if (color) el.style.color = color;
+        document.body.appendChild(el);
+        setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 1500);
+    }
+
+    /** Multi-shape confetti burst */
     function burstConfetti(targetEl) {
         if (prefersReduced) return;
         var host = targetEl || document.body;
         var wrap = document.createElement('div');
         wrap.className = 'epk-burst-layer';
-        var palette = ['#E5B84B', '#10B981', '#38BDF8', '#F3CF6D', '#F43F5E'];
-        for (var i = 0; i < 42; i++) {
+        var palette = ['#1D4ED8', '#059669', '#D97706', '#7C3AED', '#DC2626', '#0EA5E9'];
+        for (var i = 0; i < 48; i++) {
             var piece = document.createElement('span');
             piece.className = 'epk-burst-piece';
+            var w = 6 + Math.random() * 6;
+            piece.style.width = w + 'px';
+            piece.style.height = (Math.random() > 0.5 ? w : w * 0.55) + 'px';
+            piece.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
             piece.style.left = (15 + Math.random() * 70) + '%';
-            piece.style.top = (25 + Math.random() * 20) + '%';
+            piece.style.top = (20 + Math.random() * 20) + '%';
             piece.style.background = palette[i % palette.length];
-            piece.style.setProperty('--tx', ((Math.random() - 0.5) * 320).toFixed(0) + 'px');
-            piece.style.setProperty('--ty', (-120 - Math.random() * 180).toFixed(0) + 'px');
-            piece.style.setProperty('--rot', (Math.random() * 540 - 270).toFixed(0) + 'deg');
-            piece.style.animationDelay = (Math.random() * 140).toFixed(0) + 'ms';
+            piece.style.setProperty('--tx', ((Math.random() - 0.5) * 340).toFixed(0) + 'px');
+            piece.style.setProperty('--ty', (-120 - Math.random() * 190).toFixed(0) + 'px');
+            piece.style.setProperty('--rot', (Math.random() * 720 - 360).toFixed(0) + 'deg');
+            piece.style.animationDelay = (Math.random() * 160).toFixed(0) + 'ms';
             wrap.appendChild(piece);
         }
         host.appendChild(wrap);
-        setTimeout(function () { if (wrap.parentNode) wrap.parentNode.removeChild(wrap); }, 1400);
+        setTimeout(function () { if (wrap.parentNode) wrap.parentNode.removeChild(wrap); }, 1500);
     }
 
     function boot() {
-        initLenis();
-        initPointerSheen();
-        initPressDetents();
+        unlockScrollSafety();
+        initRipples();
         watchLiveBalances();
         runEntrance();
+        window.addEventListener('resize', unlockScrollSafety, { passive: true });
+        window.addEventListener('pageshow', unlockScrollSafety, { passive: true });
     }
 
     if (document.readyState === 'loading') {
@@ -227,8 +210,9 @@
     window.EarnPKMotion = {
         animateSection: animateSection,
         animateValue: animateValue,
-        pauseScroll: pauseScroll,
+        pauseScroll: function () {}, // No-op: native scrolling stays unlocked
         burstConfetti: burstConfetti,
+        floatPayout: floatPayout,
         reduced: prefersReduced
     };
 })();

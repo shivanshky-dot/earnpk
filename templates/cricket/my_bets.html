@@ -3,7 +3,7 @@
 {% block head_extra %}
 <style>
 .cricket-app{min-height:100vh;padding-bottom:84px;max-width:760px;margin:0 auto;position:relative;z-index:1}
-.cr-topbar{position:sticky;top:0;z-index:120;background:rgba(8,10,15,0.9);backdrop-filter:blur(16px);border-bottom:1px solid var(--hairline);padding:12px 16px;display:flex;align-items:center;gap:12px}
+.cr-topbar{position:sticky;top:0;z-index:120;background:rgba(255,255,255,0.92);backdrop-filter:blur(16px);border-bottom:1px solid var(--hairline);padding:12px 16px;display:flex;align-items:center;gap:12px}
 .cr-back{width:38px;height:38px;border-radius:var(--r-sm);background:var(--bg-elevated);border:1px solid var(--hairline);color:var(--ink);display:flex;align-items:center;justify-content:center}
 .cr-title{flex:1;display:flex;align-items:center;gap:10px}
 .cr-icon-bat{width:36px;height:36px;border-radius:var(--r-sm);background:var(--gold-soft);color:var(--gold);display:flex;align-items:center;justify-content:center}
@@ -19,27 +19,27 @@
 .profit-card.profit{border-color:rgba(16,185,129,0.35)}.profit-card.loss{border-color:rgba(239,68,68,0.32)}
 .pc-label{font-size:12px;color:var(--ink-muted);font-weight:700;text-transform:uppercase;margin-bottom:4px}
 .pc-amount{font-size:28px;font-weight:800;margin-bottom:8px;font-variant-numeric:tabular-nums}
-.profit-card.profit .pc-amount{color:var(--mint)}.profit-card.loss .pc-amount{color:#FCA5A5}
+.profit-card.profit .pc-amount{color:var(--mint)}.profit-card.loss .pc-amount{color:var(--crimson)}
 .pc-breakdown{display:flex;justify-content:center;gap:12px;font-size:12px;color:var(--ink-muted)}
 .filter-tabs{display:flex;gap:6px;padding:0 16px 14px;overflow-x:auto}
 .filter-tab{background:var(--bg-surface);border:1px solid var(--hairline);color:var(--ink-muted);padding:8px 16px;border-radius:var(--r-pill);font-size:12px;font-weight:700;white-space:nowrap}
-.filter-tab.active{background:var(--gold);color:#080A0F;border-color:var(--gold)}
+.filter-tab.active{background:var(--gold);color:#FFFFFF;border-color:var(--gold)}
 .bets-container{padding:0 16px;display:flex;flex-direction:column;gap:10px}
 .bet-card{background:var(--bg-surface);border:1px solid var(--hairline);border-radius:var(--r-lg);padding:16px}
-.bet-card.won{border-color:rgba(16,185,129,0.34)}.bet-card.pending{border-color:rgba(245,158,11,0.3)}
+.bet-card.won{border-color:rgba(16,185,129,0.34)}.bet-card.pending{border-color:var(--gold-border)}
 .bc-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;gap:10px}
 .bc-teams{font-size:15px;font-weight:800}.bc-desc{font-size:11px;color:var(--ink-muted)}
 .bc-badge{font-size:11px;font-weight:800;padding:3px 9px;border-radius:var(--r-pill);text-transform:uppercase}
-.bc-badge.pending{background:var(--amber-soft);color:var(--amber)}.bc-badge.won{background:var(--mint-soft);color:var(--mint)}.bc-badge.lost{background:var(--crimson-soft);color:#FCA5A5}.bc-badge.refunded{background:rgba(255,255,255,0.08);color:var(--ink-muted)}
+.bc-badge.pending{background:var(--amber-soft);color:var(--amber)}.bc-badge.won{background:var(--mint-soft);color:var(--mint)}.bc-badge.lost{background:var(--crimson-soft);color:var(--crimson)}.bc-badge.refunded{background:var(--bg-inset);color:var(--ink-muted)}
 .bc-body{background:var(--bg-inset);border:1px solid var(--hairline);border-radius:var(--r-md);padding:10px 12px}
 .bc-row{display:flex;justify-content:space-between;padding:4px 0;font-size:13px}
 .bc-row span{color:var(--ink-muted)}
 .bc-row.highlight{border-top:1px solid var(--hairline);margin-top:6px;padding-top:8px}
-.bc-row .win{color:var(--mint);font-weight:800}.bc-row .loss{color:#FCA5A5;font-weight:800}.bc-row .pending{color:var(--gold);font-weight:800}
+.bc-row .win{color:var(--mint);font-weight:800}.bc-row .loss{color:var(--crimson);font-weight:800}.bc-row .pending{color:var(--gold);font-weight:800}
 .bc-footer{display:flex;justify-content:space-between;margin-top:10px;font-size:11px;color:var(--ink-subtle);flex-wrap:wrap;gap:8px}
 .empty-bets{text-align:center;padding:56px 20px;color:var(--ink-muted)}
 .eb-icon{font-size:40px;color:var(--gold);margin-bottom:10px}
-.eb-btn{margin-top:14px;background:var(--gold);border:none;color:#080A0F;padding:10px 20px;border-radius:var(--r-pill);font-size:13px;font-weight:800}
+.eb-btn{margin-top:14px;background:var(--gold);border:none;color:#FFFFFF;padding:10px 20px;border-radius:var(--r-pill);font-size:13px;font-weight:800}
 .pagination{padding:18px 16px;display:flex;justify-content:center;align-items:center;gap:12px}
 .pg-btn{background:var(--bg-surface);border:1px solid var(--hairline);color:var(--ink);padding:8px 16px;border-radius:var(--r-sm);font-size:13px;font-weight:700}
 .pg-info{font-size:13px;color:var(--ink-muted)}
@@ -62,7 +62,7 @@
         <div class="ss-card"><div class="ss-icon"><i class="fas fa-list"></i></div><div class="ss-val" id="ssTotalBets">0</div><div class="ss-lbl">Total</div></div>
         <div class="ss-card"><div class="ss-icon"><i class="fas fa-coins"></i></div><div class="ss-val" id="ssWagered">₹0</div><div class="ss-lbl">Wagered</div></div>
         <div class="ss-card ss-green"><div class="ss-icon" style="color:var(--mint)"><i class="fas fa-check"></i></div><div class="ss-val" id="ssWins">0</div><div class="ss-lbl">Won</div></div>
-        <div class="ss-card ss-red"><div class="ss-icon" style="color:#FCA5A5"><i class="fas fa-times"></i></div><div class="ss-val" id="ssLosses">0</div><div class="ss-lbl">Lost</div></div>
+        <div class="ss-card ss-red"><div class="ss-icon" style="color:var(--crimson)"><i class="fas fa-times"></i></div><div class="ss-val" id="ssLosses">0</div><div class="ss-lbl">Lost</div></div>
     </div>
 
     <div class="profit-card" id="profitCard"></div>

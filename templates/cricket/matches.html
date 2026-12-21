@@ -5,7 +5,7 @@
 .cricket-app{min-height:100vh;padding-bottom:84px;position:relative;z-index:1}
 .cr-topbar{
     position:sticky;top:0;z-index:120;
-    background:rgba(8,10,15,0.88);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+    background:rgba(255,255,255,0.92);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
     border-bottom:1px solid var(--hairline);
     padding:10px 14px;padding-top:calc(10px + env(safe-area-inset-top,0px));
     display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:10px;
@@ -45,12 +45,12 @@
     flex:1;background:none;border:none;color:var(--ink-muted);font-size:13px;font-weight:700;
     padding:10px 8px;border-radius:8px;display:flex;align-items:center;justify-content:center;gap:7px;transition:var(--tr);
 }
-.cr-tab.active{background:var(--mint);color:#04120C;font-weight:800}
+.cr-tab.active{background:var(--mint);color:#FFFFFF;font-weight:800}
 .cr-tab-dot{width:7px;height:7px;border-radius:50%;background:var(--crimson)}
-.cr-tab.active .cr-tab-dot{background:#04120C}
+.cr-tab.active .cr-tab-dot{background:#FFFFFF}
 .live-dot{animation:epkLivePulse 1.5s infinite}
 .cr-tab-count{background:var(--bg-inset);color:var(--ink-muted);padding:2px 8px;border-radius:var(--r-pill);font-size:11px;font-weight:800}
-.cr-tab.active .cr-tab-count{background:rgba(4,18,12,0.18);color:#04120C}
+.cr-tab.active .cr-tab-count{background:rgba(255,255,255,0.22);color:#FFFFFF}
 
 .cr-matches-container{max-width:1100px;margin:0 auto;padding:4px 18px 24px;min-height:360px}
 .cr-loader{text-align:center;padding:70px 20px;color:var(--ink-muted)}
@@ -61,7 +61,7 @@
 
 .cr-matches-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
 .cr-match-card{
-    background:linear-gradient(180deg,#131824 0%,#0C1018 100%);
+    background:#FFFFFF;
     border:1px solid var(--hairline);border-radius:var(--r-lg);
     padding:18px;cursor:pointer;transition:var(--tr);box-shadow:var(--shadow-card);
 }
@@ -72,9 +72,9 @@
 .cr-mc-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:10px}
 .cr-series{font-size:11px;color:var(--ink-muted);font-weight:700;text-transform:uppercase;letter-spacing:0.05em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cr-badge{font-size:11px;font-weight:800;padding:3px 10px;border-radius:var(--r-pill);white-space:nowrap;display:inline-flex;align-items:center;gap:5px}
-.cr-badge-live{background:var(--crimson-soft);color:#FCA5A5;border:1px solid rgba(239,68,68,0.34)}
+.cr-badge-live{background:var(--crimson-soft);color:var(--crimson);border:1px solid #FECACA}
 .cr-badge-upcoming{background:var(--sky-soft);color:var(--sky)}
-.cr-badge-completed{background:rgba(255,255,255,0.06);color:var(--ink-muted)}
+.cr-badge-completed{background:var(--bg-inset);color:var(--ink-muted)}
 .cr-live-dot{width:6px;height:6px;background:var(--crimson);border-radius:50%;animation:epkLivePulse 1.4s infinite}
 
 .cr-mc-body{background:var(--bg-inset);border:1px solid var(--hairline);border-radius:var(--r-md);padding:12px 14px;margin-bottom:12px}
@@ -89,10 +89,10 @@
 
 .cr-status-text{font-size:12px;color:var(--gold);padding:8px 10px;background:var(--gold-soft);border-radius:8px;margin-bottom:12px;text-align:center;font-weight:600}
 .cr-mc-footer{display:flex;justify-content:space-between;align-items:center;gap:10px}
-.cr-format-tag{background:var(--violet-soft);color:#C4B5FD;font-size:11px;font-weight:800;padding:4px 10px;border-radius:var(--r-pill);text-transform:uppercase}
+.cr-format-tag{background:var(--violet-soft);color:var(--violet);font-size:11px;font-weight:800;padding:4px 10px;border-radius:var(--r-pill);text-transform:uppercase}
 .cr-bet-btn{border:none;padding:9px 16px;border-radius:var(--r-pill);font-size:12px;font-weight:800;display:inline-flex;align-items:center;gap:6px;transition:var(--tr)}
 .cr-bet-btn-live{background:var(--crimson);color:#fff}
-.cr-bet-btn-upcoming{background:var(--mint);color:#04120C}
+.cr-bet-btn-upcoming{background:var(--mint);color:#FFFFFF}
 .cr-bet-btn-completed{background:var(--bg-elevated);color:var(--ink-subtle);cursor:not-allowed}
 @media(max-width:640px){.cr-matches-grid{grid-template-columns:1fr}.cr-tabs{margin:0 14px 14px}.cr-tab,.cr-quick-btn,.cr-bet-btn{min-height:44px}.cr-back{width:42px;height:42px}.cr-topbar{padding:10px 14px}.cr-matches-container{padding:4px 14px calc(32px + env(safe-area-inset-bottom,0px))}}
 </style>

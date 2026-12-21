@@ -1,370 +1,302 @@
 {% extends 'base.html' %}
-{% block title %}Win Go — EarnPK Pro{% endblock %}
+{% block title %}Win Go Arena — EarnPK Pro{% endblock %}
 {% block head_extra %}
 <style>
-    .wg-header{
-        position:sticky;top:0;z-index:200;
-        background:rgba(8,10,15,0.88);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
-        border-bottom:1px solid var(--hairline);
-        padding:10px 14px;padding-top:calc(10px + env(safe-area-inset-top,0px));
-        display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:10px;
-        width:100%;max-width:100%;
-    }
-    .h-back{
-        width:42px;height:42px;border-radius:12px;
-        background:linear-gradient(180deg,#1A202D,#111621);
-        border:1px solid var(--hairline-strong);color:var(--ink);
-        box-shadow:inset 0 1px 0 rgba(255,255,255,0.08);
-        display:flex;align-items:center;justify-content:center;flex-shrink:0;
-    }
-    .h-back:hover{border-color:var(--gold-border);color:var(--gold)}
-    .h-logo{display:flex;align-items:center;justify-content:center;gap:7px;min-width:0}
-    .h-logo-text{font-size:17px;font-weight:800;color:var(--ink);letter-spacing:-0.03em;white-space:nowrap}
-    .h-logo-badge{
-        font-size:11px;background:linear-gradient(180deg,rgba(229,184,75,0.2),rgba(229,184,75,0.08));
-        border:1px solid var(--gold-border);color:var(--gold-bright);
-        padding:2px 8px;border-radius:var(--r-pill);font-weight:800;letter-spacing:0.06em;flex-shrink:0;
-    }
-    .h-bal{
-        display:inline-flex;align-items:center;gap:5px;
-        background:linear-gradient(180deg,rgba(16,185,129,0.18),rgba(16,185,129,0.08));
-        border:1px solid rgba(16,185,129,0.36);padding:8px 12px;border-radius:var(--r-pill);
-        font-weight:800;font-size:13px;color:#34D399;font-variant-numeric:tabular-nums;
-        box-shadow:inset 0 1px 0 rgba(255,255,255,0.1);white-space:nowrap;
-    }
+.wg-header{
+    position:sticky;top:0;z-index:200;
+    background:rgba(255,255,255,0.92);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+    border-bottom:1px solid var(--hairline);
+    padding:10px 14px;padding-top:calc(10px + env(safe-area-inset-top,0px));
+    display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:10px;
+}
+.h-back{
+    width:42px;height:42px;border-radius:12px;background:#FFFFFF;border:1px solid var(--hairline-strong);
+    color:var(--ink);display:flex;align-items:center;justify-content:center;transition:var(--tr);
+}
+.h-back:hover{background:var(--bg-elevated);border-color:var(--brand-border);color:var(--brand)}
+.h-logo{display:flex;align-items:center;justify-content:center;gap:7px;min-width:0}
+.h-logo-text{font-size:18px;font-weight:800;color:var(--ink);letter-spacing:-0.03em;white-space:nowrap}
+.h-logo-badge{
+    font-size:11px;background:var(--brand-soft);border:1px solid var(--brand-border);color:var(--brand);
+    padding:2px 8px;border-radius:var(--r-pill);font-weight:800;letter-spacing:0.05em;
+}
+.h-bal{
+    display:inline-flex;align-items:center;gap:5px;background:var(--mint-soft);
+    border:1px solid var(--mint-border);padding:8px 13px;border-radius:var(--r-pill);
+    font-weight:800;font-size:13px;color:var(--mint-d);font-variant-numeric:tabular-nums;white-space:nowrap;
+}
 
-    .ticker{
-        background:rgba(12,16,24,0.92);border-bottom:1px solid var(--hairline);
-        padding:9px 0;overflow:hidden;position:relative;width:100%;max-width:100%;
-    }
-    .ticker::before,.ticker::after{content:'';position:absolute;top:0;width:28px;height:100%;z-index:2;pointer-events:none}
-    .ticker::before{left:0;background:linear-gradient(90deg,#0C1018,transparent)}
-    .ticker::after{right:0;background:linear-gradient(270deg,#0C1018,transparent)}
-    .ticker-track{display:flex;gap:24px;animation:wgTick 30s linear infinite;white-space:nowrap;width:max-content}
-    @keyframes wgTick{from{transform:translateX(0)}to{transform:translateX(-50%)}}
-    .tick-item{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--ink-muted)}
-    .tick-name{color:var(--gold-bright);font-weight:700}
-    .tick-amt{color:#34D399;font-weight:800;font-variant-numeric:tabular-nums}
-    .tick-won{color:var(--ink-subtle);font-size:11px}
+.ticker{
+    background:#FFFFFF;border-bottom:1px solid var(--hairline);
+    padding:9px 0;overflow:hidden;position:relative;
+}
+.ticker::before,.ticker::after{content:'';position:absolute;top:0;width:32px;height:100%;z-index:2;pointer-events:none}
+.ticker::before{left:0;background:linear-gradient(90deg,#FFFFFF,transparent)}
+.ticker::after{right:0;background:linear-gradient(270deg,#FFFFFF,transparent)}
+.ticker-track{display:flex;gap:28px;animation:wgTick 30s linear infinite;white-space:nowrap;width:max-content}
+@keyframes wgTick{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.tick-item{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--ink-muted)}
+.tick-name{color:var(--ink);font-weight:700}
+.tick-amt{color:var(--mint-d);font-weight:800;font-variant-numeric:tabular-nums}
+.tick-won{color:var(--ink-subtle);font-size:11px}
 
-    .wg-container{
-        width:100%;max-width:540px;margin:0 auto;
-        padding:14px 12px calc(92px + env(safe-area-inset-bottom,0px));
-        position:relative;z-index:1;overflow-x:clip;
-    }
+/* NEW 2-COLUMN DESKTOP TRADING ARENA (stacks clean on mobile) */
+.wg-shell{
+    max-width:1080px;margin:0 auto;padding:20px 16px calc(96px + env(safe-area-inset-bottom,0px));
+    display:grid;grid-template-columns:1.18fr 0.82fr;gap:20px;align-items:start;
+}
+.wg-col{display:flex;flex-direction:column;gap:14px;min-width:0}
 
-    .modes{
-        display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-bottom:12px;
-        background:var(--bg-inset);border:1px solid var(--hairline);border-radius:14px;padding:4px;
-        box-shadow:inset 0 2px 6px rgba(0,0,0,0.45);
-    }
-    .mode-btn{
-        min-height:44px;padding:10px 8px;border:1px solid transparent;background:none;color:var(--ink-muted);
-        font-size:13px;font-weight:700;border-radius:10px;
-        display:flex;align-items:center;justify-content:center;gap:6px;transition:var(--tr);min-width:0;white-space:nowrap;
-    }
-    .mode-btn.active{
-        background:linear-gradient(180deg,#F5CE6C 0%,#E5B84B 52%,#CA952A 100%);
-        border-color:rgba(255,244,200,0.34);color:#080A0F;font-weight:800;
-        box-shadow:inset 0 1px 0 rgba(255,255,255,0.44),0 8px 18px -8px rgba(229,184,75,0.5);
-    }
+.modes{
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;
+    background:#E9EEF5;border:1px solid var(--hairline);border-radius:14px;padding:4px;
+}
+.mode-btn{
+    min-height:44px;padding:10px;border:none;background:transparent;color:var(--ink-muted);
+    font-size:13px;font-weight:700;border-radius:10px;display:flex;align-items:center;justify-content:center;gap:6px;transition:var(--tr);
+}
+.mode-btn.active{background:#FFFFFF;color:var(--brand);font-weight:800;box-shadow:0 2px 6px rgba(15,23,42,0.08)}
 
-    .streak-card{
-        background:linear-gradient(135deg,rgba(245,158,11,0.08),rgba(15,19,28,0.96) 55%);
-        border:1px solid rgba(229,184,75,0.24);border-radius:14px;
-        padding:12px 14px;margin-bottom:12px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:var(--tr);
-        box-shadow:var(--shadow-card);min-width:0;
-    }
-    .streak-card:hover{border-color:rgba(229,184,75,0.45)}
-    .pc-icon{
-        width:40px;height:40px;border-radius:11px;
-        background:linear-gradient(180deg,rgba(245,158,11,0.2),rgba(245,158,11,0.08));
-        border:1px solid rgba(245,158,11,0.26);color:var(--gold-bright);
-        display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0;
-    }
-    .pc-info{flex:1;min-width:0}
-    .pc-title{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;color:var(--gold-bright)}
-    .pc-desc{font-size:12px;color:var(--ink-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    .pc-badge{
-        font-size:15px;font-weight:800;color:var(--gold-bright);background:var(--bg-inset);
-        padding:5px 12px;border-radius:var(--r-pill);border:1px solid var(--gold-border);
-        font-family:'JetBrains Mono',monospace;font-variant-numeric:tabular-nums;flex-shrink:0;
-    }
+.streak-card{
+    background:linear-gradient(135deg,#FFFBEB,#FFFFFF 70%);border:1px solid var(--gold-border);
+    border-radius:15px;padding:13px 16px;display:flex;align-items:center;gap:12px;cursor:pointer;
+    box-shadow:var(--shadow-card);transition:var(--tr);
+}
+.streak-card:hover{transform:translateY(-1px)}
+.pc-icon{width:40px;height:40px;border-radius:12px;background:#FEF3C7;color:var(--amber);display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0}
+.pc-info{flex:1;min-width:0}
+.pc-title{font-size:12px;font-weight:800;color:var(--gold);text-transform:uppercase;letter-spacing:0.05em}
+.pc-desc{font-size:12px;color:var(--ink-muted)}
+.pc-badge{font-size:16px;font-weight:800;color:var(--gold);background:#fff;border:1px solid var(--gold-border);padding:4px 12px;border-radius:var(--r-pill);font-family:'JetBrains Mono',monospace}
 
-    .round-card{
-        --mx:50%;--my:25%;
-        background:
-            radial-gradient(380px circle at var(--mx) var(--my),rgba(229,184,75,0.12),transparent 55%),
-            linear-gradient(165deg,#151B28 0%,#0E121B 55%,#090C12 100%);
-        border:1px solid rgba(229,184,75,0.28);border-radius:22px;padding:18px 16px 16px;margin-bottom:14px;
-        text-align:center;position:relative;overflow:hidden;
-        box-shadow:inset 0 1px 0 rgba(255,244,200,0.16),0 26px 56px -22px rgba(0,0,0,0.85);
-    }
-    .round-card::before{
-        content:'';position:absolute;top:0;left:18%;right:18%;height:1px;
-        background:linear-gradient(90deg,transparent,rgba(243,207,109,0.55),transparent);pointer-events:none;
-    }
-    .rc-top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;margin-bottom:14px;gap:6px}
-    .rc-period{text-align:left;min-width:0}
-    .rc-period-label{font-size:11px;color:var(--ink-subtle);text-transform:uppercase;letter-spacing:0.08em;font-weight:700}
-    .rc-period-num{font-size:15px;font-weight:800;color:var(--gold-bright);font-family:'JetBrains Mono',monospace;letter-spacing:0.04em}
-    .rc-live{
-        display:inline-flex;align-items:center;gap:6px;background:rgba(239,68,68,0.12);
-        border:1px solid rgba(239,68,68,0.34);padding:4px 11px;border-radius:var(--r-pill);
-        font-size:11px;font-weight:800;color:#FCA5A5;letter-spacing:0.06em;white-space:nowrap;
-    }
-    .rc-live-dot{width:6px;height:6px;background:var(--crimson);border-radius:50%;box-shadow:0 0 8px var(--crimson);animation:epkLivePulse 1.5s infinite}
-    .rc-players{font-size:12px;color:var(--ink-muted);display:flex;align-items:center;justify-content:flex-end;gap:5px;font-weight:600;white-space:nowrap}
-    .rc-players i{color:#34D399}
+/* LIGHT SWISS CHRONOGRAPH STAGE */
+.wg-stage-card{
+    background:#FFFFFF;border:1px solid var(--hairline);border-radius:24px;
+    padding:20px 18px 18px;text-align:center;box-shadow:var(--shadow-card);position:relative;overflow:hidden;
+}
+.wg-stage-card::before{
+    content:'';position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(360px 180px at 50% 0%,rgba(29,78,216,0.055),transparent 70%);
+}
+.rc-top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;margin-bottom:14px;gap:6px;position:relative}
+.rc-period{text-align:left;min-width:0}
+.rc-period-label{font-size:11px;color:var(--ink-subtle);text-transform:uppercase;letter-spacing:0.08em;font-weight:700}
+.rc-period-num{font-size:16px;font-weight:800;color:var(--ink);font-family:'JetBrains Mono',monospace}
+.rc-live{
+    display:inline-flex;align-items:center;gap:6px;background:var(--crimson-soft);border:1px solid #FECACA;
+    padding:4px 11px;border-radius:var(--r-pill);font-size:11px;font-weight:800;color:var(--crimson);
+}
+.rc-live-dot{width:7px;height:7px;border-radius:50%;background:var(--crimson);animation:epkLivePulse 1.4s infinite}
+.rc-players{font-size:12px;color:var(--ink-muted);display:flex;align-items:center;justify-content:flex-end;gap:5px;font-weight:700}
+.rc-players i{color:var(--mint)}
 
-    .timer-section{margin-bottom:14px}
-    .timer-ring{
-        width:152px;height:152px;margin:0 auto;position:relative;border-radius:50%;
-        background:radial-gradient(circle at 50% 35%,#141A26 0%,#080A0F 74%);
-        box-shadow:inset 0 2px 10px rgba(0,0,0,0.85),inset 0 -1px 0 rgba(255,255,255,0.06),0 0 0 1px rgba(255,255,255,0.06),0 18px 36px -14px rgba(0,0,0,0.9);
-    }
-    .timer-svg{width:100%;height:100%;transform:rotate(-90deg)}
-    .t-ticks{fill:none;stroke:rgba(255,255,255,0.16);stroke-width:2.5;stroke-dasharray:1.4 7.8}
-    .t-bg{fill:none;stroke:rgba(255,255,255,0.06);stroke-width:6}
-    .t-prog{fill:none;stroke:url(#wgGoldArc);stroke-width:6;stroke-linecap:round;transition:stroke-dashoffset 0.95s linear,stroke 0.3s}
-    .t-glow{fill:none;stroke:var(--gold);stroke-width:11;stroke-linecap:round;opacity:0.16;filter:blur(2px);transition:stroke-dashoffset 0.95s linear}
-    .timer-inner{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
-    .t-time{font-size:44px;font-weight:800;color:var(--ink);line-height:1;letter-spacing:-0.04em;font-family:'JetBrains Mono',monospace}
-    .t-label{font-size:11px;color:var(--ink-subtle);text-transform:uppercase;letter-spacing:0.16em;margin-top:5px;font-weight:700}
-    .timer-warn .t-time{color:#FCA5A5}
-    .timer-warn .t-prog,.timer-warn .t-glow{stroke:var(--crimson)}
+/* Animated Chronograph Dial */
+.timer-ring{
+    width:166px;height:166px;margin:0 auto 14px;position:relative;border-radius:50%;
+    background:radial-gradient(circle at 50% 35%,#FFFFFF,#F1F5F9);
+    box-shadow:inset 0 2px 6px rgba(15,23,42,0.06),0 14px 30px -14px rgba(15,23,42,0.2);
+}
+.timer-svg{width:100%;height:100%;transform:rotate(-90deg)}
+.t-ticks{fill:none;stroke:#CBD5E1;stroke-width:2.2;stroke-dasharray:1.4 7.8}
+.t-bg{fill:none;stroke:#E2E8F0;stroke-width:7}
+.t-glow{fill:none;stroke:#1D4ED8;stroke-width:11;stroke-linecap:round;opacity:0.14;filter:blur(2px);transition:stroke-dashoffset 0.9s linear}
+.t-prog{fill:none;stroke:#1D4ED8;stroke-width:7;stroke-linecap:round;transition:stroke-dashoffset 0.9s linear,stroke 0.3s}
+.timer-inner{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.t-time{font-size:46px;font-weight:800;color:var(--ink);line-height:1;letter-spacing:-0.04em;font-family:'JetBrains Mono',monospace;transition:transform 0.2s var(--ease-out)}
+.t-tick-bump{transform:scale(1.12)}
+.t-label{font-size:11px;color:var(--ink-subtle);text-transform:uppercase;letter-spacing:0.14em;margin-top:4px;font-weight:700}
+.timer-warn .timer-ring{animation:wgShake 0.45s ease-in-out infinite alternate;box-shadow:0 0 0 4px rgba(220,38,38,0.14),0 14px 30px -14px rgba(220,38,38,0.4)}
+.timer-warn .t-time{color:var(--crimson)}
+@keyframes wgShake{from{transform:scale(1)}to{transform:scale(1.03)}}
 
-    .lucky-badge{
-        background:linear-gradient(180deg,#F5CE6C,#E5B84B);color:#080A0F;padding:5px 14px;border-radius:var(--r-pill);
-        font-size:11px;font-weight:800;display:inline-flex;align-items:center;gap:6px;margin-bottom:10px;
-    }
+/* Animated Draw Reveal Ball Banner */
+.draw-reel{
+    display:none;align-items:center;justify-content:center;gap:10px;
+    margin:0 auto 12px;padding:8px 16px;border-radius:var(--r-pill);width:fit-content;
+    background:#0F172A;color:#FFFFFF;font-size:12px;font-weight:800;
+    animation:epkPopIn 0.35s var(--ease-out);
+}
+.draw-reel.show{display:inline-flex}
+.draw-ball{
+    width:20px;height:20px;border-radius:50%;animation:wgBallSpin 0.5s linear infinite;
+    background:conic-gradient(#DC2626 0 120deg,#059669 120deg 240deg,#7C3AED 240deg 360deg);
+}
+@keyframes wgBallSpin{to{transform:rotate(360deg)}}
 
-    .history-label{font-size:11px;color:var(--ink-subtle);text-transform:uppercase;letter-spacing:0.1em;font-weight:700;margin-bottom:7px}
-    .history-strip{display:flex;gap:7px;justify-content:center;padding:4px 2px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-    .history-strip::-webkit-scrollbar{display:none}
-    .h-dot{
-        width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;
-        font-size:11px;font-weight:800;color:#fff;flex-shrink:0;
-        box-shadow:inset 0 2px 3px rgba(255,255,255,0.28),inset 0 -2px 4px rgba(0,0,0,0.4),0 4px 10px rgba(0,0,0,0.45);
-        border:1.5px solid rgba(255,255,255,0.18);
-    }
-    .h-dot.red{background:radial-gradient(circle at 35% 30%,#FB7185,#BE123C)}
-    .h-dot.green{background:radial-gradient(circle at 35% 30%,#34D399,#047857)}
-    .h-dot.violet{background:radial-gradient(circle at 35% 30%,#C4B5FD,#6D28D9)}
-    .h-dot:first-child{border-color:var(--gold-bright);transform:scale(1.1)}
+.lucky-badge{background:var(--amber-soft);border:1px solid var(--gold-border);color:var(--gold);padding:4px 13px;border-radius:var(--r-pill);font-size:11px;font-weight:800;display:inline-flex;align-items:center;gap:6px;margin-bottom:10px}
 
-    .closed-bar{
-        background:var(--crimson-soft);border:1px solid rgba(239,68,68,0.34);border-radius:12px;
-        padding:11px;text-align:center;margin-bottom:12px;font-size:13px;color:#FCA5A5;font-weight:700;
-        display:none;align-items:center;justify-content:center;gap:8px;
-    }
+.history-label{font-size:11px;color:var(--ink-subtle);text-transform:uppercase;letter-spacing:0.1em;font-weight:700;margin-bottom:8px}
+.history-strip{display:flex;gap:7px;justify-content:center;padding:4px 2px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.history-strip::-webkit-scrollbar{display:none}
+.h-dot{
+    width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    font-size:11px;font-weight:800;color:#fff;flex-shrink:0;
+    box-shadow:0 4px 10px rgba(15,23,42,0.16);animation:beadPopIn 0.42s var(--ease-out) backwards;
+}
+.h-dot:nth-child(1){animation-delay:0ms;transform:scale(1.1);outline:2px solid var(--ink);outline-offset:2px}
+.h-dot:nth-child(2){animation-delay:40ms}.h-dot:nth-child(3){animation-delay:80ms}.h-dot:nth-child(4){animation-delay:120ms}
+@keyframes beadPopIn{from{opacity:0;transform:scale(0.4) translateY(8px)}to{opacity:1;transform:scale(1) translateY(0)}}
+.h-dot.red{background:linear-gradient(145deg,#F43F5E,#DC2626)}
+.h-dot.green{background:linear-gradient(145deg,#10B981,#059669)}
+.h-dot.violet{background:linear-gradient(145deg,#8B5CF6,#6D28D9)}
 
-    .pick-label{
-        font-size:11px;color:var(--ink-subtle);text-transform:uppercase;letter-spacing:0.14em;
-        margin:2px 0 10px;text-align:center;font-weight:700;
-    }
-    .color-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px;width:100%}
-    .c-btn{
-        position:relative;border-radius:18px;padding:16px 6px 14px;min-width:0;overflow:hidden;
-        cursor:pointer;color:#FFFFFF;font-weight:800;transition:var(--tr);
-        display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:132px;
-        user-select:none;border:1px solid rgba(255,255,255,0.18);
-    }
-    .c-btn::after{
-        content:'';position:absolute;top:0;left:0;right:0;height:46%;
-        background:linear-gradient(180deg,rgba(255,255,255,0.16),transparent);pointer-events:none;
-    }
-    .c-btn:hover{transform:translateY(-3px)}
-    .c-btn:active{transform:translateY(1px) scale(0.97)}
-    .c-btn.red{
-        background:radial-gradient(120% 90% at 50% 0%,#F43F5E 0%,#BE123C 55%,#760A28 100%);
-        border-color:rgba(253,164,175,0.35);
-        box-shadow:inset 0 1px 0 rgba(255,255,255,0.34),inset 0 -4px 0 rgba(64,4,22,0.5),0 16px 28px -14px rgba(244,63,94,0.65);
-    }
-    .c-btn.green{
-        background:radial-gradient(120% 90% at 50% 0%,#10B981 0%,#047857 58%,#044332 100%);
-        border-color:rgba(167,243,208,0.34);
-        box-shadow:inset 0 1px 0 rgba(255,255,255,0.32),inset 0 -4px 0 rgba(2,42,31,0.55),0 16px 28px -14px rgba(16,185,129,0.58);
-    }
-    .c-btn.violet{
-        background:radial-gradient(120% 90% at 50% 0%,#8B5CF6 0%,#5B21B6 58%,#33126A 100%);
-        border-color:rgba(221,214,254,0.34);
-        box-shadow:inset 0 1px 0 rgba(255,255,255,0.32),inset 0 -4px 0 rgba(36,9,78,0.55),0 16px 28px -14px rgba(139,92,246,0.62);
-    }
-    .c-emblem{width:30px;height:30px;display:flex;align-items:center;justify-content:center;position:relative;z-index:1;filter:drop-shadow(0 3px 6px rgba(0,0,0,0.35))}
-    .c-name{font-size:13px;letter-spacing:0.1em;text-transform:uppercase;position:relative;z-index:1}
-    .c-mult{
-        font-size:14px;font-weight:800;font-family:'JetBrains Mono',monospace;
-        background:rgba(8,10,15,0.38);border:1px solid rgba(255,255,255,0.16);
-        padding:3px 10px;border-radius:var(--r-pill);font-variant-numeric:tabular-nums;position:relative;z-index:1;
-    }
-    .c-mybet{
-        position:absolute;top:7px;right:7px;background:rgba(8,10,15,0.88);color:var(--gold-bright);
-        border:1px solid var(--gold-border);padding:2px 6px;border-radius:var(--r-pill);
-        font-size:11px;font-weight:800;display:none;z-index:2;
-    }
-    .c-trend{font-size:11px;font-weight:600;color:rgba(255,255,255,0.85);margin-top:1px;position:relative;z-index:1;white-space:nowrap}
-    .color-grid.locked .c-btn{opacity:0.36;pointer-events:none;transform:none!important}
+.closed-bar{
+    background:var(--crimson-soft);border:1px solid #FECACA;border-radius:12px;padding:11px;
+    text-align:center;font-size:13px;color:var(--crimson);font-weight:700;
+    display:none;align-items:center;justify-content:center;gap:8px;
+}
 
-    .bet-panel{
-        background:linear-gradient(180deg,#131824 0%,#0C1018 100%);
-        border:1px solid var(--hairline);border-radius:20px;padding:16px;margin-bottom:14px;
-        box-shadow:var(--shadow-card);width:100%;
-    }
-    .bp-label{font-size:11px;color:var(--ink-muted);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:10px;display:flex;align-items:center;gap:6px;font-weight:700}
-    .bp-label i{color:var(--gold)}
-    .chips{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-bottom:12px}
-    .chip{
-        min-height:42px;padding:8px 2px;background:var(--bg-inset);border:1px solid var(--hairline-strong);
-        color:var(--ink-muted);border-radius:10px;font-size:13px;font-weight:800;cursor:pointer;
-        display:flex;align-items:center;justify-content:center;transition:var(--tr);
-        font-variant-numeric:tabular-nums;min-width:0;
-    }
-    .chip:hover,.chip.on{
-        background:linear-gradient(180deg,#F5CE6C,#D9A436);border-color:rgba(255,244,200,0.38);color:#080A0F;
-        box-shadow:inset 0 1px 0 rgba(255,255,255,0.45),0 6px 14px -6px rgba(229,184,75,0.45);
-    }
-    .custom-row{position:relative;display:flex;align-items:center}
-    .custom-row::before{
-        content:'₹';position:absolute;left:16px;font-size:16px;font-weight:800;color:var(--gold);pointer-events:none;
-    }
-    .custom-row input{
-        width:100%;min-height:48px;padding:12px 16px 12px 34px;background:var(--bg-inset);
-        border:1px solid var(--hairline-strong);color:var(--ink);border-radius:12px;
-        font-size:17px;font-weight:800;font-family:'JetBrains Mono',monospace;text-align:center;outline:none;
-        font-variant-numeric:tabular-nums;box-shadow:inset 0 2px 6px rgba(0,0,0,0.45);
-    }
-    .custom-row input:focus{border-color:var(--gold);box-shadow:inset 0 2px 6px rgba(0,0,0,0.4),0 0 0 3px rgba(229,184,75,0.14)}
+/* Tactile 3D Sculpted Ceramic Pads on Crisp White */
+.pick-label{font-size:11px;color:var(--ink-subtle);text-transform:uppercase;letter-spacing:0.12em;font-weight:700;text-align:center;margin:2px 0 -4px}
+.color-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.c-btn{
+    position:relative;overflow:hidden;border-radius:20px;padding:18px 8px 15px;min-height:138px;
+    cursor:pointer;color:#FFFFFF;font-weight:800;border:none;transition:transform 0.22s var(--ease-out),box-shadow 0.22s var(--ease-out);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;user-select:none;min-width:0;
+}
+.c-btn:hover{transform:translateY(-4px) scale(1.015)}
+.c-btn:active{transform:translateY(2px) scale(0.97)}
+.c-btn.red{background:linear-gradient(165deg,#F43F5E 0%,#DC2626 60%,#B91C1C 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,0.4),0 14px 24px -10px rgba(220,38,38,0.48),0 4px 0 #991B1B}
+.c-btn.green{background:linear-gradient(165deg,#10B981 0%,#059669 60%,#047857 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,0.4),0 14px 24px -10px rgba(5,150,105,0.48),0 4px 0 #065F46}
+.c-btn.violet{background:linear-gradient(165deg,#8B5CF6 0%,#7C3AED 60%,#5B21B6 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,0.4),0 14px 24px -10px rgba(124,58,237,0.48),0 4px 0 #4C1D95}
+.c-emblem{width:32px;height:32px;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 3px 6px rgba(0,0,0,0.22));transition:transform 0.25s var(--ease-out)}
+.c-btn:hover .c-emblem{transform:rotate(12deg) scale(1.1)}
+.c-name{font-size:13px;letter-spacing:0.1em;text-transform:uppercase}
+.c-mult{font-size:14px;font-weight:800;font-family:'JetBrains Mono',monospace;background:rgba(15,23,42,0.22);padding:3px 11px;border-radius:var(--r-pill)}
+.c-mybet{position:absolute;top:7px;right:7px;background:#FFFFFF;color:var(--ink);padding:2px 7px;border-radius:var(--r-pill);font-size:11px;font-weight:800;display:none;box-shadow:0 2px 6px rgba(0,0,0,0.2)}
+.c-trend{font-size:11px;font-weight:600;color:rgba(255,255,255,0.92)}
+.color-grid.locked .c-btn{opacity:0.38;pointer-events:none;transform:none!important}
 
-    .auto-bet-row{
-        display:flex;align-items:center;justify-content:space-between;margin-top:12px;
-        padding:10px 14px;background:var(--bg-inset);border:1px solid var(--hairline);border-radius:var(--r-md);
-    }
-    .ab-left{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--gold)}
-    .ab-toggle{position:relative;width:44px;height:24px;cursor:pointer}
-    .ab-toggle input{opacity:0;width:0;height:0}
-    .ab-slider{position:absolute;inset:0;background:var(--bg-elevated);border:1px solid var(--hairline-strong);border-radius:var(--r-pill);transition:var(--tr)}
-    .ab-slider::before{content:'';position:absolute;width:16px;height:16px;border-radius:50%;background:var(--ink-muted);left:3px;top:3px;transition:var(--tr)}
-    .ab-toggle input:checked+.ab-slider{background:var(--gold);border-color:var(--gold)}
-    .ab-toggle input:checked+.ab-slider::before{transform:translateX(20px);background:#080A0F}
-    .ab-settings{display:none;margin-top:10px;padding:12px;background:var(--bg-inset);border:1px solid var(--hairline);border-radius:var(--r-md)}
-    .ab-settings.show{display:block}
-    .ab-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
-    .ab-row:last-child{margin-bottom:0}
-    .ab-row label{font-size:12px;color:var(--ink-muted);font-weight:600}
-    .ab-row input,.ab-row select{background:var(--bg-elevated);border:1px solid var(--hairline);color:var(--ink);padding:6px 10px;border-radius:8px;font-size:12px;width:105px;text-align:center;outline:none}
+/* Stake & Auto-Play Panel */
+.bet-panel{background:#FFFFFF;border:1px solid var(--hairline);border-radius:20px;padding:18px;box-shadow:var(--shadow-card)}
+.bp-label{font-size:11px;color:var(--ink-subtle);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:10px;display:flex;align-items:center;gap:6px;font-weight:700}
+.bp-label i{color:var(--brand)}
+.chips{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;margin-bottom:12px}
+.chip{
+    min-height:42px;padding:8px 2px;background:var(--bg-elevated);border:1px solid var(--hairline-strong);
+    color:var(--ink);border-radius:11px;font-size:13px;font-weight:800;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;transition:var(--tr);position:relative;overflow:hidden;
+}
+.chip:hover{border-color:var(--brand-border);color:var(--brand)}
+.chip.on{background:var(--brand);border-color:var(--brand);color:#FFFFFF;box-shadow:var(--shadow-brand);transform:translateY(-1px)}
+.custom-row{position:relative;display:flex;align-items:center}
+.custom-row::before{content:'₹';position:absolute;left:16px;font-size:16px;font-weight:800;color:var(--ink-subtle);pointer-events:none}
+.custom-row input{
+    width:100%;min-height:48px;padding:11px 16px 11px 34px;background:var(--bg-elevated);
+    border:1px solid var(--hairline-strong);color:var(--ink);border-radius:12px;
+    font-size:17px;font-weight:800;font-family:'JetBrains Mono',monospace;text-align:center;outline:none;
+}
+.custom-row input:focus{background:#fff;border-color:var(--brand);box-shadow:0 0 0 3px rgba(29,78,216,0.14)}
+.auto-bet-row{display:flex;align-items:center;justify-content:space-between;margin-top:12px;padding:11px 14px;background:var(--bg-elevated);border:1px solid var(--hairline);border-radius:12px}
+.ab-left{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--ink)}
+.ab-toggle{position:relative;width:44px;height:24px;cursor:pointer}
+.ab-toggle input{opacity:0;width:0;height:0}
+.ab-slider{position:absolute;inset:0;background:#CBD5E1;border-radius:var(--r-pill);transition:var(--tr)}
+.ab-slider::before{content:'';position:absolute;width:18px;height:18px;border-radius:50%;background:#FFFFFF;left:3px;top:3px;transition:var(--tr);box-shadow:0 1px 3px rgba(0,0,0,0.2)}
+.ab-toggle input:checked+.ab-slider{background:var(--brand)}
+.ab-toggle input:checked+.ab-slider::before{transform:translateX(20px)}
+.ab-settings{display:none;margin-top:10px;padding:12px;background:var(--bg-elevated);border:1px solid var(--hairline);border-radius:12px}
+.ab-settings.show{display:block}
+.ab-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.ab-row:last-child{margin-bottom:0}
+.ab-row label{font-size:12px;color:var(--ink-muted);font-weight:600}
+.ab-row input,.ab-row select{background:#fff;border:1px solid var(--hairline-strong);color:var(--ink);padding:6px 10px;border-radius:8px;font-size:12px;width:110px;text-align:center}
 
-    .my-bets{background:var(--bg-surface);border:1px solid rgba(16,185,129,0.3);border-radius:var(--r-lg);padding:14px;margin-bottom:14px;display:none}
-    .my-bets.show{display:block}
-    .mb-title{font-size:11px;font-weight:800;color:var(--mint);margin-bottom:10px;display:flex;align-items:center;gap:6px;text-transform:uppercase;letter-spacing:0.08em}
-    .mb-item{display:flex;align-items:center;justify-content:space-between;background:var(--bg-inset);border:1px solid var(--hairline);border-radius:var(--r-sm);padding:10px 12px;margin-bottom:6px}
-    .mb-item:last-child{margin-bottom:0}
-    .mb-color{display:flex;align-items:center;gap:8px;font-weight:700;font-size:13px}
-    .mb-dot{width:10px;height:10px;border-radius:50%}
-    .mb-dot.red{background:#E11D48}.mb-dot.green{background:#10B981}.mb-dot.violet{background:#8B5CF6}
-    .mb-right{text-align:right}
-    .mb-bet{font-size:11px;color:var(--ink-muted)}
-    .mb-pot{font-size:13px;font-weight:800;color:var(--gold)}
-    .mb-wait{font-size:11px;font-weight:700;padding:2px 8px;border-radius:var(--r-pill);background:var(--amber-soft);color:var(--amber)}
+/* Right Column Cards */
+.my-bets{background:#FFFFFF;border:1px solid var(--mint-border);border-radius:18px;padding:16px;display:none;box-shadow:var(--shadow-card)}
+.my-bets.show{display:block}
+.mb-title{font-size:11px;font-weight:800;color:var(--mint-d);margin-bottom:10px;display:flex;align-items:center;gap:6px;text-transform:uppercase;letter-spacing:0.08em}
+.mb-item{display:flex;align-items:center;justify-content:space-between;background:var(--bg-elevated);border:1px solid var(--hairline);border-radius:11px;padding:10px 12px;margin-bottom:7px}
+.mb-item:last-child{margin-bottom:0}
+.mb-color{display:flex;align-items:center;gap:8px;font-weight:800;font-size:13px;color:var(--ink)}
+.mb-dot{width:10px;height:10px;border-radius:50%}
+.mb-dot.red{background:#DC2626}.mb-dot.green{background:#059669}.mb-dot.violet{background:#7C3AED}
+.mb-right{text-align:right}
+.mb-bet{font-size:11px;color:var(--ink-muted)}.mb-pot{font-size:13px;font-weight:800;color:var(--mint-d)}
+.mb-wait{font-size:11px;font-weight:700;padding:2px 8px;border-radius:var(--r-pill);background:var(--amber-soft);color:var(--gold)}
 
-    .stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
-    .stat-card{background:var(--bg-surface);border:1px solid var(--hairline);border-radius:var(--r-md);padding:12px 8px;text-align:center}
-    .sc-icon{font-size:16px;margin-bottom:4px;color:var(--gold)}
-    .sc-val{font-size:16px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}
-    .sc-label{font-size:11px;color:var(--ink-subtle);text-transform:uppercase;letter-spacing:0.06em;margin-top:2px;font-weight:700}
+.stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stat-card{background:#FFFFFF;border:1px solid var(--hairline);border-radius:16px;padding:14px 8px;text-align:center;box-shadow:var(--shadow-card)}
+.sc-icon{font-size:16px;margin-bottom:4px;color:var(--brand)}
+.sc-val{font-size:17px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}
+.sc-label{font-size:11px;color:var(--ink-subtle);text-transform:uppercase;letter-spacing:0.06em;margin-top:2px;font-weight:700}
 
-    .tabs{display:flex;gap:4px;margin-bottom:12px;background:var(--bg-surface);border:1px solid var(--hairline);border-radius:var(--r-md);padding:4px}
-    .tab-btn{flex:1;padding:9px;border:none;background:none;color:var(--ink-muted);font-size:12px;font-weight:700;border-radius:8px;cursor:pointer;text-transform:uppercase;letter-spacing:0.05em;transition:var(--tr)}
-    .tab-btn.active{background:var(--gold-soft);color:var(--gold)}
-    .tab-content{display:none}
-    .tab-content.active{display:block}
+.history-card{background:#FFFFFF;border:1px solid var(--hairline);border-radius:20px;padding:16px;box-shadow:var(--shadow-card)}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:12px;background:var(--bg-inset);border-radius:11px;padding:4px}
+.tab-btn{min-height:40px;padding:8px;border:none;background:none;color:var(--ink-muted);font-size:12px;font-weight:700;border-radius:8px;cursor:pointer;text-transform:uppercase;letter-spacing:0.05em;transition:var(--tr)}
+.tab-btn.active{background:#FFFFFF;color:var(--brand);box-shadow:0 1px 3px rgba(15,23,42,0.08)}
+.tab-content{display:none}.tab-content.active{display:block}
+.game-history,.bet-history-list{display:grid;gap:7px;max-height:380px;overflow-y:auto}
+.gh-item,.bh-item{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:var(--bg-elevated);border:1px solid var(--hairline);border-radius:11px}
+.ghi-left,.bhi-left{display:flex;align-items:center;gap:10px}
+.ghi-dot,.bhi-dot{width:11px;height:11px;border-radius:50%}
+.ghi-dot.red{background:#DC2626}.ghi-dot.green{background:#059669}.ghi-dot.violet{background:#7C3AED}
+.ghi-round{font-size:11px;color:var(--ink-subtle);font-family:'JetBrains Mono',monospace}
+.ghi-color{font-size:12px;font-weight:800;color:var(--ink)}
+.ghi-time{font-size:12px;font-weight:700;color:var(--ink-muted);font-family:'JetBrains Mono',monospace}
+.bhi-right{text-align:right}.bhi-amt{font-size:14px;font-weight:800}.bhi-amt.won{color:var(--mint)}.bhi-amt.lost{color:var(--crimson)}.bhi-status{font-size:11px;font-weight:700}
 
-    .game-history,.bet-history-list{display:grid;gap:7px}
-    .gh-item,.bh-item{
-        display:flex;align-items:center;justify-content:space-between;padding:11px 14px;
-        background:var(--bg-surface);border:1px solid var(--hairline);border-radius:var(--r-md);
-    }
-    .ghi-left,.bhi-left{display:flex;align-items:center;gap:10px}
-    .ghi-dot,.bhi-dot{width:10px;height:10px;border-radius:50%}
-    .ghi-dot.red{background:#E11D48}.ghi-dot.green{background:#10B981}.ghi-dot.violet{background:#8B5CF6}
-    .ghi-round{font-size:11px;color:var(--ink-muted);font-family:'JetBrains Mono',monospace}
-    .ghi-color{font-size:12px;font-weight:800}
-    .ghi-time{font-size:12px;font-weight:700;color:var(--ink-muted);font-variant-numeric:tabular-nums}
-    .bhi-right{text-align:right}
-    .bhi-amt{font-size:14px;font-weight:800;font-variant-numeric:tabular-nums}
-    .bhi-amt.won{color:var(--mint)}.bhi-amt.lost{color:var(--crimson)}
-    .bhi-status{font-size:11px;font-weight:700}
+/* Confirm & Result Modals */
+.confirm-overlay,.result-overlay{position:fixed;inset:0;background:rgba(15,23,42,0.46);backdrop-filter:blur(6px);z-index:5000;display:none;align-items:center;justify-content:center;padding:20px}
+.confirm-overlay.show,.result-overlay.show{display:flex}
+.confirm-box,.result-box{background:#FFFFFF;border:1px solid var(--hairline);border-radius:24px;padding:26px 22px;text-align:center;max-width:360px;width:100%;box-shadow:var(--shadow-float);animation:epkPopIn 0.3s var(--ease-out)}
+.cf-emoji{font-size:36px;margin-bottom:6px}
+.cf-color{font-size:22px;font-weight:800;letter-spacing:0.12em;margin-bottom:4px}
+.cf-color.red{color:var(--crimson)}.cf-color.green{color:var(--mint)}.cf-color.violet{color:var(--violet)}
+.cf-mult{font-size:14px;color:var(--brand);font-weight:700;margin-bottom:14px}
+.cf-info{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.cf-box{background:var(--bg-elevated);border:1px solid var(--hairline);border-radius:12px;padding:11px}
+.cf-box-label{font-size:11px;color:var(--ink-subtle);text-transform:uppercase;margin-bottom:3px;font-weight:700}
+.cf-box-val{font-size:18px;font-weight:800;color:var(--ink)}
+.cf-box-val.pot{color:var(--mint-d)}
+.cf-streak{background:var(--amber-soft);border:1px solid var(--gold-border);border-radius:10px;padding:8px;margin-bottom:12px;font-size:12px;color:var(--gold);font-weight:700}
+.cf-btns{display:flex;gap:10px}
+.cf-cancel{flex:1;min-height:46px;padding:12px;background:var(--bg-inset);border:none;border-radius:12px;color:var(--ink);font-size:13px;font-weight:700}
+.cf-go{flex:1.5;min-height:46px;padding:12px;border:none;border-radius:12px;color:#fff;font-size:14px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.cf-go.red{background:#DC2626}.cf-go.green{background:#059669}.cf-go.violet{background:#7C3AED}
 
-    .confirm-overlay,.result-overlay{
-        position:fixed;inset:0;background:rgba(4,6,10,0.88);backdrop-filter:blur(8px);
-        z-index:5000;display:none;align-items:center;justify-content:center;padding:20px;
-    }
-    .confirm-overlay.show,.result-overlay.show{display:flex}
-    .confirm-box,.result-box{
-        background:var(--bg-surface);border:1px solid var(--hairline-strong);border-radius:var(--r-xl);
-        padding:26px 22px;text-align:center;max-width:360px;width:100%;box-shadow:var(--shadow-float);
-        animation:epkPopIn 0.28s var(--ease-out);
-    }
-    .cf-emoji{font-size:36px;margin-bottom:6px}
-    .cf-color{font-size:22px;font-weight:800;letter-spacing:0.12em;margin-bottom:4px}
-    .cf-color.red{color:#FB7185}.cf-color.green{color:var(--mint)}.cf-color.violet{color:#C4B5FD}
-    .cf-mult{font-size:14px;color:var(--gold);font-weight:700;margin-bottom:16px}
-    .cf-info{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
-    .cf-box{background:var(--bg-inset);border:1px solid var(--hairline);border-radius:var(--r-md);padding:10px}
-    .cf-box-label{font-size:11px;color:var(--ink-subtle);text-transform:uppercase;margin-bottom:3px;font-weight:700}
-    .cf-box-val{font-size:18px;font-weight:800;font-variant-numeric:tabular-nums}
-    .cf-box-val.pot{color:var(--gold)}
-    .cf-streak{background:var(--amber-soft);border:1px solid rgba(245,158,11,0.3);border-radius:var(--r-sm);padding:8px;margin-bottom:14px;font-size:12px;color:var(--amber);font-weight:700}
-    .cf-btns{display:flex;gap:10px}
-    .cf-cancel{flex:1;padding:12px;background:var(--bg-elevated);border:1px solid var(--hairline-strong);border-radius:var(--r-md);color:var(--ink-muted);font-size:13px;font-weight:700}
-    .cf-go{flex:1.5;padding:12px;border:none;border-radius:var(--r-md);color:#fff;font-size:14px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;gap:6px}
-    .cf-go.red{background:#E11D48}.cf-go.green{background:#10B981;color:#04120C}.cf-go.violet{background:#8B5CF6}
+.res-emoji{font-size:46px;margin-bottom:8px;animation:epkPopIn 0.45s var(--ease-out)}
+.res-title{font-size:24px;font-weight:800;margin-bottom:8px}
+.res-title.win{color:var(--mint)}.res-title.lose{color:var(--crimson)}.res-title.near{color:var(--amber)}
+.res-colors{display:flex;justify-content:center;gap:10px;margin-bottom:12px}
+.res-dot{width:20px;height:20px;border-radius:50%;opacity:0.45;transition:var(--tr)}
+.res-dot.winning{opacity:1;transform:scale(1.3);box-shadow:0 0 0 3px #FFFFFF,0 0 0 5px var(--ink)}
+.res-amount{font-size:38px;font-weight:800;margin-bottom:6px;font-family:'JetBrains Mono',monospace}
+.res-amount.win{color:var(--mint)}.res-amount.lose{color:var(--crimson)}
+.res-msg{font-size:13px;color:var(--ink-muted);margin-bottom:10px}
+.res-nearmiss,.res-streak{background:var(--amber-soft);border:1px solid var(--gold-border);border-radius:10px;padding:9px;margin-bottom:12px;font-size:12px;color:var(--gold);font-weight:700}
+.res-btn{width:100%;min-height:46px;padding:12px;background:var(--brand);border:none;color:#fff;border-radius:12px;font-size:14px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;gap:8px}
 
-    .res-emoji{font-size:44px;margin-bottom:8px}
-    .res-title{font-size:24px;font-weight:800;margin-bottom:8px}
-    .res-title.win{color:var(--mint)}.res-title.lose{color:#FCA5A5}.res-title.near{color:var(--amber)}
-    .res-colors{display:flex;justify-content:center;gap:8px;margin-bottom:12px}
-    .res-dot{width:20px;height:20px;border-radius:50%;border:2px solid rgba(255,255,255,0.2)}
-    .res-dot.winning{border-color:var(--gold-bright);transform:scale(1.18)}
-    .res-amount{font-size:36px;font-weight:800;margin-bottom:6px;font-variant-numeric:tabular-nums}
-    .res-amount.win{color:var(--mint)}.res-amount.lose{color:#FCA5A5}
-    .res-msg{font-size:13px;color:var(--ink-muted);margin-bottom:10px}
-    .res-nearmiss,.res-streak{background:var(--amber-soft);border:1px solid rgba(245,158,11,0.3);border-radius:var(--r-sm);padding:9px;margin-bottom:12px;font-size:12px;color:var(--amber);font-weight:700}
-    .res-btn{width:100%;padding:13px;background:var(--gold);border:none;color:#080A0F;border-radius:var(--r-md);font-size:14px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.sound-toggle{
+    position:fixed;bottom:calc(18px + env(safe-area-inset-bottom,0px));right:18px;width:46px;height:46px;
+    border-radius:50%;background:#FFFFFF;border:1px solid var(--hairline-strong);color:var(--brand);
+    display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:120;font-size:16px;box-shadow:var(--shadow-float);
+}
+.sound-toggle.muted{color:var(--ink-subtle)}
+.confetti-container{position:fixed;inset:0;pointer-events:none;z-index:99998;overflow:hidden}
+.confetti{position:absolute;width:8px;height:8px;top:-10px;animation:wgConfetti linear forwards}
+@keyframes wgConfetti{to{transform:translateY(110vh) rotate(720deg);opacity:0}}
+.near-flash{position:fixed;inset:0;background:rgba(217,119,6,0.08);pointer-events:none;z-index:9990;display:none}
+.near-flash.show{display:block;animation:epkFadeOut 0.5s ease-out forwards}
+@keyframes epkFadeOut{from{opacity:1}to{opacity:0}}
 
-    .sound-toggle{
-        position:fixed;bottom:calc(18px + env(safe-area-inset-bottom,0px));right:18px;width:46px;height:46px;border-radius:50%;
-        background:var(--bg-elevated);border:1px solid var(--hairline-strong);color:var(--gold);
-        display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:100;font-size:16px;
-        box-shadow:var(--shadow-card);
-    }
-    .sound-toggle.muted{color:var(--ink-subtle)}
-    .confetti-container{position:fixed;inset:0;pointer-events:none;z-index:99998;overflow:hidden}
-    .confetti{position:absolute;width:8px;height:8px;top:-10px;animation:wgConfetti linear forwards}
-    @keyframes wgConfetti{to{transform:translateY(110vh) rotate(720deg);opacity:0}}
-    .near-flash{position:fixed;inset:0;background:rgba(245,158,11,0.1);pointer-events:none;z-index:9990;display:none}
-    .near-flash.show{display:block;animation:epkFadeOut 0.5s ease-out forwards}
-    @keyframes epkFadeOut{from{opacity:1}to{opacity:0}}
+#gToast{position:fixed;bottom:calc(20px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);min-width:270px;max-width:92vw;z-index:99999;display:none}
+.gt-inner{padding:11px 16px;border-radius:12px;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;background:#FFFFFF;border:1px solid var(--hairline-strong);box-shadow:var(--shadow-float)}
+.gt-s{border-color:#A7F3D0;color:var(--mint-d)}.gt-e{border-color:#FECACA;color:var(--crimson)}.gt-i{border-color:#BFDBFE;color:var(--brand)}.gt-w{border-color:#FDE68A;color:var(--gold)}
 
-    #gToast{position:fixed;bottom:calc(20px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);min-width:270px;max-width:92vw;z-index:99999;display:none}
-    .gt-inner{padding:11px 16px;border-radius:var(--r-md);display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;background:var(--bg-elevated);border:1px solid var(--hairline-strong);box-shadow:var(--shadow-float)}
-    .gt-s{border-color:rgba(16,185,129,0.4);color:var(--mint)}.gt-e{border-color:rgba(239,68,68,0.4);color:#FCA5A5}.gt-i{border-color:rgba(56,189,248,0.4);color:var(--sky)}.gt-w{border-color:rgba(245,158,11,0.4);color:var(--amber)}
-
-    @media(max-width:520px){
-        .wg-container{padding:12px 12px calc(92px + env(safe-area-inset-bottom,0px))}
-        .chips{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-        .chip,.mode-btn,.tab-btn,.cf-cancel,.cf-go,.res-btn{min-height:44px}
-        .c-btn{min-height:124px;padding:14px 4px 12px;border-radius:16px}
-        .c-name{font-size:12px;letter-spacing:0.07em}
-        .c-mult{font-size:13px;padding:2px 8px}
-        .h-logo-text{font-size:15px}
-        .h-bal{padding:7px 10px;font-size:12px}
-        .timer-ring{width:138px;height:138px}
-        .t-time{font-size:40px}
-        .round-card{padding:16px 12px 14px}
-        .rc-period-num{font-size:13px}
-        .rc-players{font-size:11px}
-    }
+@media(max-width:900px){
+    .wg-shell{grid-template-columns:1fr;max-width:560px;padding:14px 12px calc(92px + env(safe-area-inset-bottom,0px))}
+}
+@media(max-width:520px){
+    .chips{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+    .c-btn{min-height:126px;padding:14px 4px 12px;border-radius:16px}
+    .c-name{font-size:12px;letter-spacing:0.06em}
+    .timer-ring{width:146px;height:146px}
+    .t-time{font-size:42px}
+    .h-logo-text{font-size:16px}
+    .h-bal{padding:7px 10px;font-size:12px}
+    .rc-period-num{font-size:14px}
+}
 </style>
 {% endblock %}
 
@@ -372,29 +304,29 @@
 <header class="wg-header">
     <button type="button" class="h-back" onclick="location.href='/'" aria-label="Back to dashboard"><i class="fas fa-arrow-left"></i></button>
     <div class="h-logo">
-        <div class="logo-text h-logo-text">Win Go</div>
+        <div class="h-logo-text">Win Go</div>
         <div class="h-logo-badge">PRO</div>
     </div>
-    <div class="h-bal" id="balDisplay"><i class="fas fa-wallet"></i> ₹<span id="balNum">{{ "%.0f"|format(user.balance) }}</span></div>
+    <div class="h-bal" id="balDisplay">₹<span id="balNum">{{ "%.0f"|format(user.balance) }}</span></div>
 </header>
 
 <div class="ticker">
     <div class="ticker-track" id="tickerTrack"></div>
 </div>
 
-<div class="wg-container">
+<div class="wg-shell">
+    <!-- LEFT COLUMN: LIVE ROUND STAGE -->
+    <div class="wg-col">
+        <div class="modes">
+            <button type="button" class="mode-btn active" data-mode="fast" onclick="switchMode('fast',this)">
+                <i class="fas fa-bolt"></i> Fast (1m)
+            </button>
+            <button type="button" class="mode-btn" data-mode="classic" onclick="switchMode('classic',this)">
+                <i class="fas fa-clock"></i> Classic (3m)
+            </button>
+        </div>
 
-    <div class="modes">
-        <button type="button" class="mode-btn active" data-mode="fast" onclick="switchMode('fast',this)">
-            <i class="fas fa-bolt"></i> Fast (1m)
-        </button>
-        <button type="button" class="mode-btn" data-mode="classic" onclick="switchMode('classic',this)">
-            <i class="fas fa-clock"></i> Classic (3m)
-        </button>
-    </div>
-
-    <div class="promo-row">
-        <div class="promo-card streak-card" onclick="showStreakInfo()">
+        <div class="streak-card" onclick="showStreakInfo()">
             <div class="pc-icon"><i class="fas fa-fire"></i></div>
             <div class="pc-info">
                 <div class="pc-title">Win Streak Multiplier</div>
@@ -402,208 +334,157 @@
             </div>
             <div class="pc-badge" id="streakCount">0</div>
         </div>
-    </div>
 
-    <div class="round-card epk-stagger">
-        <div class="rc-top">
-            <div class="rc-period">
-                <div class="rc-period-label">Period</div>
-                <div class="rc-period-num" id="periodNum">---</div>
+        <div class="wg-stage-card">
+            <div class="rc-top">
+                <div class="rc-period">
+                    <div class="rc-period-label">Period</div>
+                    <div class="rc-period-num" id="periodNum">---</div>
+                </div>
+                <div class="rc-live"><div class="rc-live-dot"></div> LIVE</div>
+                <div class="rc-players"><i class="fas fa-signal"></i> <span id="playerCount">Active</span></div>
             </div>
-            <div class="rc-live"><div class="rc-live-dot"></div> LIVE</div>
-            <div class="rc-players"><i class="fas fa-signal"></i> <span id="playerCount">Active</span></div>
+
+            <div class="timer-section" id="timerSection">
+                <div class="timer-ring">
+                    <svg class="timer-svg" viewBox="0 0 120 120">
+                        <circle class="t-ticks" cx="60" cy="60" r="57.5"/>
+                        <circle class="t-bg" cx="60" cy="60" r="52"/>
+                        <circle class="t-glow" cx="60" cy="60" r="52" stroke-dasharray="326.7" stroke-dashoffset="0" id="timerGlow"/>
+                        <circle class="t-prog" cx="60" cy="60" r="52" stroke-dasharray="326.7" stroke-dashoffset="0" id="timerProg"/>
+                    </svg>
+                    <div class="timer-inner">
+                        <div class="t-time" id="timerNum">60</div>
+                        <div class="t-label">seconds</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="draw-reel" id="drawReel"><span class="draw-ball"></span> Drawing winning color...</div>
+
+            <div id="luckyBadge" style="display:none;">
+                <div class="lucky-badge"><i class="fas fa-star"></i> LUCKY ROUND ACTIVE</div>
+            </div>
+
+            <div class="history-label">Recent Results</div>
+            <div class="history-strip" id="historyStrip"></div>
         </div>
 
-        <div class="timer-section" id="timerSection">
-            <div class="timer-ring">
-                <svg class="timer-svg" viewBox="0 0 120 120">
-                    <defs>
-                        <linearGradient id="wgGoldArc" x1="0%" y1="0%" x2="100%" y2="100%">
-                            <stop offset="0%" stop-color="#F7DB82"/>
-                            <stop offset="100%" stop-color="#C89428"/>
-                        </linearGradient>
-                    </defs>
-                    <circle class="t-ticks" cx="60" cy="60" r="57.5"/>
-                    <circle class="t-bg" cx="60" cy="60" r="52"/>
-                    <circle class="t-glow" cx="60" cy="60" r="52" stroke-dasharray="326.7" stroke-dashoffset="0" id="timerGlow"/>
-                    <circle class="t-prog" cx="60" cy="60" r="52" stroke-dasharray="326.7" stroke-dashoffset="0" id="timerProg"/>
-                </svg>
-                <div class="timer-inner">
-                    <div class="t-time" id="timerNum">60</div>
-                    <div class="t-label">seconds</div>
+        <div class="closed-bar" id="closedBar">
+            <i class="fas fa-lock"></i> Entries locked — settling round result...
+        </div>
+
+        <div class="pick-label">Select Prediction Color</div>
+        <div class="color-grid" id="colorGrid">
+            <button type="button" class="c-btn red" onclick="pickColor('red')">
+                <div class="c-mybet" id="myBetRed"></div>
+                <div class="c-emblem" aria-hidden="true">
+                    <svg width="28" height="28" viewBox="0 0 28 28" fill="none"><path d="M14 2.5L24 14L14 25.5L4 14L14 2.5Z" fill="#FFFFFF" opacity="0.95"/><path d="M14 7.5L19.5 14L14 20.5L8.5 14L14 7.5Z" fill="#DC2626" opacity="0.3"/></svg>
+                </div>
+                <div class="c-name">Red</div>
+                <div class="c-mult">2×</div>
+                <div class="c-trend" id="trendRed"></div>
+            </button>
+            <button type="button" class="c-btn green" onclick="pickColor('green')">
+                <div class="c-mybet" id="myBetGreen"></div>
+                <div class="c-emblem" aria-hidden="true">
+                    <svg width="28" height="28" viewBox="0 0 28 28" fill="none"><path d="M14 3L24 8.5V16.5C24 20.8 19.8 24.2 14 25.8C8.2 24.2 4 20.8 4 16.5V8.5L14 3Z" fill="#FFFFFF" opacity="0.95"/><path d="M14 8.2L19 11V15.8C19 18.2 16.8 20.1 14 21C11.2 20.1 9 18.2 9 15.8V11L14 8.2Z" fill="#059669" opacity="0.28"/></svg>
+                </div>
+                <div class="c-name">Green</div>
+                <div class="c-mult">2×</div>
+                <div class="c-trend" id="trendGreen"></div>
+            </button>
+            <button type="button" class="c-btn violet" onclick="pickColor('violet')">
+                <div class="c-mybet" id="myBetViolet"></div>
+                <div class="c-emblem" aria-hidden="true">
+                    <svg width="28" height="28" viewBox="0 0 28 28" fill="none"><path d="M14 2.5L23.5 8V20L14 25.5L4.5 20V8L14 2.5Z" fill="#FFFFFF" opacity="0.95"/><path d="M14 7.8L18.8 10.6V17.4L14 20.2L9.2 17.4V10.6L14 7.8Z" fill="#7C3AED" opacity="0.3"/></svg>
+                </div>
+                <div class="c-name">Violet</div>
+                <div class="c-mult">4.5×</div>
+                <div class="c-trend" id="trendViolet"></div>
+            </button>
+        </div>
+
+        <div class="bet-panel">
+            <div class="bp-label"><i class="fas fa-coins"></i> Stake Amount</div>
+            <div class="chips">
+                <button type="button" class="chip on" onclick="setChip(10,this)">₹10</button>
+                <button type="button" class="chip" onclick="setChip(50,this)">₹50</button>
+                <button type="button" class="chip" onclick="setChip(100,this)">₹100</button>
+                <button type="button" class="chip" onclick="setChip(500,this)">₹500</button>
+                <button type="button" class="chip" onclick="setChip(1000,this)">₹1K</button>
+                <button type="button" class="chip" onclick="setChip(5000,this)">₹5K</button>
+            </div>
+            <div class="custom-row">
+                <input type="number" id="betAmt" value="10" min="{{ min_bet }}" max="{{ max_bet }}" placeholder="Custom amount">
+            </div>
+            <div class="auto-bet-row">
+                <div class="ab-left"><i class="fas fa-sliders-h"></i> Auto-Play</div>
+                <label class="ab-toggle">
+                    <input type="checkbox" id="autoBetToggle" onchange="toggleAutoBet()">
+                    <div class="ab-slider"></div>
+                </label>
+            </div>
+            <div class="ab-settings" id="abSettings">
+                <div class="ab-row">
+                    <label for="abColor">Color</label>
+                    <select id="abColor"><option value="red">Red</option><option value="green">Green</option><option value="violet">Violet</option><option value="random">Random</option></select>
+                </div>
+                <div class="ab-row">
+                    <label for="abRounds">Rounds</label>
+                    <input type="number" id="abRounds" value="5" min="1" max="50">
+                </div>
+                <div class="ab-row">
+                    <label for="abStopWin">Stop on Win</label>
+                    <select id="abStopWin"><option value="no">No</option><option value="yes">Yes</option></select>
+                </div>
+                <div class="ab-row">
+                    <label for="abMartingale">2× on Loss</label>
+                    <select id="abMartingale"><option value="no">No</option><option value="yes">Yes</option></select>
                 </div>
             </div>
         </div>
+    </div>
 
-        <div id="luckyBadge" style="display:none;">
-            <div class="lucky-badge"><i class="fas fa-star"></i> LUCKY ROUND ACTIVE</div>
+    <!-- RIGHT COLUMN: ACTIVE BETS, STATS, HISTORY -->
+    <div class="wg-col">
+        <div class="my-bets" id="myBetsSection">
+            <div class="mb-title"><i class="fas fa-receipt"></i> Active Round Entries</div>
+            <div id="myBetsList"></div>
         </div>
 
-        <div class="history-label">Recent Results</div>
-        <div class="history-strip" id="historyStrip"></div>
-    </div>
+        <div class="stats-row">
+            <div class="stat-card"><div class="sc-icon"><i class="fas fa-gamepad"></i></div><div class="sc-val" id="statPlayed">0</div><div class="sc-label">Played</div></div>
+            <div class="stat-card"><div class="sc-icon" style="color:var(--mint);"><i class="fas fa-trophy"></i></div><div class="sc-val" id="statWon">0</div><div class="sc-label">Won</div></div>
+            <div class="stat-card"><div class="sc-icon" style="color:var(--amber);"><i class="fas fa-wallet"></i></div><div class="sc-val" id="statProfit">₹0</div><div class="sc-label">Profit</div></div>
+        </div>
 
-    <div class="closed-bar" id="closedBar">
-        <i class="fas fa-lock"></i> Entries locked — settling round result...
-    </div>
-
-    <div class="pick-label">Select Prediction Color</div>
-    <div class="color-grid" id="colorGrid">
-        <div class="c-btn red" onclick="pickColor('red')">
-            <div class="c-mybet" id="myBetRed"></div>
-            <div class="c-emblem" aria-hidden="true">
-                <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
-                    <path d="M14 2.5L24 14L14 25.5L4 14L14 2.5Z" fill="rgba(255,255,255,0.92)" stroke="rgba(255,220,228,0.65)" stroke-width="1"/>
-                    <path d="M14 7.5L19.5 14L14 20.5L8.5 14L14 7.5Z" fill="#BE123C" opacity="0.35"/>
-                </svg>
+        <div class="history-card">
+            <div class="tabs">
+                <button type="button" class="tab-btn active" onclick="switchTab('history',this)">Rounds</button>
+                <button type="button" class="tab-btn" onclick="switchTab('mybets',this)">My Bets</button>
             </div>
-            <div class="c-name">Red</div>
-            <div class="c-mult">2×</div>
-            <div class="c-trend" id="trendRed"></div>
-        </div>
-        <div class="c-btn green" onclick="pickColor('green')">
-            <div class="c-mybet" id="myBetGreen"></div>
-            <div class="c-emblem" aria-hidden="true">
-                <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
-                    <path d="M14 3L24 8.5V16.5C24 20.8 19.8 24.2 14 25.8C8.2 24.2 4 20.8 4 16.5V8.5L14 3Z" fill="rgba(255,255,255,0.92)" stroke="rgba(209,250,229,0.7)" stroke-width="1"/>
-                    <path d="M14 8.2L19 11V15.8C19 18.2 16.8 20.1 14 21C11.2 20.1 9 18.2 9 15.8V11L14 8.2Z" fill="#047857" opacity="0.32"/>
-                </svg>
-            </div>
-            <div class="c-name">Green</div>
-            <div class="c-mult">2×</div>
-            <div class="c-trend" id="trendGreen"></div>
-        </div>
-        <div class="c-btn violet" onclick="pickColor('violet')">
-            <div class="c-mybet" id="myBetViolet"></div>
-            <div class="c-emblem" aria-hidden="true">
-                <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
-                    <path d="M14 2.5L23.5 8V20L14 25.5L4.5 20V8L14 2.5Z" fill="rgba(255,255,255,0.92)" stroke="rgba(237,233,254,0.7)" stroke-width="1"/>
-                    <path d="M14 7.8L18.8 10.6V17.4L14 20.2L9.2 17.4V10.6L14 7.8Z" fill="#5B21B6" opacity="0.34"/>
-                </svg>
-            </div>
-            <div class="c-name">Violet</div>
-            <div class="c-mult">4.5×</div>
-            <div class="c-trend" id="trendViolet"></div>
+            <div class="tab-content active" id="tab-history"><div class="game-history" id="gameHistoryList"></div></div>
+            <div class="tab-content" id="tab-mybets"><div class="bet-history-list" id="betHistoryList"></div></div>
         </div>
     </div>
-
-    <div class="bet-panel">
-        <div class="bp-label"><i class="fas fa-coins"></i> Stake Amount</div>
-        <div class="chips">
-            <div class="chip on" onclick="setChip(10,this)">₹10</div>
-            <div class="chip" onclick="setChip(50,this)">₹50</div>
-            <div class="chip" onclick="setChip(100,this)">₹100</div>
-            <div class="chip" onclick="setChip(500,this)">₹500</div>
-            <div class="chip" onclick="setChip(1000,this)">₹1K</div>
-            <div class="chip" onclick="setChip(5000,this)">₹5K</div>
-        </div>
-        <div class="custom-row">
-            <input type="number" id="betAmt" value="10" min="{{ min_bet }}" max="{{ max_bet }}" placeholder="Custom amount">
-        </div>
-
-        <div class="auto-bet-row">
-            <div class="ab-left"><i class="fas fa-sliders-h"></i> Auto-Play</div>
-            <label class="ab-toggle">
-                <input type="checkbox" id="autoBetToggle" onchange="toggleAutoBet()">
-                <div class="ab-slider"></div>
-            </label>
-        </div>
-        <div class="ab-settings" id="abSettings">
-            <div class="ab-row">
-                <label for="abColor">Color</label>
-                <select id="abColor">
-                    <option value="red">Red</option>
-                    <option value="green">Green</option>
-                    <option value="violet">Violet</option>
-                    <option value="random">Random</option>
-                </select>
-            </div>
-            <div class="ab-row">
-                <label for="abRounds">Rounds</label>
-                <input type="number" id="abRounds" value="5" min="1" max="50">
-            </div>
-            <div class="ab-row">
-                <label for="abStopWin">Stop on Win</label>
-                <select id="abStopWin">
-                    <option value="no">No</option>
-                    <option value="yes" selected>Yes</option>
-                </select>
-            </div>
-            <div class="ab-row">
-                <label for="abMartingale">Double on Loss</label>
-                <select id="abMartingale">
-                    <option value="no" selected>No</option>
-                    <option value="yes">Yes (2×)</option>
-                </select>
-            </div>
-        </div>
-    </div>
-
-    <div class="my-bets" id="myBetsSection">
-        <div class="mb-title"><i class="fas fa-receipt"></i> Active Round Positions</div>
-        <div id="myBetsList"></div>
-    </div>
-
-    <div class="stats-row">
-        <div class="stat-card">
-            <div class="sc-icon"><i class="fas fa-gamepad"></i></div>
-            <div class="sc-val" id="statPlayed">0</div>
-            <div class="sc-label">Played</div>
-        </div>
-        <div class="stat-card">
-            <div class="sc-icon" style="color:var(--mint);"><i class="fas fa-trophy"></i></div>
-            <div class="sc-val" id="statWon" style="color:var(--mint);">0</div>
-            <div class="sc-label">Won</div>
-        </div>
-        <div class="stat-card">
-            <div class="sc-icon" style="color:var(--gold);"><i class="fas fa-coins"></i></div>
-            <div class="sc-val" id="statProfit" style="color:var(--gold);">₹0</div>
-            <div class="sc-label">Net Profit</div>
-        </div>
-    </div>
-
-    <div class="tabs">
-        <button type="button" class="tab-btn active" onclick="switchTab('history',this)">Round History</button>
-        <button type="button" class="tab-btn" onclick="switchTab('mybets',this)">My Bets</button>
-    </div>
-
-    <div class="tab-content active" id="tab-history">
-        <div class="game-history" id="gameHistoryList">
-            <div class="empty-state"><i class="fas fa-dice"></i>Loading rounds...</div>
-        </div>
-    </div>
-
-    <div class="tab-content" id="tab-mybets">
-        <div class="bet-history-list" id="betHistoryList">
-            <div class="empty-state"><i class="fas fa-receipt"></i>No bets placed yet</div>
-        </div>
-    </div>
-
 </div>
 
-<button type="button" class="sound-toggle" id="soundBtn" onclick="toggleSound()" aria-label="Toggle game audio">
-    <i class="fas fa-volume-up" id="soundIcon"></i>
-</button>
+<button type="button" class="sound-toggle" id="soundBtn" onclick="toggleSound()" aria-label="Toggle sound"><i class="fas fa-volume-up" id="soundIcon"></i></button>
 
 <div class="confirm-overlay" id="confirmOverlay">
     <div class="confirm-box" id="confirmBox">
         <div class="cf-emoji" id="cfEmoji"></div>
-        <div class="cf-color" id="cfColor"></div>
-        <div class="cf-mult" id="cfMult"></div>
-        <div id="cfStreak" style="display:none;" class="cf-streak"></div>
+        <div class="cf-color" id="cfColor">RED</div>
+        <div class="cf-mult" id="cfMult">Multiplier 2×</div>
         <div class="cf-info">
-            <div class="cf-box">
-                <div class="cf-box-label">Stake</div>
-                <div class="cf-box-val" id="cfBetAmt">₹0</div>
-            </div>
-            <div class="cf-box">
-                <div class="cf-box-label">Est. Payout</div>
-                <div class="cf-box-val pot" id="cfPotWin">₹0</div>
-            </div>
+            <div class="cf-box"><div class="cf-box-label">Stake</div><div class="cf-box-val" id="cfBetAmt">₹10</div></div>
+            <div class="cf-box"><div class="cf-box-label">Est. Payout</div><div class="cf-box-val pot" id="cfPotWin">₹20</div></div>
         </div>
+        <div class="cf-streak" id="cfStreak" style="display:none;"></div>
         <div class="cf-btns">
             <button type="button" class="cf-cancel" onclick="closeConfirm()">Cancel</button>
-            <button type="button" class="cf-go" id="cfGoBtn" onclick="placeBet()"><i class="fas fa-check-circle"></i> Confirm Bet</button>
+            <button type="button" class="cf-go red" id="cfGoBtn" onclick="placeBet()">Confirm Bet</button>
         </div>
     </div>
 </div>
@@ -611,9 +492,9 @@
 <div class="result-overlay" id="resultOverlay">
     <div class="result-box" id="resultBox">
         <div class="res-emoji" id="resEmoji"></div>
-        <div class="res-title" id="resTitle"></div>
+        <div class="res-title" id="resTitle">YOU WON</div>
         <div class="res-colors" id="resColors"></div>
-        <div class="res-amount" id="resAmount"></div>
+        <div class="res-amount" id="resAmount">+₹0</div>
         <div class="res-msg" id="resMsg"></div>
         <div class="res-nearmiss" id="resNearMiss" style="display:none;"></div>
         <div class="res-streak" id="resStreak" style="display:none;"></div>
@@ -628,523 +509,226 @@
 
 {% block scripts %}
 <script>
-let MODE = 'fast';
-let currentRound = null;
-let timeLeft = 60;
-let totalSeconds = 60;
-let timerInterval = null;
-let pollInterval = null;
-let betAmount = 10;
-let selectedColor = null;
-let userStreak = 0;
-let isAutoBet = false;
-let autoBetRoundsLeft = 0;
-let autoBetOriginalAmount = 0;
-let lastRoundSettled = 0;
-let soundEnabled = true;
+let MODE = 'fast', currentRound = null, timeLeft = 60, totalSeconds = 60;
+let timerInterval = null, pollInterval = null, betAmount = 10, selectedColor = null;
+let userStreak = 0, isAutoBet = false, autoBetRoundsLeft = 0, autoBetOriginalAmount = 0;
+let lastRoundSettled = 0, soundEnabled = true, prevRoundId = null;
 let sessionStats = {played:0, won:0, profit:0};
-
-const MIN_BET = {{ min_bet }};
-const MAX_BET = {{ max_bet }};
-const CIRC = 326.7;
+const MIN_BET = {{ min_bet }}, MAX_BET = {{ max_bet }}, CIRC = 326.7;
 
 const AudioCtx = window.AudioContext || window.webkitAudioContext;
 let audioCtx = null;
 function initAudio(){ if(!audioCtx && AudioCtx) audioCtx = new AudioCtx(); }
-
 function playSound(type){
-    if(!soundEnabled) return;
-    initAudio();
-    if(!audioCtx) return;
-    const ctx = audioCtx;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
+    if(!soundEnabled) return; initAudio(); if(!audioCtx) return;
+    const ctx = audioCtx, osc = ctx.createOscillator(), gain = ctx.createGain();
     osc.connect(gain); gain.connect(ctx.destination);
-    switch(type){
-        case 'bet':
-            osc.frequency.value=800;osc.type='sine';
-            gain.gain.setValueAtTime(0.15,ctx.currentTime);
-            gain.gain.exponentialRampToValueAtTime(0.01,ctx.currentTime+0.15);
-            osc.start(ctx.currentTime);osc.stop(ctx.currentTime+0.15);break;
-        case 'win':
-            [523,659,784,1047].forEach((f,i)=>{
-                const o=ctx.createOscillator(),g=ctx.createGain();
-                o.connect(g);g.connect(ctx.destination);
-                o.frequency.value=f;o.type='sine';
-                g.gain.setValueAtTime(0.12,ctx.currentTime+i*0.12);
-                g.gain.exponentialRampToValueAtTime(0.01,ctx.currentTime+i*0.12+0.3);
-                o.start(ctx.currentTime+i*0.12);o.stop(ctx.currentTime+i*0.12+0.3);
-            });break;
-        case 'lose':
-            osc.frequency.value=300;osc.type='sawtooth';
-            gain.gain.setValueAtTime(0.09,ctx.currentTime);
-            gain.gain.exponentialRampToValueAtTime(0.01,ctx.currentTime+0.35);
-            osc.start(ctx.currentTime);osc.stop(ctx.currentTime+0.35);break;
-        case 'tick':
-            osc.frequency.value=1200;osc.type='sine';
-            gain.gain.setValueAtTime(0.05,ctx.currentTime);
-            gain.gain.exponentialRampToValueAtTime(0.01,ctx.currentTime+0.05);
-            osc.start(ctx.currentTime);osc.stop(ctx.currentTime+0.05);break;
-        case 'warn':
-            osc.frequency.value=600;osc.type='square';
-            gain.gain.setValueAtTime(0.07,ctx.currentTime);
-            gain.gain.exponentialRampToValueAtTime(0.01,ctx.currentTime+0.1);
-            osc.start(ctx.currentTime);osc.stop(ctx.currentTime+0.1);break;
-        case 'streak':
-            [660,880,1100].forEach((f,i)=>{
-                const o=ctx.createOscillator(),g=ctx.createGain();
-                o.connect(g);g.connect(ctx.destination);
-                o.frequency.value=f;o.type='triangle';
-                g.gain.setValueAtTime(0.11,ctx.currentTime+i*0.1);
-                g.gain.exponentialRampToValueAtTime(0.01,ctx.currentTime+i*0.1+0.2);
-                o.start(ctx.currentTime+i*0.1);o.stop(ctx.currentTime+i*0.1+0.2);
-            });break;
-    }
+    if(type==='bet'){ osc.frequency.value=800; osc.type='sine'; gain.gain.setValueAtTime(0.14,ctx.currentTime); gain.gain.exponentialRampToValueAtTime(0.01,ctx.currentTime+0.15); osc.start(); osc.stop(ctx.currentTime+0.15); }
+    else if(type==='win'){ [523,659,784,1047].forEach((f,i)=>{ const o=ctx.createOscillator(),g=ctx.createGain(); o.connect(g); g.connect(ctx.destination); o.frequency.value=f; g.gain.setValueAtTime(0.11,ctx.currentTime+i*0.1); g.gain.exponentialRampToValueAtTime(0.01,ctx.currentTime+i*0.1+0.28); o.start(ctx.currentTime+i*0.1); o.stop(ctx.currentTime+i*0.1+0.28); }); }
+    else if(type==='lose'){ osc.frequency.value=260; osc.type='sawtooth'; gain.gain.setValueAtTime(0.08,ctx.currentTime); gain.gain.exponentialRampToValueAtTime(0.01,ctx.currentTime+0.3); osc.start(); osc.stop(ctx.currentTime+0.3); }
+    else if(type==='tick'){ osc.frequency.value=1200; gain.gain.setValueAtTime(0.04,ctx.currentTime); gain.gain.exponentialRampToValueAtTime(0.01,ctx.currentTime+0.05); osc.start(); osc.stop(ctx.currentTime+0.05); }
+    else if(type==='warn'){ osc.frequency.value=660; osc.type='triangle'; gain.gain.setValueAtTime(0.06,ctx.currentTime); gain.gain.exponentialRampToValueAtTime(0.01,ctx.currentTime+0.09); osc.start(); osc.stop(ctx.currentTime+0.09); }
 }
-
 function toggleSound(){
     soundEnabled=!soundEnabled;
-    const btn=document.getElementById('soundBtn'), icon=document.getElementById('soundIcon');
-    btn.classList.toggle('muted', !soundEnabled);
-    icon.className = soundEnabled ? 'fas fa-volume-up' : 'fas fa-volume-mute';
+    document.getElementById('soundBtn').classList.toggle('muted', !soundEnabled);
+    document.getElementById('soundIcon').className = soundEnabled ? 'fas fa-volume-up' : 'fas fa-volume-mute';
 }
-
 function gToast(msg,type='success'){
     const t=document.getElementById('gToast'), i=document.getElementById('gToastInner');
     const icons={success:'fa-check-circle',error:'fa-times-circle',info:'fa-info-circle',warning:'fa-exclamation-circle'};
     const cls={success:'gt-s',error:'gt-e',info:'gt-i',warning:'gt-w'};
     i.className='gt-inner '+(cls[type]||'gt-s');
     i.innerHTML='<i class="fas '+(icons[type]||icons.success)+'"></i> '+msg;
-    t.style.display='block';
-    setTimeout(()=>t.style.display='none',3500);
+    t.style.display='block'; setTimeout(()=>t.style.display='none',3500);
 }
-
-function showConfetti(){
-    if (window.EarnPKMotion) window.EarnPKMotion.burstConfetti();
-    const c=document.getElementById('confettiContainer');
-    c.innerHTML='';
-    const colors=['#E5B84B','#10B981','#38BDF8','#8B5CF6','#E11D48'];
-    for(let i=0;i<50;i++){
-        const p=document.createElement('div');
-        p.className='confetti';
-        p.style.left=Math.random()*100+'%';
-        p.style.background=colors[Math.floor(Math.random()*colors.length)];
-        p.style.width=(4+Math.random()*7)+'px';
-        p.style.height=(4+Math.random()*7)+'px';
-        p.style.borderRadius=Math.random()>0.5?'50%':'2px';
-        p.style.animationDuration=(1.4+Math.random()*1.8)+'s';
-        p.style.animationDelay=Math.random()*0.4+'s';
-        c.appendChild(p);
-    }
-    setTimeout(()=>c.innerHTML='',3600);
-}
-
-function showNearFlash(){
-    const f=document.getElementById('nearFlash');
-    f.classList.add('show');
-    setTimeout(()=>f.classList.remove('show'),600);
-}
+function showConfetti(){ if(window.EarnPKMotion) window.EarnPKMotion.burstConfetti(); }
+function showNearFlash(){ const f=document.getElementById('nearFlash'); f.classList.add('show'); setTimeout(()=>f.classList.remove('show'),600); }
 
 function switchMode(mode,btn){
-    MODE=mode;
-    document.querySelectorAll('.mode-btn').forEach(b=>b.classList.remove('active'));
-    btn.classList.add('active');
-    if(timerInterval) clearInterval(timerInterval);
-    if(pollInterval) clearInterval(pollInterval);
-    fetchRound();
-    pollInterval=setInterval(fetchRound,5000);
+    MODE=mode; document.querySelectorAll('.mode-btn').forEach(b=>b.classList.remove('active')); btn.classList.add('active');
+    if(timerInterval) clearInterval(timerInterval); if(pollInterval) clearInterval(pollInterval);
+    fetchRound(); pollInterval=setInterval(checkForResult,3000);
 }
-
 async function loadTicker(){
     try{
-        const r=await fetch('/api/color/ticker');
-        const d=await r.json();
-        if(!d.success) return;
-        const track=document.getElementById('tickerTrack');
-        const items=d.winners||[];
-        const doubled=[...items,...items];
-        track.innerHTML=doubled.map(w=>`<div class="tick-item"><span class="tick-name">${w.name}</span><span class="tick-won">won</span><span class="tick-amt">₹${w.amount.toLocaleString()}</span></div>`).join('');
+        const d=await (await fetch('/api/color/ticker')).json(); if(!d.success) return;
+        const items=d.winners||[], doubled=[...items,...items];
+        document.getElementById('tickerTrack').innerHTML=doubled.map(w=>`<div class="tick-item"><span class="tick-name">${w.name}</span><span class="tick-won">won</span><span class="tick-amt">₹${w.amount.toLocaleString()}</span></div>`).join('');
     }catch(e){}
 }
-
 async function fetchRound(){
     try{
-        const r=await fetch('/api/color/round?mode='+MODE);
-        const d=await r.json();
-        if(!d.success){gToast(d.message||'Game error','error');return;}
-        currentRound=d;
-        timeLeft=d.time_left;
-        totalSeconds=(MODE==='fast'?60:180);
+        const d=await (await fetch('/api/color/round?mode='+MODE)).json();
+        if(!d.success){ gToast(d.message||'Game error','error'); return; }
+        currentRound=d; timeLeft=d.time_left; totalSeconds=(MODE==='fast'?60:180);
         document.getElementById('periodNum').textContent=d.round_number;
         document.getElementById('playerCount').textContent=MODE==='fast'?'1m Fast':'3m Classic';
         document.getElementById('luckyBadge').style.display=d.is_lucky?'block':'none';
-        renderHistory(d.history||[]);
-        calculateTrends(d.history||[]);
-        renderMyBets(d.user_bets||[]);
-        if(d.last_bet && d.last_bet.round_number && d.last_bet.round_number !== lastRoundSettled){
-            lastRoundSettled = d.last_bet.round_number;
-        }
-        updateBettingState();
-        startTimer();
+        renderHistory(d.history||[]); calculateTrends(d.history||[]); renderMyBets(d.user_bets||[]);
+        if(d.last_bet && d.last_bet.round_number) lastRoundSettled=d.last_bet.round_number;
+        updateBettingState(); startTimer();
     }catch(e){}
 }
-
 function startTimer(){
-    if(timerInterval) clearInterval(timerInterval);
-    updateTimerDisplay();
+    if(timerInterval) clearInterval(timerInterval); updateTimerDisplay();
     timerInterval=setInterval(()=>{
         timeLeft--;
-        if(timeLeft<=0){
-            clearInterval(timerInterval);
-            timeLeft=0;
-            updateTimerDisplay();
-            setTimeout(()=>{ fetchRound(); },2000);
-            return;
-        }
+        if(timeLeft<=0){ clearInterval(timerInterval); timeLeft=0; updateTimerDisplay(); setTimeout(fetchRound,1800); return; }
         updateTimerDisplay();
         if(timeLeft<=5 && timeLeft>0) playSound('warn');
     },1000);
 }
-
 function updateTimerDisplay(){
     const num=document.getElementById('timerNum'), prog=document.getElementById('timerProg'), glow=document.getElementById('timerGlow'), section=document.getElementById('timerSection');
-    num.textContent=timeLeft;
-    const pct=timeLeft/totalSeconds, offset=CIRC*(1-pct);
-    prog.style.strokeDashoffset=offset;
-    glow.style.strokeDashoffset=offset;
-    if(timeLeft<=10){
-        section.classList.add('timer-warn');
-        prog.style.stroke='#EF4444'; glow.style.stroke='#EF4444';
-    } else if(timeLeft<=20){
-        prog.style.stroke='#F59E0B'; glow.style.stroke='#F59E0B';
-        section.classList.remove('timer-warn');
-    } else {
-        prog.style.stroke='#E5B84B'; glow.style.stroke='#E5B84B';
-        section.classList.remove('timer-warn');
-    }
+    num.textContent=timeLeft; num.classList.remove('t-tick-bump'); void num.offsetWidth; num.classList.add('t-tick-bump'); setTimeout(()=>num.classList.remove('t-tick-bump'),180);
+    const pct=Math.max(0,timeLeft/totalSeconds), offset=CIRC*(1-pct);
+    prog.style.strokeDashoffset=offset; glow.style.strokeDashoffset=offset;
+    if(timeLeft<=10){ section.classList.add('timer-warn'); prog.style.stroke='#DC2626'; glow.style.stroke='#DC2626'; }
+    else if(timeLeft<=20){ prog.style.stroke='#D97706'; glow.style.stroke='#D97706'; section.classList.remove('timer-warn'); }
+    else { prog.style.stroke='#1D4ED8'; glow.style.stroke='#1D4ED8'; section.classList.remove('timer-warn'); }
     updateBettingState();
 }
-
 function updateBettingState(){
-    const grid=document.getElementById('colorGrid'), bar=document.getElementById('closedBar');
-    if(timeLeft<=5){ grid.classList.add('locked'); bar.style.display='flex'; }
-    else { grid.classList.remove('locked'); bar.style.display='none'; }
+    const grid=document.getElementById('colorGrid'), bar=document.getElementById('closedBar'), reel=document.getElementById('drawReel');
+    if(timeLeft<=5){ grid.classList.add('locked'); bar.style.display='flex'; reel.classList.add('show'); }
+    else { grid.classList.remove('locked'); bar.style.display='none'; reel.classList.remove('show'); }
 }
-
 function renderHistory(history){
-    const strip=document.getElementById('historyStrip'), histList=document.getElementById('gameHistoryList');
-    const codeMap={red:'R',green:'G',violet:'V'};
+    const strip=document.getElementById('historyStrip'), histList=document.getElementById('gameHistoryList'), codeMap={red:'R',green:'G',violet:'V'};
     strip.innerHTML=history.map(h=>`<div class="h-dot ${h.color}">${codeMap[h.color]||'?'}</div>`).join('');
-    if(history.length===0){
-        histList.innerHTML='<div class="empty-state"><i class="fas fa-dice"></i>No rounds yet</div>';
-    } else {
-        histList.innerHTML=history.map(h=>`
-            <div class="gh-item ${h.color}">
-                <div class="ghi-left">
-                    <div class="ghi-dot ${h.color}"></div>
-                    <div>
-                        <div class="ghi-color">${h.color.toUpperCase()}</div>
-                        <div class="ghi-round">#${h.round}</div>
-                    </div>
-                </div>
-                <div class="ghi-time">${h.color==='violet'?'4.5×':'2×'}</div>
-            </div>
-        `).join('');
-    }
+    histList.innerHTML=!history.length ? '<div style="text-align:center;padding:24px;color:var(--ink-subtle);font-size:13px;">No rounds yet</div>' :
+        history.map(h=>`<div class="gh-item"><div class="ghi-left"><div class="ghi-dot ${h.color}"></div><div><div class="ghi-color">${h.color.toUpperCase()}</div><div class="ghi-round">#${h.round}</div></div></div><div class="ghi-time">${h.color==='violet'?'4.5×':'2×'}</div></div>`).join('');
 }
-
 function calculateTrends(history){
-    const counts={red:0,green:0,violet:0};
+    const counts={red:0,green:0,violet:0}, total=history.length||1;
     history.forEach(h=>counts[h.color]=(counts[h.color]||0)+1);
-    const total=history.length||1;
-    ['red','green','violet'].forEach(c=>{
-        const el=document.getElementById('trend'+c.charAt(0).toUpperCase()+c.slice(1));
-        if(el) el.textContent=Math.round(counts[c]/total*100)+'% recent';
-    });
+    ['red','green','violet'].forEach(c=>{ const el=document.getElementById('trend'+c[0].toUpperCase()+c.slice(1)); if(el) el.textContent=Math.round(counts[c]/total*100)+'% recent'; });
 }
-
 function renderMyBets(bets){
     const section=document.getElementById('myBetsSection'), list=document.getElementById('myBetsList');
-    if(!bets||bets.length===0){
-        section.classList.remove('show');
-        ['Red','Green','Violet'].forEach(c=>{ document.getElementById('myBet'+c).style.display='none'; });
-        return;
-    }
+    if(!bets||!bets.length){ section.classList.remove('show'); ['Red','Green','Violet'].forEach(c=>document.getElementById('myBet'+c).style.display='none'); return; }
     section.classList.add('show');
-    list.innerHTML=bets.map(b=>`
-        <div class="mb-item">
-            <div class="mb-color"><div class="mb-dot ${b.color}"></div> ${b.color.toUpperCase()}</div>
-            <div class="mb-right">
-                <div class="mb-bet">Stake: ₹${b.amount.toLocaleString()}</div>
-                <div class="mb-pot">Payout: ₹${b.potential.toLocaleString()}</div>
-                <span class="mb-wait">Pending</span>
-            </div>
-        </div>
-    `).join('');
-    ['Red','Green','Violet'].forEach(c=>{
-        const el=document.getElementById('myBet'+c), bet=bets.find(b=>b.color===c.toLowerCase());
-        if(bet){ el.textContent='₹'+bet.amount; el.style.display='block'; }
-        else { el.style.display='none'; }
-    });
+    list.innerHTML=bets.map(b=>`<div class="mb-item"><div class="mb-color"><div class="mb-dot ${b.color}"></div>${b.color.toUpperCase()}</div><div class="mb-right"><div class="mb-bet">Stake: ₹${b.amount.toLocaleString()}</div><div class="mb-pot">Est: ₹${b.potential.toLocaleString()}</div><span class="mb-wait">Pending</span></div></div>`).join('');
+    ['Red','Green','Violet'].forEach(c=>{ const el=document.getElementById('myBet'+c), bet=bets.find(b=>b.color===c.toLowerCase()); if(bet){el.textContent='₹'+bet.amount;el.style.display='block';}else el.style.display='none'; });
 }
-
-function setChip(val,btn){
-    betAmount=val;
-    document.getElementById('betAmt').value=val;
-    document.querySelectorAll('.chip').forEach(c=>c.classList.remove('on'));
-    btn.classList.add('on');
-}
-
-document.getElementById('betAmt').addEventListener('input',function(){
-    betAmount=parseFloat(this.value)||0;
-    document.querySelectorAll('.chip').forEach(c=>c.classList.remove('on'));
-});
+function setChip(val,btn){ betAmount=val; document.getElementById('betAmt').value=val; document.querySelectorAll('.chip').forEach(c=>c.classList.remove('on')); btn.classList.add('on'); playSound('tick'); }
+document.getElementById('betAmt').addEventListener('input',function(){ betAmount=parseFloat(this.value)||0; document.querySelectorAll('.chip').forEach(c=>c.classList.remove('on')); });
 
 function pickColor(color){
-    if(timeLeft<=5){gToast('Entries closed for this round','warning');return;}
-    selectedColor=color;
-    betAmount=parseFloat(document.getElementById('betAmt').value)||10;
-    if(betAmount<MIN_BET){gToast('Min bet ₹'+MIN_BET,'error');return;}
-    if(betAmount>MAX_BET){gToast('Max bet ₹'+MAX_BET,'error');return;}
+    if(timeLeft<=5){ gToast('Entries closed for this round','warning'); return; }
+    selectedColor=color; betAmount=parseFloat(document.getElementById('betAmt').value)||10;
+    if(betAmount<MIN_BET){ gToast('Min bet ₹'+MIN_BET,'error'); return; }
+    if(betAmount>MAX_BET){ gToast('Max bet ₹'+MAX_BET,'error'); return; }
     playSound('tick');
-
-    const iconMap={red:'● RED',green:'● GREEN',violet:'● VIOLET'};
-    const multMap={red:2,green:2,violet:4.5};
-    const mult=multMap[color], potential=betAmount*mult;
-
-    document.getElementById('cfEmoji').innerHTML=`<span style="display:inline-block;width:32px;height:32px;border-radius:50%;background:${color==='red'?'#E11D48':color==='green'?'#10B981':'#8B5CF6'}"></span>`;
-    document.getElementById('cfColor').textContent=color.toUpperCase();
-    document.getElementById('cfColor').className='cf-color '+color;
+    const mult=color==='violet'?4.5:2, potential=betAmount*mult, hex={red:'#DC2626',green:'#059669',violet:'#7C3AED'};
+    document.getElementById('cfEmoji').innerHTML=`<span style="display:inline-block;width:34px;height:34px;border-radius:50%;background:${hex[color]};box-shadow:0 6px 14px ${hex[color]}55"></span>`;
+    document.getElementById('cfColor').textContent=color.toUpperCase(); document.getElementById('cfColor').className='cf-color '+color;
     document.getElementById('cfMult').textContent='Multiplier '+mult+'×';
     document.getElementById('cfBetAmt').textContent='₹'+betAmount.toLocaleString();
     document.getElementById('cfPotWin').textContent='₹'+potential.toLocaleString();
-    document.getElementById('confirmBox').className='confirm-box '+color;
     document.getElementById('cfGoBtn').className='cf-go '+color;
     document.getElementById('cfGoBtn').innerHTML='<i class="fas fa-check-circle"></i> Confirm Bet';
     document.getElementById('cfGoBtn').disabled=false;
-
-    if(userStreak>=2){
-        document.getElementById('cfStreak').style.display='block';
-        document.getElementById('cfStreak').textContent=userStreak+' win streak — bonus active!';
-    } else {
-        document.getElementById('cfStreak').style.display='none';
-    }
+    document.getElementById('cfStreak').style.display=userStreak>=2?'block':'none';
+    if(userStreak>=2) document.getElementById('cfStreak').textContent=userStreak+' win streak — bonus active!';
     document.getElementById('confirmOverlay').classList.add('show');
 }
-
-function closeConfirm(){
-    document.getElementById('confirmOverlay').classList.remove('show');
-    selectedColor=null;
-}
+function closeConfirm(){ document.getElementById('confirmOverlay').classList.remove('show'); selectedColor=null; }
 
 async function placeBet(){
     if(!selectedColor||!betAmount) return;
-    const btn=document.getElementById('cfGoBtn');
-    btn.disabled=true;
-    btn.innerHTML='<i class="fas fa-spinner fa-spin"></i> Placing...';
+    const btn=document.getElementById('cfGoBtn'); btn.disabled=true; btn.innerHTML='<i class="fas fa-spinner fa-spin"></i> Placing...';
     try{
-        const r=await fetch('/api/color/bet',{
-            method:'POST', headers:{'Content-Type':'application/json'},
-            body:JSON.stringify({color:selectedColor,amount:betAmount,mode:MODE})
-        });
-        const d=await r.json();
+        const d=await (await fetch('/api/color/bet',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({color:selectedColor,amount:betAmount,mode:MODE})})).json();
         if(d.success){
-            playSound('bet');
-            gToast(d.message,'success');
+            playSound('bet'); gToast(d.message,'success');
             document.getElementById('balNum').textContent=Math.floor(d.new_balance);
-            closeConfirm();
-            fetchRound();
-            sessionStats.played++;
-            document.getElementById('statPlayed').textContent=sessionStats.played;
-        } else {
-            gToast(d.message||'Bet failed','error');
-            btn.disabled=false;
-            btn.innerHTML='<i class="fas fa-check-circle"></i> Confirm Bet';
-        }
-    }catch(e){
-        gToast('Connection error','error');
-        btn.disabled=false;
-        btn.innerHTML='<i class="fas fa-check-circle"></i> Confirm Bet';
-    }
+            closeConfirm(); fetchRound(); sessionStats.played++; document.getElementById('statPlayed').textContent=sessionStats.played;
+        } else { gToast(d.message||'Bet failed','error'); btn.disabled=false; btn.innerHTML='<i class="fas fa-check-circle"></i> Confirm Bet'; }
+    }catch(e){ gToast('Connection error','error'); btn.disabled=false; btn.innerHTML='<i class="fas fa-check-circle"></i> Confirm Bet'; }
 }
 
 function showResult(data){
     if(!data) return;
-    const isWin=data.won;
-    const colorNames={red:'Red',green:'Green',violet:'Violet'};
-    const box=document.getElementById('resultBox'), overlay=document.getElementById('resultOverlay');
-
-    if(isWin){
+    const names={red:'Red',green:'Green',violet:'Violet'}, hex={red:'#DC2626',green:'#059669',violet:'#7C3AED'};
+    if(data.won){
         playSound('win'); showConfetti(); userStreak++;
+        if(window.EarnPKMotion) window.EarnPKMotion.floatPayout('+₹'+Math.floor(data.win_amount).toLocaleString(), '#059669');
         document.getElementById('streakCount').textContent=userStreak;
-        box.className='result-box win';
         document.getElementById('resEmoji').innerHTML='<i class="fas fa-trophy" style="color:var(--mint)"></i>';
-        document.getElementById('resTitle').textContent='YOU WON';
-        document.getElementById('resTitle').className='res-title win';
-        document.getElementById('resAmount').textContent='+₹'+Math.floor(data.win_amount).toLocaleString();
-        document.getElementById('resAmount').className='res-amount win';
-        document.getElementById('resMsg').textContent='Winning color: '+colorNames[data.winning];
-        if(userStreak>=3){
-            playSound('streak');
-            document.getElementById('resStreak').style.display='block';
-            document.getElementById('resStreak').textContent=userStreak+' Win Streak Bonus';
-        } else { document.getElementById('resStreak').style.display='none'; }
+        document.getElementById('resTitle').textContent='YOU WON'; document.getElementById('resTitle').className='res-title win';
+        document.getElementById('resAmount').textContent='+₹'+Math.floor(data.win_amount).toLocaleString(); document.getElementById('resAmount').className='res-amount win';
+        document.getElementById('resMsg').textContent='Winning color: '+names[data.winning];
+        document.getElementById('resStreak').style.display=userStreak>=3?'block':'none';
+        if(userStreak>=3) document.getElementById('resStreak').textContent=userStreak+' Win Streak Bonus';
         document.getElementById('resNearMiss').style.display='none';
         sessionStats.won++; sessionStats.profit+=data.win_amount;
         document.getElementById('statWon').textContent=sessionStats.won;
         document.getElementById('statProfit').textContent='₹'+Math.floor(sessionStats.profit).toLocaleString();
-        if(isAutoBet && document.getElementById('abStopWin').value==='yes'){
-            stopAutoBet(); gToast('Auto-play paused on win','info');
-        }
+        if(isAutoBet && document.getElementById('abStopWin').value==='yes'){ stopAutoBet(); gToast('Auto-play paused on win','info'); }
     } else {
-        playSound('lose'); userStreak=0;
-        document.getElementById('streakCount').textContent=0;
-        box.className='result-box lose';
-        document.getElementById('resEmoji').innerHTML='<i class="fas fa-times-circle" style="color:#FCA5A5"></i>';
-        document.getElementById('resTitle').textContent='Round Closed';
-        document.getElementById('resTitle').className='res-title lose';
-        document.getElementById('resAmount').textContent='-₹'+Math.floor(data.amount).toLocaleString();
-        document.getElementById('resAmount').className='res-amount lose';
-        document.getElementById('resMsg').textContent='Winning color: '+colorNames[data.winning];
+        playSound('lose'); userStreak=0; document.getElementById('streakCount').textContent=0;
+        document.getElementById('resEmoji').innerHTML='<i class="fas fa-circle-xmark" style="color:var(--crimson)"></i>';
+        document.getElementById('resTitle').textContent='Round Closed'; document.getElementById('resTitle').className='res-title lose';
+        document.getElementById('resAmount').textContent='-₹'+Math.floor(data.amount).toLocaleString(); document.getElementById('resAmount').className='res-amount lose';
+        document.getElementById('resMsg').textContent='Winning color: '+names[data.winning];
         document.getElementById('resStreak').style.display='none';
-        sessionStats.profit-=data.amount;
-        document.getElementById('statProfit').textContent='₹'+Math.floor(sessionStats.profit).toLocaleString();
-        const nearMissMap={red:'green',green:'red'};
-        if(nearMissMap[data.color]===data.winning || data.color==='violet'){
-            showNearFlash();
-            document.getElementById('resNearMiss').style.display='block';
-            document.getElementById('resNearMiss').textContent='Close call — picked '+colorNames[data.color]+', result was '+colorNames[data.winning];
-            box.className='result-box near';
-            document.getElementById('resTitle').textContent='Close Call';
-            document.getElementById('resTitle').className='res-title near';
-        } else { document.getElementById('resNearMiss').style.display='none'; }
-
-        if(isAutoBet && document.getElementById('abMartingale').value==='yes'){
-            betAmount=Math.min(MAX_BET, betAmount*2);
-            document.getElementById('betAmt').value=betAmount;
-        }
+        sessionStats.profit-=data.amount; document.getElementById('statProfit').textContent='₹'+Math.floor(sessionStats.profit).toLocaleString();
+        if((data.color==='red'&&data.winning==='green')||(data.color==='green'&&data.winning==='red')||data.color==='violet'){
+            showNearFlash(); document.getElementById('resNearMiss').style.display='block';
+            document.getElementById('resNearMiss').textContent='Close call — picked '+names[data.color]+', result was '+names[data.winning];
+            document.getElementById('resTitle').textContent='Close Call'; document.getElementById('resTitle').className='res-title near';
+        } else document.getElementById('resNearMiss').style.display='none';
+        if(isAutoBet && document.getElementById('abMartingale').value==='yes'){ betAmount=Math.min(MAX_BET,betAmount*2); document.getElementById('betAmt').value=betAmount; }
     }
-    const hex={red:'#E11D48',green:'#10B981',violet:'#8B5CF6'};
-    document.getElementById('resColors').innerHTML=['red','green','violet'].map(c=>`<div class="res-dot ${c} ${c===data.winning?'winning':''}" style="background:${hex[c]};"></div>`).join('');
-    overlay.classList.add('show');
+    document.getElementById('resColors').innerHTML=['red','green','violet'].map(c=>`<div class="res-dot ${c===data.winning?'winning':''}" style="background:${hex[c]};"></div>`).join('');
+    document.getElementById('resultOverlay').classList.add('show');
 }
-
 function closeResult(){
     document.getElementById('resultOverlay').classList.remove('show');
-    if(isAutoBet && autoBetRoundsLeft>0){
-        autoBetRoundsLeft--;
-        if(autoBetRoundsLeft<=0){ stopAutoBet(); gToast('Auto-play finished','info'); }
-    }
+    if(isAutoBet && autoBetRoundsLeft>0){ autoBetRoundsLeft--; if(autoBetRoundsLeft<=0){ stopAutoBet(); gToast('Auto-play finished','info'); } }
 }
-
-let prevRoundId=null;
 async function checkForResult(){
     try{
-        const r=await fetch('/api/color/round?mode='+MODE);
-        const d=await r.json();
-        if(!d.success) return;
-        if(d.last_bet && prevRoundId && d.last_bet.round_number && d.round_id !== prevRoundId){
-            showResult(d.last_bet);
-        }
-        prevRoundId=d.round_id;
-        currentRound=d;
-        timeLeft=d.time_left;
+        const d=await (await fetch('/api/color/round?mode='+MODE)).json(); if(!d.success) return;
+        if(d.last_bet && prevRoundId && d.last_bet.round_number && d.round_id !== prevRoundId) showResult(d.last_bet);
+        prevRoundId=d.round_id; currentRound=d; timeLeft=d.time_left;
         document.getElementById('periodNum').textContent=d.round_number;
         document.getElementById('luckyBadge').style.display=d.is_lucky?'block':'none';
-        renderHistory(d.history||[]);
-        calculateTrends(d.history||[]);
-        renderMyBets(d.user_bets||[]);
+        renderHistory(d.history||[]); calculateTrends(d.history||[]); renderMyBets(d.user_bets||[]);
         if(d.user_balance) document.getElementById('balNum').textContent=Math.floor(d.user_balance);
-        if(isAutoBet && autoBetRoundsLeft>0 && timeLeft>10 && timeLeft<totalSeconds-5){ executeAutoBet(); }
+        if(isAutoBet && autoBetRoundsLeft>0 && timeLeft>10 && timeLeft<totalSeconds-5) executeAutoBet();
     }catch(e){}
 }
-
-function toggleAutoBet(){
-    const toggle=document.getElementById('autoBetToggle'), settings=document.getElementById('abSettings');
-    if(toggle.checked) settings.classList.add('show');
-    else { settings.classList.remove('show'); stopAutoBet(); }
-}
-function startAutoBet(){
-    isAutoBet=true;
-    autoBetRoundsLeft=parseInt(document.getElementById('abRounds').value)||5;
-    autoBetOriginalAmount=betAmount;
-    gToast('Auto-play enabled for '+autoBetRoundsLeft+' rounds','info');
-}
-function stopAutoBet(){
-    isAutoBet=false; autoBetRoundsLeft=0;
-    document.getElementById('autoBetToggle').checked=false;
-    document.getElementById('abSettings').classList.remove('show');
-    betAmount=autoBetOriginalAmount||betAmount;
-}
+function toggleAutoBet(){ const t=document.getElementById('autoBetToggle'), s=document.getElementById('abSettings'); if(t.checked) s.classList.add('show'); else { s.classList.remove('show'); stopAutoBet(); } }
+function startAutoBet(){ isAutoBet=true; autoBetRoundsLeft=parseInt(document.getElementById('abRounds').value)||5; autoBetOriginalAmount=betAmount; gToast('Auto-play enabled for '+autoBetRoundsLeft+' rounds','info'); }
+function stopAutoBet(){ isAutoBet=false; autoBetRoundsLeft=0; document.getElementById('autoBetToggle').checked=false; document.getElementById('abSettings').classList.remove('show'); betAmount=autoBetOriginalAmount||betAmount; }
 async function executeAutoBet(){
-    let color=document.getElementById('abColor').value;
-    if(color==='random') color=['red','green','violet'][Math.floor(Math.random()*3)];
+    let color=document.getElementById('abColor').value; if(color==='random') color=['red','green','violet'][Math.floor(Math.random()*3)];
     try{
-        const r=await fetch('/api/color/bet',{
-            method:'POST', headers:{'Content-Type':'application/json'},
-            body:JSON.stringify({color:color,amount:betAmount,mode:MODE})
-        });
-        const d=await r.json();
-        if(d.success){
-            playSound('bet');
-            gToast('Auto-bet ₹'+betAmount+' on '+color.toUpperCase(),'info');
-            if(d.new_balance) document.getElementById('balNum').textContent=Math.floor(d.new_balance);
-            sessionStats.played++;
-            document.getElementById('statPlayed').textContent=sessionStats.played;
-            fetchRound();
-        } else { gToast('Auto-bet paused: '+d.message,'error'); stopAutoBet(); }
+        const d=await (await fetch('/api/color/bet',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({color,amount:betAmount,mode:MODE})})).json();
+        if(d.success){ playSound('bet'); gToast('Auto-bet ₹'+betAmount+' on '+color.toUpperCase(),'info'); if(d.new_balance) document.getElementById('balNum').textContent=Math.floor(d.new_balance); sessionStats.played++; document.getElementById('statPlayed').textContent=sessionStats.played; fetchRound(); }
+        else { gToast('Auto-bet paused: '+d.message,'error'); stopAutoBet(); }
     }catch(e){ stopAutoBet(); }
 }
-
-function showStreakInfo(){
-    if(userStreak>=3) gToast(userStreak+' win streak active (2× multiplier)','info');
-    else gToast('Win '+(3-userStreak)+' more round(s) to unlock 2× streak multiplier','info');
-}
-
+function showStreakInfo(){ gToast(userStreak>=3 ? userStreak+' win streak active (2× multiplier)' : 'Win '+(3-userStreak)+' more round(s) to unlock 2× streak multiplier','info'); }
 function switchTab(tab,btn){
-    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
-    document.querySelectorAll('.tab-content').forEach(c=>c.classList.remove('active'));
-    btn.classList.add('active');
-    const el=document.getElementById('tab-'+tab);
-    el.classList.add('active');
-    if (window.EarnPKMotion) window.EarnPKMotion.animateSection(el);
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active')); document.querySelectorAll('.tab-content').forEach(c=>c.classList.remove('active'));
+    btn.classList.add('active'); const el=document.getElementById('tab-'+tab); el.classList.add('active');
+    if(window.EarnPKMotion) window.EarnPKMotion.animateSection(el);
     if(tab==='mybets') loadMyBetHistory();
 }
-
 async function loadMyBetHistory(){
     try{
-        const r=await fetch('/api/color/my_bets?mode='+MODE);
-        const d=await r.json();
-        if(!d.success) return;
-        const list=document.getElementById('betHistoryList');
-        if(!d.bets||d.bets.length===0){
-            list.innerHTML='<div class="empty-state"><i class="fas fa-receipt"></i>No bets placed yet</div>';
-            return;
-        }
-        const hex={red:'#E11D48',green:'#10B981',violet:'#8B5CF6'};
-        list.innerHTML=d.bets.map(b=>`
-            <div class="bh-item ${b.status}">
-                <div class="bhi-left">
-                    <div class="bhi-dot" style="background:${hex[b.color]||'#64748B'};"></div>
-                    <div>
-                        <div style="font-size:12px;font-weight:800;">${b.color.toUpperCase()}</div>
-                        <div style="font-size:11px;color:var(--ink-subtle);font-family:'JetBrains Mono',monospace;">#${b.round_number}</div>
-                    </div>
-                </div>
-                <div class="bhi-right">
-                    <div class="bhi-amt ${b.status}">${b.status==='won'?'+':'−'}₹${Math.floor(b.status==='won'?b.actual_win:b.amount).toLocaleString()}</div>
-                    <div class="bhi-status" style="color:${b.status==='won'?'var(--mint)':'var(--crimson)'};">${b.status.toUpperCase()}</div>
-                </div>
-            </div>
-        `).join('');
+        const d=await (await fetch('/api/color/my_bets?mode='+MODE)).json(); if(!d.success) return;
+        const list=document.getElementById('betHistoryList'), hex={red:'#DC2626',green:'#059669',violet:'#7C3AED'};
+        if(!d.bets||!d.bets.length){ list.innerHTML='<div style="text-align:center;padding:24px;color:var(--ink-subtle);font-size:13px;">No bets placed yet</div>'; return; }
+        list.innerHTML=d.bets.map(b=>`<div class="bh-item"><div class="bhi-left"><div class="bhi-dot" style="background:${hex[b.color]||'#64748B'};"></div><div><div style="font-size:12px;font-weight:800;color:var(--ink);">${b.color.toUpperCase()}</div><div style="font-size:11px;color:var(--ink-subtle);font-family:'JetBrains Mono',monospace;">#${b.round_number}</div></div></div><div class="bhi-right"><div class="bhi-amt ${b.status}">${b.status==='won'?'+':'−'}₹${Math.floor(b.status==='won'?b.actual_win:b.amount).toLocaleString()}</div><div class="bhi-status" style="color:${b.status==='won'?'var(--mint)':'var(--crimson)'};">${b.status.toUpperCase()}</div></div></div>`).join('');
     }catch(e){}
 }
-
 async function init(){
-    await fetchRound();
-    loadTicker();
-    pollInterval=setInterval(checkForResult,3000);
-    setInterval(loadTicker,30000);
+    await fetchRound(); loadTicker(); pollInterval=setInterval(checkForResult,3000); setInterval(loadTicker,30000);
     document.getElementById('autoBetToggle').addEventListener('change',function(){ if(this.checked) startAutoBet(); });
 }
 init();
