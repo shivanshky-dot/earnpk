@@ -828,6 +828,7 @@ def init_db():
     # ════════════════════════════════════════════════════════
     defaults = [
         ('task_reward',              '20'),
+        ('task_reward_forgot',       '10'),
         ('min_withdrawal',           '120'),
         ('referral_code',            ''),
         ('maintenance_mode',         'false'),

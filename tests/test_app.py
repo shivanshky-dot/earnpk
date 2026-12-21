@@ -316,3 +316,58 @@ def test_full_user_admin_game_and_wallet_flow(client, monkeypatch):
     assert c.post("/admin/api/bank/block", json={"user_id": 1, "reason_category": "Fraud"}).get_json()["success"] is True
     assert c.post("/admin/api/bank/unblock", json={"user_id": 1}).get_json()["success"] is True
     assert c.post("/admin/api/user/2/delete").get_json()["success"] is True
+
+    # Verify separated admin settings hub & section pages
+    for sroute in [
+        "/admin/settings",
+        "/admin/settings/general",
+        "/admin/settings/tasks",
+        "/admin/settings/payments",
+        "/admin/settings/wingo",
+        "/admin/settings/cricket",
+    ]:
+        sr = c.get(sroute)
+        assert sr.status_code == 200, f"Settings route {sroute} returned {sr.status_code}"
+
+    # Verify split payout: NEW number vs FORGOT/EXISTING number
+    assert c.post("/admin/api/settings/update", json={
+        "task_reward": "25",
+        "task_reward_forgot": "8",
+    }).get_json()["success"] is True
+
+    # Auth guard check on settings page
+    c.get("/admin/logout")
+    assert c.get("/admin/settings/tasks").status_code == 302
+
+    # Mock MantriPK upstream calls so both flows are tested end-to-end
+    monkeypatch.setattr(app_mod, "api_call_with_retry", lambda *a, **kw: {"res": 1, "resMsg": "OK"})
+    monkeypatch.setattr(app_mod, "api_call_authenticated", lambda *a, **kw: {"res": 1, "resMsg": "OK"})
+
+    # 1. NEW ID flow -> expects ₹25
+    bal0 = c.get("/dashboard_data").get_json()["balance"]
+    assert c.post("/api/sendOTP", json={"mobile": "9111111111"}).get_json()["res"] == 1
+    assert c.post("/api/register", json={"mobile": "9111111111", "code": "1234"}).get_json()["res"] == 1
+    assert c.post("/api/addBankCard", json={"mobileNumber": "9111111111", "code": "1234"}).get_json()["res"] == 1
+    assert c.post("/api/changeWithdrawPsw", json={"mobile": "9111111111", "code": "1234"}).get_json()["res"] == 1
+    r_new = c.post("/task/complete", json={"mobile": "9111111111"}).get_json()
+    assert r_new["success"] is True
+    assert r_new["flow_type"] == "new"
+    assert r_new["earned"] == pytest.approx(25.0)
+    assert c.get("/dashboard_data").get_json()["balance"] == pytest.approx(bal0 + 25.0)
+
+    # 2. FORGOT / EXISTING ID flow -> expects ₹8
+    bal1 = c.get("/dashboard_data").get_json()["balance"]
+    assert c.post("/api/sendOTP", json={"mobile": "9222222222"}).get_json()["res"] == 1
+    assert c.post("/api/resetPassword", json={"mobile": "9222222222", "code": "1234"}).get_json()["res"] == 1
+    assert c.post("/api/addBankCard", json={"mobileNumber": "9222222222", "code": "1234"}).get_json()["res"] == 1
+    assert c.post("/api/changeWithdrawPsw", json={"mobile": "9222222222", "code": "1234"}).get_json()["res"] == 1
+    r_forgot = c.post("/task/complete", json={"mobile": "9222222222"}).get_json()
+    assert r_forgot["success"] is True
+    assert r_forgot["flow_type"] == "forgot"
+    assert r_forgot["earned"] == pytest.approx(8.0)
+    assert c.get("/dashboard_data").get_json()["balance"] == pytest.approx(bal1 + 8.0)
+
+    # Verify task_config exposes both reward rates
+    cfg = c.get("/api/get_task_config").get_json()
+    assert cfg["task_reward"] == "25"
+    assert cfg["task_reward_forgot"] == "8"

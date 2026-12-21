@@ -419,12 +419,40 @@ def mark_step_done(mobile, step_name, api_response):
             'step2_verified': False,
             'step3_bank_added': False,
             'step4_password_set': False,
+            'flow_type': 'new',
             'created_at': time.time()
         }
     steps[clean_mobile][step_name] = True
     session['task_steps'] = steps
     session.modified = True
     return True
+
+def set_task_flow_type(mobile, flow_type):
+    if not mobile or flow_type not in ('new', 'forgot'):
+        return
+    steps = get_task_steps()
+    clean_mobile = mobile.replace('+91', '').replace('+', '').strip()
+    if clean_mobile not in steps:
+        steps[clean_mobile] = {
+            'step1_otp_sent': False,
+            'step2_verified': False,
+            'step3_bank_added': False,
+            'step4_password_set': False,
+            'flow_type': flow_type,
+            'created_at': time.time()
+        }
+    else:
+        steps[clean_mobile]['flow_type'] = flow_type
+    session['task_steps'] = steps
+    session.modified = True
+
+def get_task_flow_type(mobile):
+    if not mobile:
+        return 'new'
+    steps = get_task_steps()
+    clean_mobile = mobile.replace('+91', '').replace('+', '').strip()
+    ft = (steps.get(clean_mobile) or {}).get('flow_type', 'new')
+    return 'forgot' if ft == 'forgot' else 'new'
 
 def verify_all_steps_done(mobile):
     if not mobile:
@@ -572,6 +600,7 @@ def index():
         valid_refs = count_valid_referrals(session['user_id'])
         settings = {
             'task_reward': get_setting('task_reward', '20'),
+            'task_reward_forgot': get_setting('task_reward_forgot', get_setting('task_reward', '20')),
             'min_withdrawal': get_setting('min_withdrawal', '120'),
             'announcement': get_setting('announcement', ''),
             'referral_signup_bonus': get_setting('referral_signup_bonus', '10'),
@@ -829,10 +858,12 @@ def referral_data():
 @app.route('/api/get_task_config')
 @login_required
 def get_task_config():
+    new_reward = get_setting('task_reward', '20')
     return jsonify({
         'password': get_setting('task_account_password', 'quantum'),
         'referral': get_setting('referral_code', ''),
-        'task_reward': get_setting('task_reward', '20'),
+        'task_reward': new_reward,
+        'task_reward_forgot': get_setting('task_reward_forgot', new_reward),
     })
 
 @app.route('/api/check_mobile', methods=['POST'])
@@ -904,6 +935,7 @@ def api_register():
         result = api_call_with_retry(f"{BASE_URL}/user/regist", params, max_retries=3, delay=2)
         if result.get('res') == 1 or result.get('res') == '1':
             mark_step_done(mobile, 'step2_verified', result)
+            set_task_flow_type(mobile, 'new')
         return jsonify(result)
     except Exception as e:
         return jsonify({"res": 0, "resMsg": "Registration failed"})
@@ -922,6 +954,7 @@ def api_reset_password():
                                      max_retries=3, delay=2)
         if result.get('res') == 1 or result.get('res') == '1':
             mark_step_done(mobile, 'step2_verified', result)
+            set_task_flow_type(mobile, 'forgot')
         return jsonify(result)
     except Exception as e:
         return jsonify({"res": 0, "resMsg": "Reset failed"})
@@ -1014,7 +1047,14 @@ def task_complete():
         all_done, msg = verify_all_steps_done(mobile)
         if not all_done:
             return jsonify({'success': False, 'message': 'Please complete all steps. ' + msg})
-        reward = safe_float(get_setting('task_reward', '20'))
+        flow_type = get_task_flow_type(mobile)
+        base_reward = get_setting('task_reward', '20')
+        if flow_type == 'forgot':
+            reward = safe_float(get_setting('task_reward_forgot', base_reward))
+            flow_label = 'Forgot / Existing ID'
+        else:
+            reward = safe_float(base_reward)
+            flow_label = 'New ID'
         conn = get_db(); cur = conn.cursor()
         clean = mobile.replace('+91', '').replace('+', '').strip()
         cur.execute('SELECT id FROM tasks WHERE mobile = %s OR mobile = %s',
@@ -1040,7 +1080,7 @@ def task_complete():
             logger.error(f"commission error: {ce}")
         try:
             ActivityLogger.log_safe(session['user_id'], 'task_completed',
-                                    f'Completed task for mobile +91{clean}',
+                                    f'Completed task [{flow_label}] for mobile +91{clean}',
                                     reward, task_id, None, get_client_ip())
         except Exception:
             pass
@@ -1058,7 +1098,7 @@ def task_complete():
         except Exception:
             updated_user = None
         return jsonify({
-            'success': True, 'earned': reward, 'daily_info': daily_info,
+            'success': True, 'earned': reward, 'flow_type': flow_type, 'daily_info': daily_info,
             'new_balance': round(safe_float(updated_user['balance']), 2) if updated_user else None,
             'new_tasks': updated_user['tasks_completed'] if updated_user else None,
             'total_earned': round(safe_float(updated_user['total_earned']), 2) if updated_user else None,
@@ -1552,6 +1592,216 @@ def admin_update_settings():
     except Exception as e:
         logger.error(f"admin_update_settings error: {e}")
         return jsonify({'success': False, 'message': str(e)})
+
+# ================================================================
+# DEDICATED LINKED ADMIN SETTINGS PAGES
+# ================================================================
+ADMIN_SETTINGS_SECTIONS = {
+    'general': {
+        'title': 'General & Security',
+        'icon': 'fa-sliders-h',
+        'color': '#1D4ED8',
+        'bg': '#EFF6FF',
+        'desc': 'Brand name, site announcement, support Telegram, maintenance mode, and admin password.',
+        'links': [],
+        'groups': [
+            {
+                'title': 'Platform Basics',
+                'desc': 'Core branding and public notices visible to users',
+                'keys': ['app_name', 'announcement', 'support_telegram', 'maintenance_mode', 'daily_login_bonus'],
+            }
+        ],
+    },
+    'tasks': {
+        'title': 'Account Maker (Mobile Tasks)',
+        'icon': 'fa-mobile-alt',
+        'color': '#059669',
+        'bg': '#ECFDF5',
+        'desc': 'Separate payout rates for NEW vs FORGOT/EXISTING numbers, MantriPK credentials, and linked bank card.',
+        'links': [{'label': 'Manage & Bulk Add Numbers', 'href': '/admin', 'icon': 'fa-list'}],
+        'groups': [
+            {
+                'title': 'Reward Rates (New vs Forgot ID)',
+                'desc': 'Server automatically checks whether Step 2 registered a brand-new number or reset an existing account.',
+                'keys': ['task_reward', 'task_reward_forgot', 'daily_reward_enabled', 'daily_reward_rate'],
+            },
+            {
+                'title': 'MantriPK Account Credentials',
+                'desc': 'Default login/withdraw passwords and referral code applied during OTP automation',
+                'keys': ['task_account_password', 'withdraw_password', 'referral_code'],
+            },
+            {
+                'title': 'Step 3 Linked Bank Card',
+                'desc': 'Bank & UPI details bound on external account verification',
+                'keys': ['bank_holder_name', 'bank_name', 'bank_acc_number', 'bank_ifsc_code', 'bank_upi_id', 'bank_email', 'bank_type'],
+            },
+        ],
+    },
+    'payments': {
+        'title': 'Deposits, Withdrawals & Referrals',
+        'icon': 'fa-wallet',
+        'color': '#B45309',
+        'bg': '#FFFBEB',
+        'desc': 'UPI deposit gateway, payout limits, referral commissions, and withdrawal unlock tiers.',
+        'links': [],
+        'groups': [
+            {
+                'title': 'UPI Deposit Gateway',
+                'desc': 'Beneficiary UPI QR details and deposit limits',
+                'keys': ['deposit_enabled', 'deposit_upi_id', 'deposit_upi_name', 'deposit_min_amount', 'deposit_max_amount', 'deposit_qr_image'],
+            },
+            {
+                'title': 'Withdrawal Rules & Tiers',
+                'desc': 'Payout minimums, bank guards, and referral unlock milestones',
+                'keys': ['min_withdrawal', 'bank_only_withdrawal', 'one_bank_per_user', 'withdrawal_referral_required', 'withdrawal_referral_tiers', 'withdrawal_tier_500', 'withdrawal_tier_1000', 'withdrawal_tier_2000', 'withdrawal_tier_3000', 'withdrawal_tier_5000'],
+            },
+            {
+                'title': 'Referral Program',
+                'desc': 'Signup bonuses and lifetime task commission percentage',
+                'keys': ['referral_enabled', 'referral_signup_bonus', 'referral_commission_pct', 'valid_referral_min_tasks'],
+            },
+        ],
+    },
+    'wingo': {
+        'title': 'Win Go Color Game',
+        'icon': 'fa-bullseye',
+        'color': '#7C3AED',
+        'bg': '#F5F3FF',
+        'desc': 'Bet limits, house edge, round timers, lucky rounds, live ticker, and streak settings.',
+        'links': [{'label': 'Live Win Go Bets Monitor', 'href': '/admin/bets', 'icon': 'fa-dice'}],
+        'groups': [
+            {
+                'title': 'Round Rules & Odds Controls',
+                'desc': 'Availability, stake bounds, timers, and house margin',
+                'keys': ['color_game_enabled', 'color_game_min_bet', 'color_game_max_bet', 'color_game_house_edge', 'color_game_lucky_round', 'color_game_fast_seconds', 'color_game_slow_seconds'],
+            },
+            {
+                'title': 'Ticker & Bonus Recovery',
+                'desc': 'Live winner marquee and loss/streak recovery parameters',
+                'keys': ['ticker_enabled', 'ticker_fake_winners', 'loss_recovery_500', 'loss_recovery_1000', 'loss_recovery_5000', 'streak_loss_3', 'streak_loss_5', 'streak_loss_10'],
+            },
+        ],
+    },
+    'cricket': {
+        'title': 'Live Cricket Betting',
+        'icon': 'fa-trophy',
+        'color': '#0284C7',
+        'bg': '#F0F9FF',
+        'desc': 'API key, margins, stake caps, odds boundaries, auto-suspend, and market switches.',
+        'links': [
+            {'label': 'Cricket Console', 'href': '/admin/cricket', 'icon': 'fa-trophy'},
+            {'label': 'Manage Matches', 'href': '/admin/cricket/matches', 'icon': 'fa-broadcast-tower'},
+            {'label': 'Cricket Bets', 'href': '/admin/cricket/bets', 'icon': 'fa-receipt'},
+        ],
+        'groups': [
+            {
+                'title': 'Feed & Markets',
+                'desc': 'API access, refresh cadence, and enabled markets',
+                'keys': ['cricket_enabled', 'cricket_api_key', 'cricket_use_simulation', 'cricket_refresh_seconds', 'cricket_bet_cutoff_seconds', 'cricket_match_winner_enabled', 'cricket_toss_winner_enabled', 'cricket_auto_suspend'],
+            },
+            {
+                'title': 'Risk, Margin & Exposure Caps',
+                'desc': 'House margin, stake limits, daily win caps, and odds bounds',
+                'keys': ['cricket_house_margin', 'cricket_min_bet', 'cricket_max_bet', 'cricket_max_bet_per_match', 'cricket_max_exposure_per_market', 'cricket_max_daily_win_user', 'cricket_min_odds', 'cricket_max_odds', 'cricket_new_user_boost', 'cricket_vip_penalty'],
+            },
+        ],
+    },
+}
+
+SETTING_META = {
+    'task_reward': ('New Number Reward (₹)', 'Credited when Step 2 creates a brand-new account.', 'number'),
+    'task_reward_forgot': ('Forgot / Existing Number Reward (₹)', 'Credited when Step 2 resets an already-registered account via fogetPSW.', 'number'),
+    'task_account_password': ('Account Maker Password', 'Password used when registering or resetting external accounts.', 'password'),
+    'withdraw_password': ('External Withdraw Password', 'Password set in Step 4 on external accounts.', 'password'),
+    'referral_code': ('Account Maker Referral Code', 'Recommendation code sent on new registrations.', 'text'),
+    'daily_reward_rate': ('Daily Yield Per Number (₹)', 'Daily passive payout per verified mobile number.', 'number'),
+    'deposit_upi_id': ('Deposit UPI ID', 'Shown as QR code and Copy UPI ID on Add Money page.', 'text'),
+    'deposit_upi_name': ('Deposit Payee Name', 'Beneficiary name encoded inside UPI QR string.', 'text'),
+    'cricket_api_key': ('Cricket API Key', 'Live fixture API key (leave blank if using simulation).', 'password'),
+    'bank_acc_number': ('Bank Account Number', 'External account number stored for Step 3.', 'text'),
+    'bank_ifsc_code': ('IFSC Code', 'IFSC code sent during Step 3 bank binding.', 'text'),
+    'bank_upi_id': ('Linked Bank UPI ID', 'UPI ID sent during Step 3 bank binding.', 'text'),
+    'announcement': ('Global Announcement Banner', 'Shown at the top of the user dashboard (blank hides it).', 'text'),
+    'support_telegram': ('Support Telegram URL', 'Link opened by all Support buttons.', 'text'),
+    'withdrawal_referral_tiers': ('Withdrawal Referral Tiers', 'Format: amount:refs comma-separated (e.g. 120:0,500:2,1000:5).', 'text'),
+    'valid_referral_min_tasks': ('Valid Referral Min Tasks', 'Tasks a friend must complete to count as valid.', 'number'),
+}
+
+BOOL_SETTING_KEYS = {
+    'maintenance_mode', 'referral_enabled', 'daily_reward_enabled', 'color_game_enabled',
+    'deposit_enabled', 'bank_only_withdrawal', 'one_bank_per_user', 'ticker_enabled',
+    'ticker_fake_winners', 'withdrawal_referral_required', 'cricket_enabled',
+    'cricket_new_user_boost', 'cricket_vip_penalty', 'cricket_auto_suspend',
+    'cricket_match_winner_enabled', 'cricket_toss_winner_enabled', 'cricket_use_simulation',
+}
+
+def _load_all_settings_map():
+    conn = get_db(); cur = conn.cursor()
+    cur.execute('SELECT key, value FROM admin_settings ORDER BY key')
+    rows = cur.fetchall()
+    cur.close(); conn.close()
+    smap = {r['key']: r['value'] for r in rows}
+    # Ensure split reward key always appears cleanly even on older DBs
+    if 'task_reward_forgot' not in smap:
+        smap['task_reward_forgot'] = smap.get('task_reward', '20')
+    return smap
+
+def _build_setting_field(key, val):
+    label, hint, ftype = SETTING_META.get(
+        key, (key.replace('_', ' ').title(), '', 'bool' if key in BOOL_SETTING_KEYS else 'text')
+    )
+    if key in BOOL_SETTING_KEYS:
+        ftype = 'bool'
+    return {'key': key, 'value': val, 'label': label, 'hint': hint, 'type': ftype}
+
+@app.route('/admin/settings')
+@admin_required
+def admin_settings_hub():
+    smap = _load_all_settings_map()
+    cards = []
+    for slug, cfg in ADMIN_SETTINGS_SECTIONS.items():
+        all_keys = [k for g in cfg['groups'] for k in g['keys']]
+        present = sum(1 for k in all_keys if k in smap)
+        cards.append({'slug': slug, **cfg, 'count': present or len(all_keys)})
+    return render_template(
+        'admin/settings.html',
+        active_section='hub',
+        sections=ADMIN_SETTINGS_SECTIONS,
+        cards=cards,
+        smap=smap,
+        groups=[],
+        section_cfg=None,
+    )
+
+@app.route('/admin/settings/<section>')
+@admin_required
+def admin_settings_section(section):
+    if section not in ADMIN_SETTINGS_SECTIONS:
+        return redirect(url_for('admin_settings_hub'))
+    smap = _load_all_settings_map()
+    cfg = ADMIN_SETTINGS_SECTIONS[section]
+    categorized = {k for sc in ADMIN_SETTINGS_SECTIONS.values() for g in sc['groups'] for k in g['keys']}
+    groups = []
+    for g in cfg['groups']:
+        fields = [_build_setting_field(k, smap.get(k, '')) for k in g['keys'] if k in smap or k in SETTING_META]
+        groups.append({'title': g['title'], 'desc': g['desc'], 'fields': fields})
+    if section == 'general':
+        extras = [k for k in sorted(smap.keys()) if k not in categorized and k != 'admin_password']
+        if extras:
+            groups.append({
+                'title': 'Other / Custom Settings',
+                'desc': 'Additional keys stored in your database',
+                'fields': [_build_setting_field(k, smap[k]) for k in extras],
+            })
+    return render_template(
+        'admin/settings.html',
+        active_section=section,
+        sections=ADMIN_SETTINGS_SECTIONS,
+        cards=[],
+        smap=smap,
+        groups=groups,
+        section_cfg=cfg,
+    )
 
 @app.route('/admin/api/users_list')
 @admin_required

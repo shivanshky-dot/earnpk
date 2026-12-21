@@ -202,6 +202,13 @@ code{background:var(--bg-inset);border:1px solid var(--hairline);border-radius:5
 <button type="button" class="adm-nav-item" id="anav-referrals" onclick="showSec('referrals',this)"><i class="fas fa-users"></i> Referrals</button>
 <button type="button" class="adm-nav-item" id="anav-settings" onclick="showSec('settings',this)"><i class="fas fa-cog"></i> Settings</button>
 
+<div class="adm-section-label">Settings Pages</div>
+<a href="/admin/settings" class="adm-nav-link blue"><i class="fas fa-th-large"></i> Settings Hub</a>
+<a href="/admin/settings/tasks" class="adm-nav-link green"><i class="fas fa-mobile-alt"></i> Account Maker</a>
+<a href="/admin/settings/payments" class="adm-nav-link"><i class="fas fa-wallet"></i> Payments &amp; UPI</a>
+<a href="/admin/settings/wingo" class="adm-nav-link purple"><i class="fas fa-bullseye"></i> Win Go Settings</a>
+<a href="/admin/settings/cricket" class="adm-nav-link blue"><i class="fas fa-trophy"></i> Cricket Settings</a>
+
 <div class="adm-section-label">Game Operations</div>
 <a href="/admin/cricket" class="adm-nav-link green"><i class="fas fa-trophy"></i> Cricket Admin</a>
 <a href="/admin/cricket/bets" class="adm-nav-link blue"><i class="fas fa-receipt"></i> Cricket Bets</a>
@@ -507,27 +514,40 @@ code{background:var(--bg-inset);border:1px solid var(--hairline);border-radius:5
 </div>
 </div>
 
-<!-- SETTINGS -->
+<!-- SETTINGS HUB (SEPARATED LINKED PAGES) -->
 <div class="adm-section" id="asec-settings">
 <div class="settings-grid">
-<div class="setting-card">
-<h4><i class="fas fa-sliders-h" style="color:var(--gold)"></i> App Settings</h4>
-<p>Configure rewards, limits and behaviour</p>
-{% for s in settings %}{% if s.key not in ['admin_password'] %}<div class="fg"><label for="set_{{ s.key }}">{{ s.key.replace('_',' ').title() }}</label><input type="text" id="set_{{ s.key }}" value="{{ s.value }}"></div>{% endif %}{% endfor %}
-<button type="button" class="btn-pri" id="saveSettingsBtn" onclick="saveSettings()"><i class="fas fa-save"></i> Save All</button>
-</div>
+<a href="/admin/settings/tasks" class="setting-card" style="display:block;color:inherit;text-decoration:none;border-color:#A7F3D0;">
+<h4><i class="fas fa-mobile-alt" style="color:var(--mint)"></i> Account Maker (Mobile Tasks)</h4>
+<p>Set separate rewards for <strong>NEW</strong> vs <strong>FORGOT / EXISTING</strong> numbers, MantriPK credentials, and Step 3 bank card details.</p>
+<span class="btn-pri" style="font-size:12px;padding:8px 14px;"><i class="fas fa-arrow-right"></i> Open Account Maker Settings</span>
+</a>
+<a href="/admin/settings/payments" class="setting-card" style="display:block;color:inherit;text-decoration:none;border-color:var(--gold-border);">
+<h4><i class="fas fa-wallet" style="color:var(--gold)"></i> Deposits, Withdrawals &amp; Referrals</h4>
+<p>Configure UPI QR ID, deposit limits, withdrawal minimums, referral bonuses, and tier rules.</p>
+<span class="btn-pri" style="font-size:12px;padding:8px 14px;"><i class="fas fa-arrow-right"></i> Open Payment Settings</span>
+</a>
+<a href="/admin/settings/wingo" class="setting-card" style="display:block;color:inherit;text-decoration:none;border-color:#DDD6FE;">
+<h4><i class="fas fa-bullseye" style="color:var(--violet)"></i> Win Go Color Game</h4>
+<p>Configure Win Go bet bounds, house edge, round timers, lucky rounds, marquee, and recovery bonuses.</p>
+<span class="btn-pri" style="font-size:12px;padding:8px 14px;"><i class="fas fa-arrow-right"></i> Open Win Go Settings</span>
+</a>
+<a href="/admin/settings/cricket" class="setting-card" style="display:block;color:inherit;text-decoration:none;border-color:#BAE6FD;">
+<h4><i class="fas fa-trophy" style="color:var(--sky)"></i> Live Cricket Betting</h4>
+<p>Configure Cricket API key, margins, stake caps, odds limits, markets, and auto-suspend.</p>
+<span class="btn-pri" style="font-size:12px;padding:8px 14px;"><i class="fas fa-arrow-right"></i> Open Cricket Settings</span>
+</a>
+<a href="/admin/settings/general" class="setting-card" style="display:block;color:inherit;text-decoration:none;">
+<h4><i class="fas fa-sliders-h" style="color:var(--brand)"></i> General &amp; Maintenance</h4>
+<p>App name, global announcement banner, Telegram support link, and maintenance toggle.</p>
+<span class="btn-pri" style="font-size:12px;padding:8px 14px;"><i class="fas fa-arrow-right"></i> Open General Settings</span>
+</a>
 <div class="setting-card">
 <h4><i class="fas fa-lock" style="color:var(--crimson)"></i> Admin Security</h4>
 <p>Update administrator login password</p>
 <div class="fg"><label for="newPass">New Password</label><input type="password" id="newPass" placeholder="New password"></div>
 <div class="fg"><label for="confirmPass">Confirm</label><input type="password" id="confirmPass" placeholder="Confirm password"></div>
 <button type="button" class="btn-danger" onclick="changePass()"><i class="fas fa-key"></i> Change Password</button>
-</div>
-<div class="setting-card" style="grid-column:1/-1;">
-<h4><i class="fas fa-info-circle" style="color:var(--sky)"></i> Current Configuration</h4>
-<div class="info-grid">
-{% for s in settings %}<div class="info-item"><div class="k">{{ s.key }}</div><div class="v">{{ s.value }}</div></div>{% endfor %}
-</div>
 </div>
 </div>
 </div>

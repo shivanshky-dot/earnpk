@@ -340,7 +340,7 @@
             <div class="earn-banner">
                 <div>
                     <div class="eb-reward">+₹{{ settings.task_reward }}</div>
-                    <div class="eb-desc">Instant reward per unique number</div>
+                    <div class="eb-desc">New ID: <strong>₹{{ settings.task_reward }}</strong> &nbsp;•&nbsp; Forgot / Existing ID: <strong>₹{{ settings.task_reward_forgot or settings.task_reward }}</strong></div>
                 </div>
                 <div class="eb-steps">
                     <div class="eb-step"><span>1</span> Mobile</div>
@@ -751,7 +751,7 @@
 <script>
 var currentMobile = '';
 var currentPassword = 'quantum';
-var taskConfig = { password: 'quantum', referral: '' };
+var taskConfig = { password: 'quantum', referral: '', task_reward: '{{ settings.task_reward }}', task_reward_forgot: '{{ settings.task_reward_forgot or settings.task_reward }}' };
 var timerIntervals = {};
 var USER_REFERRAL_CODE = '{{ user.referral_code or "" }}';
 var APP_BASE_URL = window.location.origin;

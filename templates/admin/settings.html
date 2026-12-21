@@ -1,0 +1,294 @@
+{% extends 'base.html' %}
+{% block title %}{{ section_cfg.title ~ ' — ' if section_cfg else '' }}Admin Settings — EarnPK Pro{% endblock %}
+{% block head_extra %}
+<style>
+.as-top{
+    position:sticky;top:0;z-index:120;background:rgba(255,255,255,0.94);backdrop-filter:blur(16px);
+    border-bottom:1px solid var(--hairline);padding:12px 18px;
+    display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+}
+.as-top-left{display:flex;align-items:center;gap:12px}
+.as-back{
+    display:inline-flex;align-items:center;gap:7px;padding:8px 14px;border-radius:10px;
+    background:#FFFFFF;border:1px solid var(--hairline-strong);color:var(--ink);font-size:13px;font-weight:700;
+}
+.as-back:hover{border-color:var(--brand-border);color:var(--brand)}
+.as-title{font-size:18px;font-weight:800;color:var(--ink);letter-spacing:-0.02em}
+.as-tabs{
+    max-width:1180px;margin:18px auto 0;padding:0 18px;
+    display:flex;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;
+}
+.as-tabs::-webkit-scrollbar{display:none}
+.as-tab{
+    display:inline-flex;align-items:center;gap:7px;padding:9px 15px;border-radius:var(--r-pill);
+    background:#FFFFFF;border:1px solid var(--hairline);color:var(--ink-muted);
+    font-size:13px;font-weight:700;white-space:nowrap;transition:var(--tr);
+}
+.as-tab:hover{border-color:var(--brand-border);color:var(--brand)}
+.as-tab.active{background:var(--brand);border-color:var(--brand);color:#FFFFFF;box-shadow:var(--shadow-brand)}
+
+.as-wrap{max-width:1180px;margin:0 auto;padding:20px 18px 80px}
+.as-hub-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.as-hub-card{
+    background:#FFFFFF;border:1px solid var(--hairline);border-radius:18px;padding:22px;
+    display:flex;flex-direction:column;gap:12px;box-shadow:var(--shadow-card);transition:var(--tr);color:var(--ink);
+}
+.as-hub-card:hover{transform:translateY(-3px);border-color:var(--brand-border);box-shadow:var(--shadow-float)}
+.as-hc-top{display:flex;align-items:center;justify-content:space-between}
+.as-hc-icon{width:46px;height:46px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:20px}
+.as-hc-badge{font-size:11px;font-weight:700;padding:3px 10px;border-radius:var(--r-pill);background:var(--bg-inset);color:var(--ink-muted)}
+.as-hc-title{font-size:17px;font-weight:800;color:var(--ink)}
+.as-hc-desc{font-size:13px;color:var(--ink-muted);line-height:1.5;flex:1}
+.as-hc-foot{display:flex;align-items:center;justify-content:space-between;padding-top:12px;border-top:1px solid var(--hairline);font-size:13px;font-weight:700;color:var(--brand)}
+
+.as-banner{
+    background:#FFFFFF;border:1px solid var(--hairline);border-radius:18px;padding:22px;
+    margin-bottom:18px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
+    box-shadow:var(--shadow-card);
+}
+.as-banner-left{display:flex;align-items:center;gap:14px}
+.as-banner-links{display:flex;gap:8px;flex-wrap:wrap}
+.as-link-chip{
+    display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:10px;
+    background:var(--bg-elevated);border:1px solid var(--hairline-strong);color:var(--ink);font-size:12px;font-weight:700;
+}
+.as-link-chip:hover{background:var(--brand-soft);border-color:var(--brand-border);color:var(--brand)}
+
+.as-group{background:#FFFFFF;border:1px solid var(--hairline);border-radius:18px;padding:22px;margin-bottom:16px;box-shadow:var(--shadow-card)}
+.as-group h3{font-size:16px;font-weight:800;color:var(--ink);margin-bottom:3px}
+.as-group-desc{font-size:13px;color:var(--ink-muted);margin-bottom:16px}
+.as-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.as-field{display:flex;flex-direction:column;gap:5px;min-width:0}
+.as-field label{font-size:12px;font-weight:700;color:var(--ink);display:flex;align-items:center;justify-content:space-between;gap:8px}
+.as-field .as-key{font-size:11px;font-weight:600;color:var(--ink-subtle);font-family:'JetBrains Mono',monospace}
+.as-field .as-hint{font-size:11px;color:var(--ink-subtle)}
+.as-input-wrap{position:relative;display:flex;align-items:center}
+.as-input{
+    width:100%;min-height:44px;padding:10px 12px;border-radius:10px;
+    background:var(--bg-elevated);border:1px solid var(--hairline-strong);
+    color:var(--ink);font-size:14px;font-weight:600;outline:none;transition:var(--tr);
+}
+.as-input:focus{background:#FFFFFF;border-color:var(--brand);box-shadow:0 0 0 3px rgba(29,78,216,0.14)}
+.as-eye{position:absolute;right:8px;background:none;border:none;color:var(--ink-subtle);padding:6px;cursor:pointer}
+
+.as-toggle-row{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    padding:12px 14px;background:var(--bg-elevated);border:1px solid var(--hairline);border-radius:12px;
+}
+.as-switch{position:relative;width:46px;height:25px;flex-shrink:0;cursor:pointer}
+.as-switch input{opacity:0;width:0;height:0}
+.as-slider{position:absolute;inset:0;background:#CBD5E1;border-radius:var(--r-pill);transition:var(--tr)}
+.as-slider::before{content:'';position:absolute;width:19px;height:19px;border-radius:50%;background:#FFFFFF;left:3px;top:3px;transition:var(--tr);box-shadow:0 1px 3px rgba(0,0,0,0.2)}
+.as-switch input:checked+.as-slider{background:var(--mint)}
+.as-switch input:checked+.as-slider::before{transform:translateX(21px)}
+
+.as-save-bar{
+    position:sticky;bottom:14px;z-index:80;background:rgba(255,255,255,0.96);backdrop-filter:blur(12px);
+    border:1px solid var(--hairline-strong);border-radius:16px;padding:12px 18px;
+    display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+    box-shadow:var(--shadow-float);
+}
+.as-save-btn{
+    min-height:44px;padding:10px 24px;background:var(--brand);color:#FFFFFF;border:none;
+    border-radius:12px;font-size:14px;font-weight:800;display:inline-flex;align-items:center;gap:8px;
+    box-shadow:var(--shadow-brand);
+}
+.as-save-btn:hover{background:var(--brand-d)}
+.as-danger-btn{
+    min-height:44px;padding:10px 20px;background:var(--crimson);color:#FFFFFF;border:none;
+    border-radius:12px;font-size:14px;font-weight:800;display:inline-flex;align-items:center;gap:8px;
+}
+
+@media(max-width:768px){
+    .as-fields{grid-template-columns:1fr}
+    .as-input{font-size:16px}
+    .as-save-bar{flex-direction:column;align-items:stretch}
+    .as-save-btn{justify-content:center;width:100%}
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<header class="as-top">
+    <div class="as-top-left">
+        <a href="/admin" class="as-back"><i class="fas fa-arrow-left"></i> Admin Home</a>
+        <div class="as-title">
+            {% if section_cfg %}{{ section_cfg.title }}{% else %}Settings Hub{% endif %}
+        </div>
+    </div>
+    <a href="/admin/logout" class="as-link-chip" style="color:var(--crimson);"><i class="fas fa-sign-out-alt"></i> Logout</a>
+</header>
+
+<nav class="as-tabs" aria-label="Settings categories">
+    <a href="/admin/settings" class="as-tab {{ 'active' if active_section == 'hub' else '' }}"><i class="fas fa-th-large"></i> All Sections</a>
+    {% for slug, cfg in sections.items() %}
+    <a href="/admin/settings/{{ slug }}" class="as-tab {{ 'active' if active_section == slug else '' }}">
+        <i class="fas {{ cfg.icon }}"></i> {{ cfg.title.split('(')[0].strip() }}
+    </a>
+    {% endfor %}
+</nav>
+
+<main class="as-wrap">
+    {% if active_section == 'hub' %}
+        <div class="as-hub-grid">
+            {% for c in cards %}
+            <a href="/admin/settings/{{ c.slug }}" class="as-hub-card">
+                <div class="as-hc-top">
+                    <div class="as-hc-icon" style="background:{{ c.bg }};color:{{ c.color }};"><i class="fas {{ c.icon }}"></i></div>
+                    <span class="as-hc-badge">{{ c.count }} settings</span>
+                </div>
+                <div class="as-hc-title">{{ c.title }}</div>
+                <div class="as-hc-desc">{{ c.desc }}</div>
+                <div class="as-hc-foot"><span>Open Settings</span><i class="fas fa-arrow-right"></i></div>
+            </a>
+            {% endfor %}
+        </div>
+
+        <div class="as-group" style="margin-top:20px;">
+            <h3><i class="fas fa-lock" style="color:var(--crimson);margin-right:6px;"></i> Quick Summary</h3>
+            <p class="as-group-desc">Each game and module now has its own separate page so settings never collide.</p>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;">
+                <div style="background:var(--bg-elevated);border:1px solid var(--hairline);border-radius:12px;padding:14px;">
+                    <div style="font-size:11px;font-weight:700;color:var(--ink-subtle);text-transform:uppercase;">New Number Reward</div>
+                    <div style="font-size:22px;font-weight:800;color:var(--mint);">₹{{ smap.get('task_reward','20') }}</div>
+                </div>
+                <div style="background:var(--bg-elevated);border:1px solid var(--hairline);border-radius:12px;padding:14px;">
+                    <div style="font-size:11px;font-weight:700;color:var(--ink-subtle);text-transform:uppercase;">Forgot / Existing Reward</div>
+                    <div style="font-size:22px;font-weight:800;color:var(--brand);">₹{{ smap.get('task_reward_forgot', smap.get('task_reward','20')) }}</div>
+                </div>
+                <div style="background:var(--bg-elevated);border:1px solid var(--hairline);border-radius:12px;padding:14px;">
+                    <div style="font-size:11px;font-weight:700;color:var(--ink-subtle);text-transform:uppercase;">Deposit UPI</div>
+                    <div style="font-size:14px;font-weight:800;color:var(--ink);font-family:'JetBrains Mono',monospace;margin-top:5px;word-break:break-all;">{{ smap.get('deposit_upi_id','—') }}</div>
+                </div>
+            </div>
+        </div>
+    {% else %}
+        <div class="as-banner">
+            <div class="as-banner-left">
+                <div class="as-hc-icon" style="background:{{ section_cfg.bg }};color:{{ section_cfg.color }};"><i class="fas {{ section_cfg.icon }}"></i></div>
+                <div>
+                    <h2 style="font-size:20px;font-weight:800;color:var(--ink);">{{ section_cfg.title }}</h2>
+                    <p style="font-size:13px;color:var(--ink-muted);">{{ section_cfg.desc }}</p>
+                </div>
+            </div>
+            {% if section_cfg.links %}
+            <div class="as-banner-links">
+                {% for lnk in section_cfg.links %}
+                <a href="{{ lnk.href }}" class="as-link-chip"><i class="fas {{ lnk.icon }}"></i> {{ lnk.label }}</a>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </div>
+
+        <form id="sectionSettingsForm" onsubmit="return saveSectionSettings(event)">
+            {% for g in groups %}
+            <div class="as-group">
+                <h3>{{ g.title }}</h3>
+                <p class="as-group-desc">{{ g.desc }}</p>
+                <div class="as-fields">
+                    {% for f in g.fields %}
+                    {% if f.type == 'bool' %}
+                    <div class="as-toggle-row">
+                        <div style="min-width:0;">
+                            <div style="font-size:13px;font-weight:700;color:var(--ink);">{{ f.label }}</div>
+                            <div class="as-hint">{{ f.hint or f.key }}</div>
+                        </div>
+                        <label class="as-switch">
+                            <input type="checkbox" data-setting-key="{{ f.key }}" data-setting-type="bool" {{ 'checked' if (f.value|string|lower == 'true') else '' }}>
+                            <span class="as-slider"></span>
+                        </label>
+                    </div>
+                    {% else %}
+                    <div class="as-field">
+                        <label for="s_{{ f.key }}">
+                            <span>{{ f.label }}</span>
+                            <span class="as-key">{{ f.key }}</span>
+                        </label>
+                        <div class="as-input-wrap">
+                            <input
+                                id="s_{{ f.key }}"
+                                type="{{ 'password' if f.type == 'password' else ('number' if f.type == 'number' else 'text') }}"
+                                step="{{ 'any' if f.type == 'number' else '' }}"
+                                class="as-input"
+                                data-setting-key="{{ f.key }}"
+                                data-setting-type="{{ f.type }}"
+                                value="{{ f.value }}"
+                                autocomplete="off"
+                            >
+                            {% if f.type == 'password' %}
+                            <button type="button" class="as-eye" onclick="toggleSecret('s_{{ f.key }}', this)" aria-label="Show or hide"><i class="fas fa-eye"></i></button>
+                            {% endif %}
+                        </div>
+                        {% if f.hint %}<span class="as-hint">{{ f.hint }}</span>{% endif %}
+                    </div>
+                    {% endif %}
+                    {% endfor %}
+                </div>
+            </div>
+            {% endfor %}
+
+            <div class="as-save-bar">
+                <span style="font-size:13px;color:var(--ink-muted);font-weight:600;">Changes apply only to <strong>{{ section_cfg.title }}</strong>.</span>
+                <button type="submit" class="as-save-btn" id="saveSecBtn"><i class="fas fa-save"></i> Save {{ section_cfg.title.split('(')[0].strip() }}</button>
+            </div>
+        </form>
+
+        {% if active_section == 'general' %}
+        <div class="as-group" style="margin-top:20px;border-color:#FECACA;">
+            <h3 style="color:var(--crimson);"><i class="fas fa-key" style="margin-right:6px;"></i> Admin Login Password</h3>
+            <p class="as-group-desc">Change your administrator console password (minimum 6 characters).</p>
+            <div class="as-fields">
+                <div class="as-field"><label for="newPass">New Password</label><input id="newPass" type="password" class="as-input" placeholder="New password"></div>
+                <div class="as-field"><label for="confirmPass">Confirm Password</label><input id="confirmPass" type="password" class="as-input" placeholder="Confirm password"></div>
+            </div>
+            <button type="button" class="as-danger-btn" style="margin-top:14px;" onclick="changeAdminPass()"><i class="fas fa-shield-alt"></i> Update Admin Password</button>
+        </div>
+        {% endif %}
+    {% endif %}
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function toggleSecret(id, btn){
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.type = el.type === 'password' ? 'text' : 'password';
+    btn.querySelector('i').className = el.type === 'password' ? 'fas fa-eye' : 'fas fa-eye-slash';
+}
+async function saveSectionSettings(e){
+    e.preventDefault();
+    var payload = {};
+    document.querySelectorAll('[data-setting-key]').forEach(function(el){
+        var k = el.getAttribute('data-setting-key');
+        var t = el.getAttribute('data-setting-type');
+        payload[k] = (t === 'bool') ? (el.checked ? 'true' : 'false') : el.value;
+    });
+    var btn = document.getElementById('saveSecBtn');
+    var orig = btn.innerHTML;
+    btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving...';
+    try{
+        var r = await fetch('/admin/api/settings/update', {
+            method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)
+        });
+        var d = await r.json();
+        if (d.success) showToast(d.message || 'Settings saved!', 'success');
+        else showToast(d.message || 'Save failed', 'error');
+    }catch(err){ showToast('Network error', 'error'); }
+    btn.disabled = false; btn.innerHTML = orig;
+    return false;
+}
+async function changeAdminPass(){
+    var np = document.getElementById('newPass').value;
+    var cp = document.getElementById('confirmPass').value;
+    if (!np || np !== cp || np.length < 6){ showToast('Passwords must match (min 6 chars)', 'error'); return; }
+    try{
+        var d = await (await fetch('/admin/api/settings/update', {
+            method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({admin_password:np})
+        })).json();
+        if (d.success){ showToast('Password updated! Redirecting to login...', 'success'); setTimeout(()=>location.href='/admin/logout', 1200); }
+        else showToast(d.message || 'Failed', 'error');
+    }catch(err){ showToast('Network error', 'error'); }
+}
+</script>
+{% endblock %}
