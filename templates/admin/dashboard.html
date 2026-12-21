@@ -1535,15 +1535,24 @@ if (data.success) { aToast('Password changed! Logging out...', 'success'); setTi
 
 // Initialize quick stats display
 document.addEventListener('DOMContentLoaded', function() {
-var game = document.getElementById('toggle_color_game').checked;
-var invest = document.getElementById('toggle_investment').checked;
-var deposit = document.getElementById('toggle_deposit').checked;
-document.getElementById('qs_game').textContent = game ? '✅ ON' : '❌ OFF';
-document.getElementById('qs_game').style.color = game ? 'var(--green)' : 'var(--red)';
-document.getElementById('qs_invest').textContent = invest ? '✅ ON' : '❌ OFF';
-document.getElementById('qs_invest').style.color = invest ? 'var(--green)' : 'var(--red)';
-document.getElementById('qs_deposit').textContent = deposit ? '✅ ON' : '❌ OFF';
-document.getElementById('qs_deposit').style.color = deposit ? 'var(--green)' : 'var(--red)';
+    var gameEl = document.getElementById('toggle_color_game');
+    var investEl = document.getElementById('toggle_investment');
+    var depositEl = document.getElementById('toggle_deposit');
+    var qsGame = document.getElementById('qs_game');
+    var qsInvest = document.getElementById('qs_invest');
+    var qsDeposit = document.getElementById('qs_deposit');
+    if (gameEl && qsGame) {
+        qsGame.textContent = gameEl.checked ? '✅ ON' : '❌ OFF';
+        qsGame.style.color = gameEl.checked ? 'var(--green)' : 'var(--red)';
+    }
+    if (investEl && qsInvest) {
+        qsInvest.textContent = investEl.checked ? '✅ ON' : '❌ OFF';
+        qsInvest.style.color = investEl.checked ? 'var(--green)' : 'var(--red)';
+    }
+    if (depositEl && qsDeposit) {
+        qsDeposit.textContent = depositEl.checked ? '✅ ON' : '❌ OFF';
+        qsDeposit.style.color = depositEl.checked ? 'var(--green)' : 'var(--red)';
+    }
 });
 </script>
 </body>

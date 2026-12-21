@@ -1,31 +1,195 @@
-import psycopg2
-from psycopg2.extras import RealDictCursor
-from psycopg2 import pool
 import os
 import random
 import string
 import datetime
 import time
 import threading
+import re
+import sqlite3
 
-DATABASE_URL = os.getenv('DATABASE_URL')
+try:
+    from dotenv import load_dotenv
+    load_dotenv()
+except ImportError:
+    pass
+
+try:
+    import psycopg2
+    from psycopg2.extras import RealDictCursor
+    from psycopg2 import pool
+    import psycopg2.extensions
+except ImportError:
+    psycopg2 = None
+    RealDictCursor = None
+    pool = None
+
+_raw_db_url = (os.getenv('DATABASE_URL') or '').strip()
+if _raw_db_url.startswith('postgres://'):
+    _raw_db_url = 'postgresql://' + _raw_db_url[len('postgres://'):]
+
+USE_SQLITE = (not _raw_db_url) or _raw_db_url.startswith('sqlite:///')
+IS_SERVERLESS = bool(
+    os.getenv('VERCEL')
+    or os.getenv('AWS_LAMBDA_FUNCTION_NAME')
+    or os.getenv('SERVERLESS', '').lower() in ('1', 'true', 'yes')
+)
+DATABASE_URL = _raw_db_url
+if DATABASE_URL and not USE_SQLITE and 'sslmode=' not in DATABASE_URL:
+    _is_local_pg = any(h in DATABASE_URL for h in ('@localhost', '@127.0.0.1', '@postgres:', '@db:'))
+    if not _is_local_pg:
+        DATABASE_URL += ('&' if '?' in DATABASE_URL else '?') + 'sslmode=require'
+_default_sqlite_path = (
+    '/tmp/earnpk_local.db'
+    if IS_SERVERLESS
+    else os.path.join(os.path.dirname(os.path.abspath(__file__)), 'earnpk_local.db')
+)
+SQLITE_DB_PATH = (
+    _raw_db_url[len('sqlite:///'):]
+    if _raw_db_url.startswith('sqlite:///')
+    else os.getenv('SQLITE_DB_PATH', _default_sqlite_path)
+)
+
+# Register clean datetime adapter/converter for Python 3.12+ sqlite3
+sqlite3.register_adapter(datetime.datetime, lambda dt: dt.strftime('%Y-%m-%d %H:%M:%S'))
+sqlite3.register_adapter(datetime.date, lambda d: d.strftime('%Y-%m-%d'))
+
+def _convert_sqlite_timestamp(val):
+    if isinstance(val, bytes):
+        val = val.decode('utf-8')
+    if not val:
+        return None
+    for fmt in ('%Y-%m-%d %H:%M:%S', '%Y-%m-%d %H:%M:%S.%f', '%Y-%m-%dT%H:%M:%S', '%Y-%m-%dT%H:%M:%S.%f'):
+        try:
+            return datetime.datetime.strptime(val, fmt)
+        except ValueError:
+            continue
+    return val
+
+sqlite3.register_converter('TIMESTAMP', _convert_sqlite_timestamp)
+sqlite3.register_converter('timestamp', _convert_sqlite_timestamp)
+
+_sqlite_write_lock = threading.RLock()
+
+
+def _replace_outside_quotes(sql, replacer):
+    """Apply regex/string transformation only to SQL outside single-quoted string literals."""
+    parts = re.split(r"('(?:''|[^'])*')", sql)
+    for i in range(0, len(parts), 2):
+        parts[i] = replacer(parts[i])
+    return ''.join(parts)
+
+
+def _pg_to_sqlite_sql(sql, has_params=False):
+    """Translate PostgreSQL SQL idioms used by EarnPK into SQLite-compatible SQL."""
+    s = re.sub(r'\bSERIAL\s+PRIMARY\s+KEY\b', 'INTEGER PRIMARY KEY AUTOINCREMENT', sql, flags=re.IGNORECASE)
+    s = re.sub(r'\bBIGINT\b', 'INTEGER', s, flags=re.IGNORECASE)
+    s = re.sub(r'ALTER\s+TABLE\s+(\w+)\s+ADD\s+COLUMN\s+IF\s+NOT\s+EXISTS\b',
+               r'ALTER TABLE \1 ADD COLUMN', s, flags=re.IGNORECASE)
+    s = re.sub(r"NOW\(\)\s*([+-])\s*INTERVAL\s*'(\d+\s+\w+)'",
+               lambda m: f"datetime('now', '{m.group(1)}{m.group(2)}')",
+               s, flags=re.IGNORECASE)
+    s = re.sub(r'\bNOW\(\)', 'CURRENT_TIMESTAMP', s, flags=re.IGNORECASE)
+
+    def _outside(chunk):
+        chunk = re.sub(r'\bILIKE\b', 'LIKE', chunk, flags=re.IGNORECASE)
+        if has_params:
+            chunk = chunk.replace('%s', '?')
+        return chunk
+
+    s = _replace_outside_quotes(s, _outside)
+    if has_params:
+        # Match psycopg2's %-formatting unescaping for LIKE 'cricket%%' etc.
+        s = s.replace('%%', '%')
+    return s
+
+
+class SQLiteCursorWrapper:
+    """Dict-returning cursor wrapper matching psycopg2 RealDictCursor."""
+    def __init__(self, cur):
+        self._cur = cur
+
+    def execute(self, sql, params=None):
+        translated = _pg_to_sqlite_sql(sql, has_params=(params is not None))
+        with _sqlite_write_lock:
+            if params is not None:
+                self._cur.execute(translated, tuple(params) if isinstance(params, list) else params)
+            else:
+                self._cur.execute(translated)
+        return self
+
+    def fetchone(self):
+        row = self._cur.fetchone()
+        if row is None or not self._cur.description:
+            return None
+        return {col[0]: row[idx] for idx, col in enumerate(self._cur.description)}
+
+    def fetchall(self):
+        rows = self._cur.fetchall()
+        if not rows or not self._cur.description:
+            return []
+        cols = [col[0] for col in self._cur.description]
+        return [{col: row[idx] for idx, col in enumerate(cols)} for row in rows]
+
+    @property
+    def rowcount(self):
+        return self._cur.rowcount
+
+    def close(self):
+        self._cur.close()
+
+
+class SQLiteConnectionWrapper:
+    """Connection wrapper matching psycopg2 connection API."""
+    def __init__(self, db_path):
+        self._conn = sqlite3.connect(
+            db_path,
+            detect_types=sqlite3.PARSE_DECLTYPES | sqlite3.PARSE_COLNAMES,
+            check_same_thread=False,
+            timeout=30.0,
+        )
+        self._conn.create_function('GREATEST', 2, lambda a, b: max(a, b) if a is not None and b is not None else (a if b is None else b))
+        self._conn.execute('PRAGMA journal_mode=WAL')
+        self._conn.execute('PRAGMA foreign_keys=ON')
+        self._conn.execute('PRAGMA busy_timeout=15000')
+
+    def cursor(self, *args, **kwargs):
+        return SQLiteCursorWrapper(self._conn.cursor())
+
+    def commit(self):
+        with _sqlite_write_lock:
+            return self._conn.commit()
+
+    def rollback(self):
+        with _sqlite_write_lock:
+            return self._conn.rollback()
+
+    def close(self):
+        return self._conn.close()
+
 
 # ════════════════════════════════════════════════════════
 # CONNECTION POOL (For Speed Optimization)
 # ════════════════════════════════════════════════════════
 _connection_pool = None
+_pool_pid = None
 _pool_lock = threading.Lock()
 
+
 def _create_pool():
-    """Create connection pool once"""
-    global _connection_pool
-    if _connection_pool is None:
+    """Create PostgreSQL connection pool once per process (disabled on serverless)."""
+    global _connection_pool, _pool_pid
+    if USE_SQLITE or IS_SERVERLESS or psycopg2 is None:
+        return None
+    pid = os.getpid()
+    if _connection_pool is None or _pool_pid != pid:
         with _pool_lock:
-            if _connection_pool is None:
+            if _connection_pool is None or _pool_pid != pid:
                 try:
+                    minconn = max(1, int(os.getenv('DB_POOL_MIN', '1')))
+                    maxconn = max(minconn, int(os.getenv('DB_POOL_MAX', '5')))
                     _connection_pool = psycopg2.pool.ThreadedConnectionPool(
-                        minconn=2,
-                        maxconn=15,
+                        minconn=minconn,
+                        maxconn=maxconn,
                         dsn=DATABASE_URL,
                         cursor_factory=RealDictCursor,
                         connect_timeout=10,
@@ -34,35 +198,45 @@ def _create_pool():
                         keepalives_interval=10,
                         keepalives_count=5
                     )
+                    _pool_pid = pid
                 except Exception as e:
                     print(f"Pool creation failed: {e}")
                     _connection_pool = None
+                    _pool_pid = None
     return _connection_pool
 
 
 class PooledConnection:
-    """Wrapper to make pool connections work like regular connections"""
+    """Wrapper to make pool connections work like regular connections safely."""
     def __init__(self, conn):
         self._conn = conn
         self._closed = False
-    
+
     def cursor(self, *args, **kwargs):
         return self._conn.cursor(*args, **kwargs)
-    
+
     def commit(self):
         return self._conn.commit()
-    
+
     def rollback(self):
         return self._conn.rollback()
-    
+
     def close(self):
-        """Return to pool instead of closing"""
+        """Rollback uncommitted/aborted state and return healthy connection to pool."""
         if not self._closed:
             self._closed = True
+            discard = bool(getattr(self._conn, 'closed', 0))
+            if not discard:
+                try:
+                    status = self._conn.info.transaction_status
+                    if status != psycopg2.extensions.TRANSACTION_STATUS_IDLE:
+                        self._conn.rollback()
+                except Exception:
+                    discard = True
             try:
-                pool_obj = _create_pool()
+                pool_obj = _connection_pool
                 if pool_obj:
-                    pool_obj.putconn(self._conn)
+                    pool_obj.putconn(self._conn, close=discard)
                 else:
                     self._conn.close()
             except Exception:
@@ -70,48 +244,97 @@ class PooledConnection:
                     self._conn.close()
                 except Exception:
                     pass
-    
+
     def __getattr__(self, name):
         return getattr(self._conn, name)
 
 
+def _is_pg_conn_alive(conn):
+    """Verify PostgreSQL connection is open and responsive (handles Neon idle suspend)."""
+    if getattr(conn, 'closed', 1):
+        return False
+    try:
+        if conn.info.transaction_status != psycopg2.extensions.TRANSACTION_STATUS_IDLE:
+            conn.rollback()
+        with conn.cursor() as test_cur:
+            test_cur.execute('SELECT 1')
+        conn.rollback()
+        return True
+    except Exception:
+        return False
+
+
 def get_db():
-    """Get database connection with pooling and retry logic"""
+    """Get database connection (PostgreSQL pool when DATABASE_URL is set, else local SQLite)."""
+    if USE_SQLITE:
+        return SQLiteConnectionWrapper(SQLITE_DB_PATH)
+    if psycopg2 is None:
+        raise RuntimeError("psycopg2 is not installed, and DATABASE_URL requires PostgreSQL")
+
     max_retries = 3
-    retry_delay = 2
+    retry_delay = 1.5
     last_error = None
-    
+
     for attempt in range(max_retries):
         try:
             pool_obj = _create_pool()
             if pool_obj:
                 conn = pool_obj.getconn()
+                if not _is_pg_conn_alive(conn):
+                    try:
+                        pool_obj.putconn(conn, close=True)
+                    except Exception:
+                        pass
+                    conn = pool_obj.getconn()
+                    if not _is_pg_conn_alive(conn):
+                        try:
+                            pool_obj.putconn(conn, close=True)
+                        except Exception:
+                            pass
+                        raise psycopg2.OperationalError("Database connection dropped")
                 return PooledConnection(conn)
             else:
                 conn = psycopg2.connect(
                     DATABASE_URL,
                     cursor_factory=RealDictCursor,
-                    connect_timeout=15,
+                    connect_timeout=8 if IS_SERVERLESS else 15,
                     keepalives=1,
                     keepalives_idle=30,
                     keepalives_interval=10,
                     keepalives_count=5
                 )
                 return conn
-        except psycopg2.OperationalError as e:
-            last_error = e
-            if attempt < max_retries - 1:
-                time.sleep(retry_delay)
-                continue
-            raise
         except Exception as e:
             last_error = e
             if attempt < max_retries - 1:
                 time.sleep(retry_delay)
                 continue
             raise
-    
+
     raise last_error
+
+
+def _exec_safe(cur, sql, params=None):
+    """Execute optional migration/index SQL without poisoning the PostgreSQL transaction."""
+    if USE_SQLITE:
+        try:
+            cur.execute(sql, params)
+        except Exception:
+            pass
+        return
+    try:
+        cur.execute("SAVEPOINT _earnpk_sp")
+        if params is not None:
+            cur.execute(sql, params)
+        else:
+            cur.execute(sql)
+        cur.execute("RELEASE SAVEPOINT _earnpk_sp")
+    except Exception:
+        try:
+            cur.execute("ROLLBACK TO SAVEPOINT _earnpk_sp")
+            cur.execute("RELEASE SAVEPOINT _earnpk_sp")
+        except Exception:
+            pass
 
 
 def init_db():
@@ -182,10 +405,7 @@ def init_db():
         "ALTER TABLE users ADD COLUMN IF NOT EXISTS cricket_losses INTEGER DEFAULT 0",
     ]
     for q in safe_alters:
-        try:
-            cur.execute(q)
-        except Exception:
-            pass
+        _exec_safe(cur, q)
 
     # ════════════════════════════════════════════════════════
     # TASKS TABLE
@@ -522,6 +742,18 @@ def init_db():
     """)
 
     # ════════════════════════════════════════════════════════
+    # FREE PREDICTIONS (Color Game daily lucky color)
+    # ════════════════════════════════════════════════════════
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS free_predictions (
+            id              SERIAL PRIMARY KEY,
+            user_id         INTEGER REFERENCES users(id) ON DELETE CASCADE,
+            predicted_color TEXT NOT NULL,
+            claimed_at      TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+
+    # ════════════════════════════════════════════════════════
     # PERFORMANCE INDEXES
     # ════════════════════════════════════════════════════════
     performance_indexes = [
@@ -554,10 +786,7 @@ def init_db():
         "CREATE INDEX IF NOT EXISTS idx_activity_created ON user_activity_log(created_at DESC)",
     ]
     for idx in performance_indexes:
-        try:
-            cur.execute(idx)
-        except Exception:
-            pass
+        _exec_safe(cur, idx)
 
     # ════════════════════════════════════════════════════════
     # DEFAULT SETTINGS
@@ -567,7 +796,7 @@ def init_db():
         ('min_withdrawal',           '120'),
         ('referral_code',            ''),
         ('maintenance_mode',         'false'),
-        ('admin_password',           'admin123'),
+        ('admin_password',           os.getenv('ADMIN_PASSWORD', 'admin123')),
         ('task_account_password',    'quantum'),
         ('withdraw_password',        'quantum123'),
         ('app_name',                 'EarnPK Pro'),
@@ -617,7 +846,7 @@ def init_db():
         ('withdrawal_tier_5000',     '10'),
         # ═══ CRICKET SETTINGS ═══
         ('cricket_enabled',              'false'),
-        ('cricket_api_key',              '0def591317msh2840eeaeb3dc4d1p1c4993jsn092442bad927'),
+        ('cricket_api_key',              os.getenv('CRICKET_API_KEY', '')),
         ('cricket_house_margin',         '12'),
         ('cricket_min_bet',              '10'),
         ('cricket_max_bet',              '5000'),
@@ -631,20 +860,17 @@ def init_db():
         ('cricket_bet_cutoff_seconds',   '10'),
         ('cricket_match_winner_enabled', 'true'),
         ('cricket_toss_winner_enabled',  'true'),
-               ('cricket_min_odds',             '1.30'),
+        ('cricket_min_odds',             '1.30'),
         ('cricket_max_odds',             '15.00'),
         ('cricket_use_simulation',       'true'),
     ]
     
     for k, v in defaults:
-        try:
-            cur.execute(
-                'INSERT INTO admin_settings (key, value) VALUES (%s, %s) '
-                'ON CONFLICT (key) DO NOTHING',
-                (k, v)
-            )
-        except Exception:
-            pass
+        _exec_safe(
+            cur,
+            'INSERT INTO admin_settings (key, value) VALUES (%s, %s) ON CONFLICT (key) DO NOTHING',
+            (k, v)
+        )
 
     conn.commit()
     cur.close()
