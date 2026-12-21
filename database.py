@@ -23,7 +23,13 @@ except ImportError:
     RealDictCursor = None
     pool = None
 
-_raw_db_url = (os.getenv('DATABASE_URL') or '').strip()
+_raw_db_url = (
+    os.getenv('DATABASE_URL_POOLED')
+    or os.getenv('POSTGRES_URL')
+    or os.getenv('DATABASE_URL')
+    or os.getenv('POSTGRES_PRISMA_URL')
+    or ''
+).strip()
 if _raw_db_url.startswith('postgres://'):
     _raw_db_url = 'postgresql://' + _raw_db_url[len('postgres://'):]
 

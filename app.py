@@ -20,6 +20,7 @@ except ImportError:
     pass
 
 from database import (get_db, init_db, ensure_referral_code, USE_SQLITE, IS_SERVERLESS,
+                      DATABASE_URL as RESOLVED_DB_URL,
                       process_referral_signup, process_referral_commission,
                       get_daily_claim_info, process_daily_claim,
                       utc_to_ist, now_ist, format_ist,
@@ -481,7 +482,7 @@ def admin_required(f):
 @app.route('/whichdb')
 @admin_required
 def whichdb():
-    db_url = os.getenv('DATABASE_URL', 'NOT SET (SQLite local fallback)')
+    db_url = RESOLVED_DB_URL or 'NOT SET (SQLite local fallback)'
     host = 'local sqlite' if USE_SQLITE else (db_url.split('@')[1].split('/')[0] if '@' in db_url else 'unknown')
     is_pooled = '-pooler' in db_url
     is_neon = 'neon.tech' in db_url
