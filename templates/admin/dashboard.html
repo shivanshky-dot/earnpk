@@ -1,302 +1,226 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Admin Dashboard — EarnPK Pro</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+{% extends 'base.html' %}
+{% block title %}Admin Dashboard — EarnPK Pro{% endblock %}
+{% block head_extra %}
 <style>
-*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-:root{
---bg:#0a0f1e;--bg2:#111827;--bg3:#1a2235;
---card:#141d2e;--card2:#1c2840;
---border:rgba(255,255,255,0.08);--border2:rgba(255,255,255,0.12);
---primary:#6366f1;--primary-d:#4f46e5;
---green:#10b981;--blue:#3b82f6;--orange:#f59e0b;
---red:#ef4444;--purple:#8b5cf6;--teal:#14b8a6;
---text:#f1f5f9;--text2:#94a3b8;--text3:#64748b;
---radius:14px;--radius-sm:8px;--sb:240px;
+.adm-layout{display:flex;min-height:100vh;position:relative;z-index:1}
+.adm-sb{
+    width:250px;background:var(--bg-surface);border-right:1px solid var(--hairline);
+    display:flex;flex-direction:column;position:fixed;top:0;left:0;height:100vh;z-index:260;
+    overflow-y:auto;transition:transform 0.26s var(--ease-out);
 }
-body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;overflow-x:hidden;}
-button{cursor:pointer;font-family:inherit;}
-::-webkit-scrollbar{width:5px;height:5px;}
-::-webkit-scrollbar-track{background:var(--bg2);}
-::-webkit-scrollbar-thumb{background:var(--border2);border-radius:10px;}
-.hidden{display:none!important;}
+.adm-sb-top{display:flex;align-items:center;gap:10px;padding:18px 16px;border-bottom:1px solid var(--hairline)}
+.adm-logo-icon{width:34px;height:34px;background:var(--crimson-soft);border:1px solid rgba(239,68,68,0.35);border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:15px;color:var(--crimson)}
+.adm-logo-txt{font-size:16px;font-weight:800;color:var(--ink)}
+.adm-logo-txt span{color:var(--crimson)}
+.adm-sb-close{display:none;margin-left:auto;background:var(--bg-elevated);border:1px solid var(--hairline);color:var(--ink-muted);width:30px;height:30px;border-radius:8px;align-items:center;justify-content:center}
+.adm-nav{flex:1;padding:10px 8px;display:flex;flex-direction:column;gap:3px}
+.adm-nav-item,.adm-nav-link{
+    display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;
+    background:transparent;border:1px solid transparent;color:var(--ink-muted);
+    font-size:13px;font-weight:600;width:100%;text-align:left;transition:var(--tr);
+}
+.adm-nav-item i,.adm-nav-link i{width:18px;text-align:center}
+.adm-nav-item:hover,.adm-nav-link:hover{background:var(--bg-elevated);color:var(--ink)}
+.adm-nav-item.active{background:var(--gold-soft);color:var(--gold-bright);border-color:var(--gold-border);font-weight:700}
+.adm-nav-link.green{color:var(--mint)}.adm-nav-link.blue{color:var(--sky)}.adm-nav-link.purple{color:#C4B5FD}
+.adm-badge{margin-left:auto;background:var(--amber);color:#080A0F;font-size:11px;font-weight:800;padding:1px 8px;border-radius:var(--r-pill)}
+.adm-section-label{font-size:11px;font-weight:800;color:var(--ink-subtle);text-transform:uppercase;letter-spacing:0.08em;padding:12px 12px 4px}
+.adm-sb-foot{padding:12px;border-top:1px solid var(--hairline)}
+.adm-logout{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:8px;color:#FCA5A5;font-size:13px;font-weight:700}
+.adm-logout:hover{background:var(--crimson-soft)}
+.adm-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.68);z-index:250;backdrop-filter:blur(4px)}
 
-.adm-sb{width:var(--sb);background:var(--card);border-right:1px solid var(--border);display:flex;flex-direction:column;position:fixed;top:0;left:0;height:100vh;z-index:100;overflow-y:auto;}
-.adm-sb-top{display:flex;align-items:center;gap:10px;padding:18px 14px;border-bottom:1px solid var(--border);}
-.adm-logo-icon{width:34px;height:34px;background:linear-gradient(135deg,#ef4444,#dc2626);border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:15px;color:#fff;}
-.adm-logo-txt{font-size:16px;font-weight:800;}
-.adm-logo-txt span{color:#ef4444;}
-.adm-nav{flex:1;padding:10px 8px;display:flex;flex-direction:column;gap:2px;}
-.adm-nav-item{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:8px;background:none;border:none;color:var(--text2);font-size:14px;font-weight:500;width:100%;text-align:left;transition:all 0.2s;text-decoration:none;}
-.adm-nav-item i{width:18px;text-align:center;}
-.adm-nav-item:hover{background:var(--bg3);color:var(--text);}
-.adm-nav-item.active{background:rgba(239,68,68,0.1);color:#ef4444;border:1px solid rgba(239,68,68,0.2);}
-.adm-nav-link{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:8px;color:var(--text2);font-size:14px;font-weight:500;text-decoration:none;transition:all 0.2s;}
-.adm-nav-link:hover{background:var(--bg3);color:var(--text);}
-.adm-nav-link.green{color:#10b981;background:rgba(16,185,129,0.08);}
-.adm-nav-link.green:hover{background:rgba(16,185,129,0.15);}
-.adm-nav-link.blue{color:#3b82f6;background:rgba(59,130,246,0.08);}
-.adm-nav-link.blue:hover{background:rgba(59,130,246,0.15);}
-.adm-nav-link.purple{color:#8b5cf6;background:rgba(139,92,246,0.08);}
-.adm-nav-link.purple:hover{background:rgba(139,92,246,0.15);}
-.adm-badge{margin-left:auto;background:var(--orange);color:#fff;font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;}
-.adm-section-label{font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:1px;padding:10px 12px 6px;margin-top:8px;}
-.adm-sb-foot{padding:12px;border-top:1px solid var(--border);}
-.adm-logout{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:8px;color:var(--red);font-size:14px;font-weight:600;text-decoration:none;transition:all 0.2s;}
-.adm-logout:hover{background:rgba(239,68,68,0.1);}
+.adm-main{flex:1;margin-left:250px;display:flex;flex-direction:column;min-width:0}
+.adm-topbar{
+    height:60px;background:rgba(8,10,15,0.88);backdrop-filter:blur(16px);border-bottom:1px solid var(--hairline);
+    padding:0 22px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:120;gap:12px;
+}
+.adm-menu-btn{display:none;background:var(--bg-elevated);border:1px solid var(--hairline);color:var(--ink);width:36px;height:36px;border-radius:8px;align-items:center;justify-content:center}
+.adm-topbar h2{font-size:17px;font-weight:800;flex:1}
+.adm-topbar-right{display:flex;align-items:center;gap:10px}
+.adm-refresh-btn{background:var(--bg-elevated);border:1px solid var(--hairline);border-radius:8px;color:var(--ink-muted);font-size:13px;font-weight:700;padding:7px 12px;display:inline-flex;align-items:center;gap:6px}
+.adm-refresh-btn:hover{color:var(--gold);border-color:var(--gold-border)}
+.adm-role-badge{background:var(--crimson-soft);border:1px solid rgba(239,68,68,0.3);color:#FCA5A5;font-size:11px;font-weight:800;padding:5px 11px;border-radius:var(--r-pill);display:inline-flex;align-items:center;gap:5px}
 
-.adm-main{flex:1;margin-left:var(--sb);display:flex;flex-direction:column;}
-.adm-topbar{height:60px;background:rgba(10,15,30,0.92);backdrop-filter:blur(16px);border-bottom:1px solid var(--border);padding:0 24px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50;}
-.adm-topbar h2{font-size:18px;font-weight:700;}
-.adm-topbar-right{display:flex;align-items:center;gap:10px;}
-.adm-refresh-btn{background:var(--bg3);border:1px solid var(--border2);border-radius:8px;color:var(--text2);font-size:14px;padding:7px 12px;display:flex;align-items:center;gap:6px;}
-.adm-role-badge{background:rgba(239,68,68,0.15);border:1px solid rgba(239,68,68,0.3);color:#ef4444;font-size:12px;font-weight:700;padding:5px 12px;border-radius:20px;display:flex;align-items:center;gap:5px;}
-.adm-content{padding:24px;flex:1;}
-.adm-section{display:none;animation:fade 0.3s ease;}
-.adm-section.active{display:block;}
-@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.adm-content{padding:22px;flex:1;max-width:1360px;width:100%;margin:0 auto}
+.adm-section{display:none}
+.adm-section.active{display:block}
 
-.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px;}
-.stats-grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px;}
-.stats-grid-2{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-bottom:20px;}
-.stat-box{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:12px;transition:all 0.2s;}
-.stat-box:hover{transform:translateY(-3px);box-shadow:0 4px 24px rgba(0,0,0,0.3);}
-.stat-icon{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;}
-.si-blue{background:rgba(59,130,246,0.15);color:#3b82f6;}
-.si-green{background:rgba(16,185,129,0.15);color:#10b981;}
-.si-orange{background:rgba(245,158,11,0.15);color:#f59e0b;}
-.si-purple{background:rgba(139,92,246,0.15);color:#8b5cf6;}
-.si-teal{background:rgba(20,184,166,0.15);color:#14b8a6;}
-.si-red{background:rgba(239,68,68,0.15);color:#ef4444;}
-.si-yellow{background:rgba(234,179,8,0.15);color:#eab308;}
-.stat-val{font-size:26px;font-weight:800;}
-.stat-lbl{font-size:13px;color:var(--text3);}
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px}
+.stats-grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:18px}
+.stat-box{background:var(--bg-surface);border:1px solid var(--hairline);border-radius:var(--r-lg);padding:18px;display:flex;flex-direction:column;gap:10px;transition:var(--tr)}
+.stat-box:hover{border-color:var(--hairline-strong);transform:translateY(-2px)}
+.stat-icon{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px}
+.si-blue{background:var(--sky-soft);color:var(--sky)}.si-green{background:var(--mint-soft);color:var(--mint)}.si-orange{background:var(--amber-soft);color:var(--amber)}.si-purple{background:var(--violet-soft);color:#C4B5FD}.si-teal{background:var(--mint-soft);color:var(--mint)}.si-yellow{background:var(--gold-soft);color:var(--gold)}
+.stat-val{font-size:24px;font-weight:800;color:var(--ink)}
+.stat-lbl{font-size:12px;color:var(--ink-muted);font-weight:600}
 
-.tbl-card{background:var(--card);border:1px solid var(--border);border-radius:14px;overflow:hidden;margin-bottom:20px;}
-.tbl-head{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;}
-.tbl-head h3{font-size:16px;font-weight:700;display:flex;align-items:center;gap:8px;}
-.tbl-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
-.search-wrap{position:relative;}
-.search-wrap i{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--text3);font-size:14px;}
-.search-inp{background:var(--bg3);border:1px solid var(--border2);border-radius:8px;padding:8px 14px 8px 34px;color:var(--text);font-size:14px;outline:none;width:220px;font-family:inherit;}
-.csv-btn{background:var(--green);border:none;border-radius:8px;color:#fff;font-size:13px;font-weight:600;padding:8px 14px;display:flex;align-items:center;gap:6px;}
-.tbl-wrap{overflow-x:auto;}
-table{width:100%;border-collapse:collapse;font-size:14px;}
-thead th{padding:11px 14px;text-align:left;font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;background:var(--bg3);border-bottom:1px solid var(--border);white-space:nowrap;}
-tbody td{padding:13px 14px;border-bottom:1px solid var(--border);vertical-align:middle;white-space:nowrap;}
-tbody tr:hover{background:var(--card2);}
-code{background:var(--bg3);border:1px solid var(--border2);border-radius:4px;padding:2px 6px;font-size:12px;font-family:monospace;color:var(--text2);}
+.tbl-card{background:var(--bg-surface);border:1px solid var(--hairline);border-radius:var(--r-lg);overflow:hidden;margin-bottom:20px}
+.tbl-head{padding:15px 18px;border-bottom:1px solid var(--hairline);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.tbl-head h3{font-size:15px;font-weight:800;display:flex;align-items:center;gap:8px}
+.tbl-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.search-wrap{position:relative}
+.search-wrap i{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--ink-subtle);font-size:13px}
+.search-inp{background:var(--bg-inset);border:1px solid var(--hairline);border-radius:8px;padding:8px 12px 8px 32px;color:var(--ink);font-size:13px;outline:none;width:210px}
+.search-inp:focus{border-color:var(--gold)}
+.csv-btn{background:var(--gold);border:none;border-radius:8px;color:#080A0F;font-size:12px;font-weight:800;padding:8px 14px;display:inline-flex;align-items:center;gap:6px}
+.tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead th{padding:11px 14px;text-align:left;font-size:11px;font-weight:800;color:var(--ink-subtle);text-transform:uppercase;letter-spacing:0.06em;background:var(--bg-elevated);border-bottom:1px solid var(--hairline);white-space:nowrap}
+tbody td{padding:12px 14px;border-bottom:1px solid var(--hairline);vertical-align:middle;white-space:nowrap}
+tbody tr:hover{background:rgba(255,255,255,0.02)}
+code{background:var(--bg-inset);border:1px solid var(--hairline);border-radius:5px;padding:2px 6px;font-size:12px;color:var(--ink-muted)}
 
-.badge{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;padding:4px 10px;border-radius:20px;}
-.bg-green{background:rgba(16,185,129,0.15);color:#10b981;}
-.bg-red{background:rgba(239,68,68,0.15);color:#ef4444;}
-.bg-orange{background:rgba(245,158,11,0.15);color:#f59e0b;}
-.bg-blue{background:rgba(59,130,246,0.15);color:#3b82f6;}
-.bg-purple{background:rgba(139,92,246,0.15);color:#8b5cf6;}
-.bg-teal{background:rgba(20,184,166,0.15);color:#14b8a6;}
-.bg-yellow{background:rgba(234,179,8,0.15);color:#eab308;}
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;padding:3px 9px;border-radius:var(--r-pill)}
+.bg-green{background:var(--mint-soft);color:var(--mint)}.bg-red{background:var(--crimson-soft);color:#FCA5A5}.bg-orange{background:var(--amber-soft);color:var(--amber)}.bg-teal{background:var(--sky-soft);color:var(--sky)}
 
-.act-btns{display:flex;gap:5px;flex-wrap:wrap;}
-.act-btn{border:none;border-radius:6px;font-size:12px;font-weight:600;padding:5px 9px;display:flex;align-items:center;gap:4px;cursor:pointer;}
-.ab-view{background:rgba(59,130,246,0.15);color:#3b82f6;}
-.ab-edit{background:rgba(99,102,241,0.15);color:#6366f1;}
-.ab-add{background:rgba(16,185,129,0.15);color:#10b981;}
-.ab-ban{background:rgba(239,68,68,0.15);color:#ef4444;}
-.ab-unban{background:rgba(16,185,129,0.15);color:#10b981;}
-.ab-del{background:rgba(239,68,68,0.1);color:#ef4444;}
-.ab-approve{background:rgba(16,185,129,0.15);color:#10b981;}
-.ab-reject{background:rgba(239,68,68,0.15);color:#ef4444;}
-.ab-block{background:rgba(239,68,68,0.15);color:#ef4444;}
-.ab-unblock{background:rgba(16,185,129,0.15);color:#10b981;}
-.ab-pass{background:rgba(245,158,11,0.15);color:#f59e0b;}
+.act-btns{display:flex;gap:5px;flex-wrap:wrap}
+.act-btn{border:none;border-radius:6px;font-size:12px;font-weight:700;padding:6px 9px;display:inline-flex;align-items:center;gap:4px}
+.ab-view{background:var(--sky-soft);color:var(--sky)}.ab-edit{background:var(--gold-soft);color:var(--gold)}.ab-add{background:var(--mint-soft);color:var(--mint)}.ab-ban,.ab-del,.ab-reject,.ab-block{background:var(--crimson-soft);color:#FCA5A5}.ab-unban,.ab-approve,.ab-unblock{background:var(--mint-soft);color:var(--mint)}.ab-pass{background:var(--amber-soft);color:var(--amber)}
 
-.modal-ov{position:fixed;inset:0;background:rgba(0,0,0,0.72);z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(4px);}
-.modal{background:var(--card);border:1px solid var(--border2);border-radius:14px;width:100%;max-width:640px;max-height:90vh;overflow-y:auto;}
-.modal-hd{padding:18px 22px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
-.modal-hd h3{font-size:17px;font-weight:700;display:flex;align-items:center;gap:8px;}
-.modal-close{background:var(--bg3);border:1px solid var(--border2);border-radius:8px;color:var(--text2);padding:6px 10px;cursor:pointer;}
-.modal-body{padding:22px;}
-.modal-foot{padding:14px 22px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:10px;}
+.modal-ov{position:fixed;inset:0;background:rgba(4,6,10,0.8);z-index:1000;display:flex;align-items:center;justify-content:center;padding:18px;backdrop-filter:blur(6px)}
+.modal{background:var(--bg-surface);border:1px solid var(--hairline-strong);border-radius:var(--r-lg);width:100%;max-width:600px;max-height:90vh;overflow-y:auto;box-shadow:var(--shadow-float)}
+.modal-hd{padding:16px 20px;border-bottom:1px solid var(--hairline);display:flex;align-items:center;justify-content:space-between}
+.modal-hd h3{font-size:16px;font-weight:800;display:flex;align-items:center;gap:8px}
+.modal-close{background:var(--bg-elevated);border:1px solid var(--hairline);border-radius:8px;color:var(--ink-muted);width:32px;height:32px}
+.modal-body{padding:20px}
+.modal-foot{padding:14px 20px;border-top:1px solid var(--hairline);display:flex;justify-content:flex-end;gap:10px}
 
-.fg{display:flex;flex-direction:column;gap:6px;margin-bottom:16px;}
-.fg label{font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;}
-.fg input,.fg select,.fg textarea{background:var(--bg3);border:1.5px solid var(--border2);border-radius:8px;padding:10px 13px;color:var(--text);font-size:14px;outline:none;font-family:inherit;width:100%;}
-.fg textarea{resize:vertical;min-height:70px;}
-.form-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;}
+.fg{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.fg label{font-size:11px;font-weight:700;color:var(--ink-muted);text-transform:uppercase;letter-spacing:0.06em}
+.fg input,.fg select,.fg textarea{background:var(--bg-inset);border:1.5px solid var(--hairline);border-radius:8px;padding:10px 12px;color:var(--ink);font-size:14px;outline:none;width:100%}
+.fg input:focus,.fg select:focus,.fg textarea:focus{border-color:var(--gold)}
+.form-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.detail-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.detail-card{background:var(--bg-inset);border:1px solid var(--hairline);border-radius:8px;padding:12px}
+.dc-lbl{font-size:11px;font-weight:700;color:var(--ink-subtle);text-transform:uppercase;margin-bottom:4px}
+.dc-val{font-size:14px;font-weight:700}
+.dc-val.mono{font-family:'JetBrains Mono',monospace;font-size:12px;word-break:break-all}
 
-.tab-row{display:flex;border-bottom:1px solid var(--border);margin-bottom:20px;overflow-x:auto;}
-.tab-btn{background:none;border:none;border-bottom:2px solid transparent;color:var(--text2);font-size:14px;font-weight:600;padding:10px 18px;cursor:pointer;white-space:nowrap;}
-.tab-btn.active{color:var(--primary);border-bottom-color:var(--primary);}
+.btn-pri{background:var(--gold);border:none;border-radius:8px;color:#080A0F;font-size:13px;font-weight:800;padding:10px 18px;display:inline-flex;align-items:center;gap:7px}
+.btn-sec{background:var(--bg-elevated);border:1px solid var(--hairline-strong);border-radius:8px;color:var(--ink-muted);font-size:13px;font-weight:700;padding:10px 16px}
+.btn-danger{background:var(--crimson);border:none;border-radius:8px;color:#fff;font-size:13px;font-weight:800;padding:10px 18px;display:inline-flex;align-items:center;gap:7px}
+.btn-orange{background:var(--amber);border:none;border-radius:8px;color:#080A0F;font-size:13px;font-weight:800;padding:10px 14px;display:inline-flex;align-items:center;gap:6px}
 
-.detail-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:20px;}
-.detail-card{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:13px;}
-.dc-lbl{font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;margin-bottom:5px;}
-.dc-val{font-size:15px;font-weight:600;}
-.dc-val.mono{font-family:monospace;font-size:13px;}
+.settings-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+.setting-card{background:var(--bg-surface);border:1px solid var(--hairline);border-radius:var(--r-lg);padding:20px}
+.setting-card h4{font-size:15px;font-weight:800;margin-bottom:4px;display:flex;align-items:center;gap:8px}
+.setting-card p{font-size:12px;color:var(--ink-muted);margin-bottom:16px}
+.info-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
+.info-item{background:var(--bg-inset);border:1px solid var(--hairline);border-radius:8px;padding:11px}
+.info-item .k{font-size:11px;color:var(--ink-subtle);text-transform:uppercase;margin-bottom:3px}
+.info-item .v{font-size:14px;font-weight:700;word-break:break-all}
 
-.btn-pri{background:linear-gradient(135deg,var(--primary),var(--primary-d));border:none;border-radius:8px;color:#fff;font-size:14px;font-weight:700;padding:11px 20px;display:flex;align-items:center;gap:8px;cursor:pointer;}
-.btn-sec{background:var(--bg3);border:1px solid var(--border2);border-radius:8px;color:var(--text2);font-size:14px;font-weight:600;padding:10px 18px;cursor:pointer;}
-.btn-danger{background:linear-gradient(135deg,#ef4444,#dc2626);border:none;border-radius:8px;color:#fff;font-size:14px;font-weight:700;padding:11px 20px;display:flex;align-items:center;gap:8px;cursor:pointer;}
-.btn-orange{background:linear-gradient(135deg,#f59e0b,#d97706);border:none;border-radius:8px;color:#fff;font-size:13px;font-weight:700;padding:10px 16px;display:flex;align-items:center;gap:6px;cursor:pointer;}
+.lock-controls{background:var(--bg-surface);border:1px solid var(--hairline);border-radius:var(--r-lg);padding:22px;margin-bottom:18px}
+.lock-controls h3{font-size:16px;font-weight:800;margin-bottom:4px;display:flex;align-items:center;gap:8px}
+.lock-controls p{font-size:13px;color:var(--ink-muted);margin-bottom:16px}
+.lock-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.lock-item{background:var(--bg-inset);border:1px solid var(--hairline);border-radius:var(--r-md);padding:16px}
+.lock-item-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.lock-item-title{font-size:14px;font-weight:700}
+.lock-item-desc{font-size:12px;color:var(--ink-muted);margin-bottom:12px}
+.toggle-switch{position:relative;width:46px;height:24px}
+.toggle-switch input{display:none}
+.toggle-slider{position:absolute;inset:0;background:var(--bg-elevated);border:1px solid var(--hairline-strong);border-radius:var(--r-pill);cursor:pointer;transition:var(--tr)}
+.toggle-slider::before{content:'';position:absolute;width:18px;height:18px;background:var(--ink-muted);border-radius:50%;top:2px;left:2px;transition:var(--tr)}
+.toggle-switch input:checked+.toggle-slider{background:var(--mint);border-color:var(--mint)}
+.toggle-switch input:checked+.toggle-slider::before{transform:translateX(22px);background:#04120C}
+.lock-status{font-size:11px;font-weight:800;padding:3px 9px;border-radius:var(--r-pill);text-transform:uppercase}
+.lock-status.enabled{background:var(--mint-soft);color:var(--mint)}.lock-status.disabled{background:var(--crimson-soft);color:#FCA5A5}
 
-.settings-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;}
-.setting-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:22px;}
-.setting-card h4{font-size:15px;font-weight:700;margin-bottom:4px;display:flex;align-items:center;gap:8px;}
-.setting-card p{font-size:13px;color:var(--text2);margin-bottom:16px;}
-.info-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px;}
-.info-item{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:12px;}
-.info-item .k{font-size:11px;color:var(--text3);text-transform:uppercase;margin-bottom:4px;}
-.info-item .v{font-size:15px;font-weight:700;word-break:break-all;}
+.filter-sel{background:var(--bg-inset);border:1px solid var(--hairline);border-radius:8px;padding:7px 12px;color:var(--ink);font-size:13px;outline:none}
+.checkbox-row{background:var(--bg-inset);border:1px solid var(--hairline);border-radius:8px;padding:11px;margin-top:10px;display:flex;align-items:center;gap:10px}
+.checkbox-row input[type="checkbox"]{width:17px;height:17px;accent-color:var(--gold)}
+.checkbox-row label{font-size:13px;color:var(--ink-muted)}
+.pagination-bar{padding:14px 18px;border-top:1px solid var(--hairline);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.pg-info{font-size:12px;color:var(--ink-muted)}.pg-buttons{display:flex;gap:5px}
+.pg-btn{background:var(--bg-inset);border:1px solid var(--hairline);border-radius:6px;color:var(--ink-muted);font-size:12px;font-weight:700;padding:6px 11px}
+.pg-btn.current{background:var(--gold);color:#080A0F;border-color:var(--gold)}
 
-.lock-controls{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:24px;margin-bottom:20px;}
-.lock-controls h3{font-size:18px;margin-bottom:6px;display:flex;align-items:center;gap:10px;}
-.lock-controls p{font-size:13px;color:var(--text2);margin-bottom:20px;}
-.lock-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;}
-.lock-item{background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:18px;}
-.lock-item-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
-.lock-item-title{font-size:14px;font-weight:700;display:flex;align-items:center;gap:8px;}
-.lock-item-desc{font-size:12px;color:var(--text3);margin-bottom:14px;}
-.toggle-switch{position:relative;width:50px;height:26px;}
-.toggle-switch input{display:none;}
-.toggle-slider{position:absolute;inset:0;background:var(--bg);border:1px solid var(--border2);border-radius:13px;cursor:pointer;transition:0.3s;}
-.toggle-slider::before{content:'';position:absolute;width:20px;height:20px;background:var(--text3);border-radius:50%;top:2px;left:2px;transition:0.3s;}
-.toggle-switch input:checked+.toggle-slider{background:var(--green);border-color:var(--green);}
-.toggle-switch input:checked+.toggle-slider::before{transform:translateX(24px);background:#fff;}
-.lock-status{font-size:11px;font-weight:700;padding:4px 10px;border-radius:20px;text-transform:uppercase;}
-.lock-status.enabled{background:rgba(16,185,129,0.15);color:#10b981;}
-.lock-status.disabled{background:rgba(239,68,68,0.15);color:#ef4444;}
+#aToast{position:fixed;bottom:22px;right:22px;min-width:260px;z-index:9999;display:none}
+.at-inner{padding:12px 16px;border-radius:var(--r-md);display:flex;align-items:center;gap:9px;font-size:13px;font-weight:700;background:var(--bg-elevated);border:1px solid var(--hairline-strong);box-shadow:var(--shadow-float)}
+.at-s{border-color:rgba(16,185,129,0.4);color:var(--mint)}.at-e{border-color:rgba(239,68,68,0.4);color:#FCA5A5}.at-i{border-color:rgba(56,189,248,0.4);color:var(--sky)}
 
-.filter-sel{background:var(--bg3);border:1px solid var(--border2);border-radius:8px;padding:8px 12px;color:var(--text);font-size:14px;outline:none;font-family:inherit;cursor:pointer;}
-.checkbox-row{background:var(--bg3);border:1px solid var(--border2);border-radius:8px;padding:12px;margin-top:12px;display:flex;align-items:center;gap:10px;}
-.checkbox-row input[type="checkbox"]{width:18px;height:18px;cursor:pointer;accent-color:var(--primary);}
-.checkbox-row label{font-size:13px;color:var(--text2);cursor:pointer;}
-.info-box{background:rgba(99,102,241,0.08);border:1px solid rgba(99,102,241,0.2);border-radius:8px;padding:12px;margin-top:12px;font-size:13px;color:#a5b4fc;}
+.block-reasons{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:14px}
+.reason-btn{background:var(--bg-inset);border:1px solid var(--hairline);border-radius:8px;padding:10px;color:var(--ink-muted);font-size:12px;text-align:left;transition:var(--tr)}
+.reason-btn:hover,.reason-btn.selected{background:var(--crimson-soft);border-color:rgba(239,68,68,0.4);color:#FCA5A5}
+.pass-section{background:var(--amber-soft);border:1px solid rgba(245,158,11,0.3);border-radius:10px;padding:14px;margin-top:12px}
+.pass-section-title{font-size:12px;font-weight:800;color:var(--amber);margin-bottom:8px}
+.pass-input-row{display:flex;gap:8px;margin-bottom:10px}
+.pass-input-row input{flex:1;padding:9px;background:var(--bg-inset);border:1px solid var(--hairline);color:var(--ink);border-radius:8px;font-size:13px}
+.pass-warn{font-size:11px;color:var(--ink-muted);margin-top:8px}
 
-.pagination-bar{padding:16px 20px;border-top:1px solid var(--border);background:var(--bg3);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;}
-.pg-info{font-size:13px;color:var(--text2);}
-.pg-buttons{display:flex;align-items:center;gap:5px;}
-.pg-btn{background:var(--card);border:1px solid var(--border2);border-radius:6px;color:var(--text2);font-size:13px;font-weight:600;padding:7px 12px;text-decoration:none;display:inline-flex;align-items:center;gap:5px;min-width:36px;justify-content:center;}
-.pg-btn.current{background:var(--primary);color:#fff;border-color:var(--primary);}
-.pg-btn.disabled{opacity:0.4;}
+.pass-popup-overlay{position:fixed;inset:0;background:rgba(4,6,10,0.86);z-index:99999;display:none;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(8px)}
+.pass-popup-overlay.show{display:flex}
+.pass-popup-box{background:var(--bg-surface);border:1px solid rgba(16,185,129,0.4);border-radius:var(--r-xl);padding:28px;max-width:420px;width:100%;text-align:center}
+.pp-title{font-size:20px;font-weight:800;color:var(--mint);margin-bottom:4px}
+.pp-sub{font-size:13px;color:var(--ink-muted);margin-bottom:16px}
+.pp-info-box{background:var(--bg-inset);border:1px solid var(--hairline);border-radius:var(--r-md);padding:14px;margin-bottom:14px;text-align:left}
+.pp-info-label{font-size:11px;color:var(--ink-subtle);text-transform:uppercase;margin-bottom:2px}
+.pp-info-value{font-size:14px;font-weight:700;margin-bottom:10px}
+.pp-password-display{background:var(--mint-soft);border:1px dashed rgba(16,185,129,0.4);border-radius:8px;padding:10px;font-family:'JetBrains Mono',monospace;font-size:17px;font-weight:800;color:var(--mint)}
+.pp-actions{display:flex;gap:8px}
+.pp-btn-copy,.pp-btn-done{flex:1;padding:11px;border:none;border-radius:8px;font-weight:800;font-size:13px}
+.pp-btn-copy{background:var(--bg-elevated);border:1px solid var(--hairline-strong);color:var(--ink)}
+.pp-btn-done{background:var(--mint);color:#04120C}
+.pp-warning{font-size:11px;color:var(--amber);margin-top:10px}
 
-#aToast{position:fixed;bottom:24px;right:24px;min-width:280px;z-index:9999;display:none;border-radius:10px;overflow:hidden;}
-.at-inner{padding:14px 18px;display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600;}
-.at-s{background:#065f46;color:#34d399;}
-.at-e{background:#7f1d1d;color:#fca5a5;}
-.at-i{background:#1e3a5f;color:#93c5fd;}
-
-.block-reasons{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:14px;}
-.reason-btn{background:var(--bg3);border:1px solid var(--border2);border-radius:8px;padding:10px;color:var(--text2);font-size:13px;cursor:pointer;text-align:left;transition:all 0.2s;}
-.reason-btn:hover,.reason-btn.selected{background:rgba(239,68,68,0.15);border-color:#ef4444;color:#ef4444;}
-
-.deposit-screenshot{max-width:100%;border-radius:8px;margin:10px 0;border:1px solid var(--border);}
-
-/* RESET PASSWORD STYLES */
-.pass-section{background:rgba(245,158,11,0.06);border:1px solid rgba(245,158,11,0.2);border-radius:12px;padding:16px;margin-top:14px;}
-.pass-section-title{font-size:13px;font-weight:800;color:#f59e0b;margin-bottom:10px;display:flex;align-items:center;gap:8px;}
-.pass-input-row{display:flex;gap:8px;margin-bottom:10px;}
-.pass-input-row input{flex:1;padding:10px;background:var(--bg);border:1px solid var(--border2);color:var(--text);border-radius:8px;font-size:13px;outline:none;font-family:inherit;}
-.pass-warn{font-size:11px;color:var(--text2);margin-top:8px;line-height:1.5;}
-
-/* PASSWORD REVEAL POPUP */
-.pass-popup-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:99999;display:none;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(8px);}
-.pass-popup-overlay.show{display:flex;}
-.pass-popup-box{background:linear-gradient(145deg,#0d2818,#0d1117);border:2px solid #10b981;border-radius:20px;padding:30px;max-width:450px;width:100%;text-align:center;animation:passPopIn 0.4s cubic-bezier(0.34,1.56,0.64,1);}
-@keyframes passPopIn{from{transform:scale(0.7);opacity:0;}to{transform:scale(1);opacity:1;}}
-.pp-emoji{font-size:50px;margin-bottom:12px;}
-.pp-title{font-size:22px;font-weight:900;color:#10b981;margin-bottom:8px;}
-.pp-sub{font-size:13px;color:var(--text2);margin-bottom:20px;}
-.pp-info-box{background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.1);border-radius:12px;padding:16px;margin-bottom:14px;text-align:left;}
-.pp-info-label{font-size:11px;color:var(--text3);text-transform:uppercase;margin-bottom:4px;}
-.pp-info-value{font-size:15px;font-weight:700;color:#fff;margin-bottom:12px;}
-.pp-info-value:last-child{margin-bottom:0;}
-.pp-password-display{background:rgba(16,185,129,0.1);border:1px dashed #10b981;border-radius:8px;padding:12px;font-family:'Courier New',monospace;font-size:18px;font-weight:800;color:#10b981;letter-spacing:1px;word-break:break-all;}
-.pp-actions{display:flex;gap:8px;}
-.pp-btn-copy{flex:1;padding:12px;background:linear-gradient(135deg,#3b82f6,#2563eb);border:none;color:#fff;border-radius:10px;font-weight:700;cursor:pointer;font-size:13px;}
-.pp-btn-done{flex:1;padding:12px;background:linear-gradient(135deg,#10b981,#059669);border:none;color:#fff;border-radius:10px;font-weight:700;cursor:pointer;font-size:13px;}
-.pp-warning{font-size:11px;color:#fbbf24;margin-top:12px;}
-
+@media(max-width:960px){
+    .stats-grid,.lock-grid{grid-template-columns:repeat(2,1fr)}
+}
 @media(max-width:768px){
-.adm-sb{display:none;}
-.adm-main{margin-left:0;}
-.stats-grid,.stats-grid-3,.stats-grid-2{grid-template-columns:1fr;}
-.form-grid,.settings-grid,.detail-grid,.lock-grid{grid-template-columns:1fr;}
-.info-grid{grid-template-columns:repeat(2,1fr);}
+    .adm-sb{transform:translateX(-110%);box-shadow:var(--shadow-float);width:min(86vw,280px);-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;padding-bottom:env(safe-area-inset-bottom,0px)}
+    .adm-sb.open{transform:translateX(0)}
+    .adm-sb-close,.adm-menu-btn{display:inline-flex;min-width:42px;min-height:42px}
+    .adm-nav-item,.adm-nav-link,.btn-pri,.btn-sec,.btn-danger,.btn-orange,.act-btn{min-height:40px}
+    .adm-main{margin-left:0}
+    .adm-content{padding:16px 14px calc(32px + env(safe-area-inset-bottom,0px))}
+    .adm-topbar{padding:0 14px}
+    .stats-grid,.stats-grid-3,.form-grid,.settings-grid,.detail-grid,.lock-grid,.block-reasons{grid-template-columns:1fr}
+    .info-grid{grid-template-columns:repeat(2,1fr)}
+    .search-inp{width:100%}
 }
 </style>
-</head>
-<body>
+{% endblock %}
 
-<aside class="adm-sb">
+{% block content %}
+<div class="adm-layout">
+<aside class="adm-sb" id="admSidebar">
 <div class="adm-sb-top">
 <div class="adm-logo-icon"><i class="fas fa-shield-alt"></i></div>
 <div class="adm-logo-txt">Admin<span>Panel</span></div>
+<button type="button" class="adm-sb-close" onclick="closeAdmSidebar()" aria-label="Close menu"><i class="fas fa-times"></i></button>
 </div>
 <nav class="adm-nav">
-<button class="adm-nav-item active" id="anav-overview" onclick="showSec('overview',this)">
-<i class="fas fa-chart-line"></i> Overview
-</button>
-<button class="adm-nav-item" id="anav-controls" onclick="showSec('controls',this)">
-<i class="fas fa-toggle-on"></i> Feature Controls
-</button>
-<button class="adm-nav-item" id="anav-users" onclick="showSec('users',this)">
-<i class="fas fa-users"></i> Users
-</button>
-<button class="adm-nav-item" id="anav-withdrawals" onclick="showSec('withdrawals',this)">
-<i class="fas fa-wallet"></i> Withdrawals
-{% if pending_wds > 0 %}<span class="adm-badge">{{ pending_wds }}</span>{% endif %}
-</button>
-<button class="adm-nav-item" id="anav-deposits" onclick="showSec('deposits',this)">
-<i class="fas fa-money-bill-wave"></i> Deposits
-{% if pending_deposits > 0 %}<span class="adm-badge">{{ pending_deposits }}</span>{% endif %}
-</button>
-<button class="adm-nav-item" id="anav-blocked" onclick="showSec('blocked',this)">
-<i class="fas fa-ban"></i> Blocked Banks
-</button>
-<button class="adm-nav-item" id="anav-tasks" onclick="showSec('tasks',this)">
-<i class="fas fa-tasks"></i> Tasks
-</button>
-<button class="adm-nav-item" id="anav-referrals" onclick="showSec('referrals',this)">
-<i class="fas fa-users"></i> Referrals
-</button>
-<button class="adm-nav-item" id="anav-settings" onclick="showSec('settings',this)">
-<i class="fas fa-cog"></i> Settings
-</button>
+<button type="button" class="adm-nav-item active" id="anav-overview" onclick="showSec('overview',this)"><i class="fas fa-chart-line"></i> Overview</button>
+<button type="button" class="adm-nav-item" id="anav-controls" onclick="showSec('controls',this)"><i class="fas fa-toggle-on"></i> Feature Controls</button>
+<button type="button" class="adm-nav-item" id="anav-users" onclick="showSec('users',this)"><i class="fas fa-users"></i> Users</button>
+<button type="button" class="adm-nav-item" id="anav-withdrawals" onclick="showSec('withdrawals',this)"><i class="fas fa-wallet"></i> Withdrawals{% if pending_wds > 0 %}<span class="adm-badge">{{ pending_wds }}</span>{% endif %}</button>
+<button type="button" class="adm-nav-item" id="anav-deposits" onclick="showSec('deposits',this)"><i class="fas fa-money-bill-wave"></i> Deposits{% if pending_deposits > 0 %}<span class="adm-badge">{{ pending_deposits }}</span>{% endif %}</button>
+<button type="button" class="adm-nav-item" id="anav-blocked" onclick="showSec('blocked',this)"><i class="fas fa-ban"></i> Blocked Banks</button>
+<button type="button" class="adm-nav-item" id="anav-tasks" onclick="showSec('tasks',this)"><i class="fas fa-tasks"></i> Tasks</button>
+<button type="button" class="adm-nav-item" id="anav-referrals" onclick="showSec('referrals',this)"><i class="fas fa-users"></i> Referrals</button>
+<button type="button" class="adm-nav-item" id="anav-settings" onclick="showSec('settings',this)"><i class="fas fa-cog"></i> Settings</button>
 
-<div class="adm-section-label">External Pages</div>
-
-<a href="/admin/cricket" class="adm-nav-link green">
-<i class="fas fa-trophy"></i> 🏏 Cricket Admin
-</a>
-<a href="/admin/cricket/bets" class="adm-nav-link blue">
-<i class="fas fa-receipt"></i> Cricket Bets
-</a>
-<a href="/admin/cricket/matches" class="adm-nav-link purple">
-<i class="fas fa-broadcast-tower"></i> Cricket Matches
-</a>
-<a href="/admin/bets" class="adm-nav-link purple">
-<i class="fas fa-dice"></i> Color Game Bets
-</a>
-
+<div class="adm-section-label">Game Operations</div>
+<a href="/admin/cricket" class="adm-nav-link green"><i class="fas fa-trophy"></i> Cricket Admin</a>
+<a href="/admin/cricket/bets" class="adm-nav-link blue"><i class="fas fa-receipt"></i> Cricket Bets</a>
+<a href="/admin/cricket/matches" class="adm-nav-link purple"><i class="fas fa-broadcast-tower"></i> Cricket Matches</a>
+<a href="/admin/bets" class="adm-nav-link purple"><i class="fas fa-dice"></i> Color Game Bets</a>
 </nav>
 <div class="adm-sb-foot">
-<a href="/admin/logout" class="adm-logout">
-<i class="fas fa-sign-out-alt"></i> Logout
-</a>
+<a href="/admin/logout" class="adm-logout"><i class="fas fa-sign-out-alt"></i> Logout</a>
 </div>
 </aside>
 
+<div class="adm-overlay hidden" id="admOverlay" onclick="closeAdmSidebar()"></div>
+
 <div class="adm-main">
 <header class="adm-topbar">
+<button type="button" class="adm-menu-btn" onclick="openAdmSidebar()" aria-label="Open menu"><i class="fas fa-bars"></i></button>
 <h2 id="aPageTitle">Overview</h2>
 <div class="adm-topbar-right">
-<button class="adm-refresh-btn" onclick="refreshStats()">
-<i class="fas fa-sync-alt" id="rIcon"></i> Refresh
-</button>
+<button type="button" class="adm-refresh-btn" onclick="refreshStats()"><i class="fas fa-sync-alt" id="rIcon"></i> Refresh</button>
 <div class="adm-role-badge"><i class="fas fa-circle"></i> Admin</div>
 </div>
 </header>
@@ -306,50 +230,22 @@ code{background:var(--bg3);border:1px solid var(--border2);border-radius:4px;pad
 <!-- OVERVIEW -->
 <div class="adm-section active" id="asec-overview">
 <div class="stats-grid">
-<div class="stat-box">
-<div class="stat-icon si-blue"><i class="fas fa-users"></i></div>
-<div class="stat-val">{{ total_users }}</div>
-<div class="stat-lbl">Total Users</div>
-</div>
-<div class="stat-box">
-<div class="stat-icon si-green"><i class="fas fa-rupee-sign"></i></div>
-<div class="stat-val">₹{{ "%.0f"|format(total_paid) }}</div>
-<div class="stat-lbl">Total Paid</div>
-</div>
-<div class="stat-box">
-<div class="stat-icon si-orange"><i class="fas fa-clock"></i></div>
-<div class="stat-val">{{ pending_wds }}</div>
-<div class="stat-lbl">Pending Withdrawals</div>
-</div>
-<div class="stat-box">
-<div class="stat-icon si-purple"><i class="fas fa-tasks"></i></div>
-<div class="stat-val">{{ total_tasks }}</div>
-<div class="stat-lbl">Total Tasks</div>
-</div>
+<div class="stat-box"><div class="stat-icon si-blue"><i class="fas fa-users"></i></div><div class="stat-val">{{ total_users }}</div><div class="stat-lbl">Total Users</div></div>
+<div class="stat-box"><div class="stat-icon si-green"><i class="fas fa-rupee-sign"></i></div><div class="stat-val">₹{{ "%.0f"|format(total_paid) }}</div><div class="stat-lbl">Total Paid</div></div>
+<div class="stat-box"><div class="stat-icon si-orange"><i class="fas fa-clock"></i></div><div class="stat-val">{{ pending_wds }}</div><div class="stat-lbl">Pending Withdrawals</div></div>
+<div class="stat-box"><div class="stat-icon si-purple"><i class="fas fa-tasks"></i></div><div class="stat-val">{{ total_tasks }}</div><div class="stat-lbl">Total Tasks</div></div>
 </div>
 
 <div class="stats-grid-3">
-<div class="stat-box">
-<div class="stat-icon si-teal"><i class="fas fa-handshake"></i></div>
-<div class="stat-val">{{ total_referral_txns }}</div>
-<div class="stat-lbl">Referral Txns</div>
-</div>
-<div class="stat-box">
-<div class="stat-icon si-yellow"><i class="fas fa-coins"></i></div>
-<div class="stat-val">{{ total_daily_claims }}</div>
-<div class="stat-lbl">Daily Claims</div>
-</div>
-<div class="stat-box">
-<div class="stat-icon si-green"><i class="fas fa-money-bill-wave"></i></div>
-<div class="stat-val">₹{{ "%.0f"|format(total_deposits) }}</div>
-<div class="stat-lbl">Total Deposits</div>
-</div>
+<div class="stat-box"><div class="stat-icon si-teal"><i class="fas fa-handshake"></i></div><div class="stat-val">{{ total_referral_txns }}</div><div class="stat-lbl">Referral Txns</div></div>
+<div class="stat-box"><div class="stat-icon si-yellow"><i class="fas fa-coins"></i></div><div class="stat-val">{{ total_daily_claims }}</div><div class="stat-lbl">Daily Claims</div></div>
+<div class="stat-box"><div class="stat-icon si-green"><i class="fas fa-money-bill-wave"></i></div><div class="stat-val">₹{{ "%.0f"|format(total_deposits) }}</div><div class="stat-lbl">Total Deposits</div></div>
 </div>
 
 <div class="tbl-card">
 <div class="tbl-head">
 <h3><i class="fas fa-users"></i> Recent Users</h3>
-<button class="csv-btn" onclick="showSec('users',document.getElementById('anav-users'))">View All</button>
+<button type="button" class="csv-btn" onclick="showSec('users',document.getElementById('anav-users'))">View All</button>
 </div>
 <div class="tbl-wrap">
 <table>
@@ -359,19 +255,19 @@ code{background:var(--bg3);border:1px solid var(--border2);border-radius:4px;pad
 <tr>
 <td><code>#{{ u.id }}</code></td>
 <td><strong>{{ u.username }}</strong></td>
-<td style="color:var(--text2);">{{ u.email }}</td>
-<td><strong style="color:var(--green);">₹{{ "%.2f"|format(u.balance) }}</strong></td>
+<td style="color:var(--ink-muted);">{{ u.email }}</td>
+<td><strong style="color:var(--mint);">₹{{ "%.2f"|format(u.balance) }}</strong></td>
 <td>{{ u.tasks_completed }}</td>
 <td>₹{{ "%.0f"|format(u.total_withdrawn or 0) }}</td>
 <td>
-{% if u.bank_blocked %}<span class="badge bg-red">🚫 Blocked</span>
+{% if u.bank_blocked %}<span class="badge bg-red">Bank Blocked</span>
 {% elif u.is_banned %}<span class="badge bg-red">Banned</span>
 {% else %}<span class="badge bg-green">Active</span>{% endif %}
 </td>
 <td>
 <div class="act-btns">
-<button class="act-btn ab-view" onclick="viewUser({{ u.id }})"><i class="fas fa-eye"></i></button>
-<button class="act-btn ab-edit" onclick="editUser({{ u.id }})"><i class="fas fa-edit"></i></button>
+<button type="button" class="act-btn ab-view" onclick="viewUser({{ u.id }})"><i class="fas fa-eye"></i></button>
+<button type="button" class="act-btn ab-edit" onclick="editUser({{ u.id }})"><i class="fas fa-edit"></i></button>
 </div>
 </td>
 </tr>
@@ -382,109 +278,52 @@ code{background:var(--bg3);border:1px solid var(--border2);border-radius:4px;pad
 </div>
 </div>
 
-<!-- FEATURE CONTROLS - LOCK/UNLOCK -->
+<!-- FEATURE CONTROLS -->
 <div class="adm-section" id="asec-controls">
 <div class="lock-controls">
 <h3><i class="fas fa-toggle-on"></i> Feature Controls</h3>
-<p>Lock or unlock features for users. Changes apply immediately.</p>
-
+<p>Lock or unlock platform features in real time.</p>
 <div class="lock-grid">
 <div class="lock-item">
-<div class="lock-item-head">
-<div class="lock-item-title">🎮 Color Game</div>
-<label class="toggle-switch">
-<input type="checkbox" id="toggle_color_game" {% for s in settings %}{% if s.key == 'color_game_enabled' and s.value == 'true' %}checked{% endif %}{% endfor %} onchange="toggleFeature('color_game_enabled', this.checked)">
-<span class="toggle-slider"></span>
-</label>
+<div class="lock-item-head"><div class="lock-item-title">Color Game</div><label class="toggle-switch"><input type="checkbox" id="toggle_color_game" {% for s in settings %}{% if s.key == 'color_game_enabled' and s.value == 'true' %}checked{% endif %}{% endfor %} onchange="toggleFeature('color_game_enabled', this.checked)"><span class="toggle-slider"></span></label></div>
+<div class="lock-item-desc">Enable Win Go prediction game</div>
+<span class="lock-status {% for s in settings %}{% if s.key == 'color_game_enabled' %}{% if s.value == 'true' %}enabled{% else %}disabled{% endif %}{% endif %}{% endfor %}" id="status_color_game">{% for s in settings %}{% if s.key == 'color_game_enabled' %}{% if s.value == 'true' %}ENABLED{% else %}DISABLED{% endif %}{% endif %}{% endfor %}</span>
 </div>
-<div class="lock-item-desc">Enable color prediction game for users</div>
-<span class="lock-status {% for s in settings %}{% if s.key == 'color_game_enabled' %}{% if s.value == 'true' %}enabled{% else %}disabled{% endif %}{% endif %}{% endfor %}" id="status_color_game">
-{% for s in settings %}{% if s.key == 'color_game_enabled' %}{% if s.value == 'true' %}ENABLED{% else %}DISABLED{% endif %}{% endif %}{% endfor %}
-</span>
-</div>
-
 <div class="lock-item">
-<div class="lock-item-head">
-<div class="lock-item-title">🏏 Cricket Betting</div>
-<label class="toggle-switch">
-<input type="checkbox" id="toggle_cricket" {% for s in settings %}{% if s.key == 'cricket_enabled' and s.value == 'true' %}checked{% endif %}{% endfor %} onchange="toggleFeature('cricket_enabled', this.checked)">
-<span class="toggle-slider"></span>
-</label>
+<div class="lock-item-head"><div class="lock-item-title">Cricket Betting</div><label class="toggle-switch"><input type="checkbox" id="toggle_cricket" {% for s in settings %}{% if s.key == 'cricket_enabled' and s.value == 'true' %}checked{% endif %}{% endfor %} onchange="toggleFeature('cricket_enabled', this.checked)"><span class="toggle-slider"></span></label></div>
+<div class="lock-item-desc">Enable live cricket markets</div>
+<span class="lock-status {% for s in settings %}{% if s.key == 'cricket_enabled' %}{% if s.value == 'true' %}enabled{% else %}disabled{% endif %}{% endif %}{% endfor %}" id="status_cricket">{% for s in settings %}{% if s.key == 'cricket_enabled' %}{% if s.value == 'true' %}ENABLED{% else %}DISABLED{% endif %}{% endif %}{% endfor %}</span>
 </div>
-<div class="lock-item-desc">Enable live cricket betting for users</div>
-<span class="lock-status {% for s in settings %}{% if s.key == 'cricket_enabled' %}{% if s.value == 'true' %}enabled{% else %}disabled{% endif %}{% endif %}{% endfor %}" id="status_cricket">
-{% for s in settings %}{% if s.key == 'cricket_enabled' %}{% if s.value == 'true' %}ENABLED{% else %}DISABLED{% endif %}{% endif %}{% endfor %}
-</span>
-</div>
-
 <div class="lock-item">
-<div class="lock-item-head">
-<div class="lock-item-title">💳 Deposits</div>
-<label class="toggle-switch">
-<input type="checkbox" id="toggle_deposit" {% for s in settings %}{% if s.key == 'deposit_enabled' and s.value == 'true' %}checked{% endif %}{% endfor %} onchange="toggleFeature('deposit_enabled', this.checked)">
-<span class="toggle-slider"></span>
-</label>
+<div class="lock-item-head"><div class="lock-item-title">Deposits</div><label class="toggle-switch"><input type="checkbox" id="toggle_deposit" {% for s in settings %}{% if s.key == 'deposit_enabled' and s.value == 'true' %}checked{% endif %}{% endfor %} onchange="toggleFeature('deposit_enabled', this.checked)"><span class="toggle-slider"></span></label></div>
+<div class="lock-item-desc">Allow UPI deposits</div>
+<span class="lock-status {% for s in settings %}{% if s.key == 'deposit_enabled' %}{% if s.value == 'true' %}enabled{% else %}disabled{% endif %}{% endif %}{% endfor %}" id="status_deposit">{% for s in settings %}{% if s.key == 'deposit_enabled' %}{% if s.value == 'true' %}ENABLED{% else %}DISABLED{% endif %}{% endif %}{% endfor %}</span>
 </div>
-<div class="lock-item-desc">Allow users to deposit money</div>
-<span class="lock-status {% for s in settings %}{% if s.key == 'deposit_enabled' %}{% if s.value == 'true' %}enabled{% else %}disabled{% endif %}{% endif %}{% endfor %}" id="status_deposit">
-{% for s in settings %}{% if s.key == 'deposit_enabled' %}{% if s.value == 'true' %}ENABLED{% else %}DISABLED{% endif %}{% endif %}{% endfor %}
-</span>
-</div>
-
 <div class="lock-item">
-<div class="lock-item-head">
-<div class="lock-item-title">🎁 Referral System</div>
-<label class="toggle-switch">
-<input type="checkbox" id="toggle_referral" {% for s in settings %}{% if s.key == 'referral_enabled' and s.value == 'true' %}checked{% endif %}{% endfor %} onchange="toggleFeature('referral_enabled', this.checked)">
-<span class="toggle-slider"></span>
-</label>
+<div class="lock-item-head"><div class="lock-item-title">Referral System</div><label class="toggle-switch"><input type="checkbox" id="toggle_referral" {% for s in settings %}{% if s.key == 'referral_enabled' and s.value == 'true' %}checked{% endif %}{% endfor %} onchange="toggleFeature('referral_enabled', this.checked)"><span class="toggle-slider"></span></label></div>
+<div class="lock-item-desc">Enable referral bonuses</div>
+<span class="lock-status {% for s in settings %}{% if s.key == 'referral_enabled' %}{% if s.value == 'true' %}enabled{% else %}disabled{% endif %}{% endif %}{% endfor %}" id="status_referral">{% for s in settings %}{% if s.key == 'referral_enabled' %}{% if s.value == 'true' %}ENABLED{% else %}DISABLED{% endif %}{% endif %}{% endfor %}</span>
 </div>
-<div class="lock-item-desc">Enable referral rewards</div>
-<span class="lock-status enabled" id="status_referral">ENABLED</span>
-</div>
-
 <div class="lock-item">
-<div class="lock-item-head">
-<div class="lock-item-title">🪙 Daily Rewards</div>
-<label class="toggle-switch">
-<input type="checkbox" id="toggle_daily" {% for s in settings %}{% if s.key == 'daily_reward_enabled' and s.value == 'true' %}checked{% endif %}{% endfor %} onchange="toggleFeature('daily_reward_enabled', this.checked)">
-<span class="toggle-slider"></span>
-</label>
+<div class="lock-item-head"><div class="lock-item-title">Daily Rewards</div><label class="toggle-switch"><input type="checkbox" id="toggle_daily" {% for s in settings %}{% if s.key == 'daily_reward_enabled' and s.value == 'true' %}checked{% endif %}{% endfor %} onchange="toggleFeature('daily_reward_enabled', this.checked)"><span class="toggle-slider"></span></label></div>
+<div class="lock-item-desc">Daily passive yield claims</div>
+<span class="lock-status {% for s in settings %}{% if s.key == 'daily_reward_enabled' %}{% if s.value == 'true' %}enabled{% else %}disabled{% endif %}{% endif %}{% endfor %}" id="status_daily">{% for s in settings %}{% if s.key == 'daily_reward_enabled' %}{% if s.value == 'true' %}ENABLED{% else %}DISABLED{% endif %}{% endif %}{% endfor %}</span>
 </div>
-<div class="lock-item-desc">Daily passive income for users</div>
-<span class="lock-status enabled" id="status_daily">ENABLED</span>
-</div>
-
 <div class="lock-item">
-<div class="lock-item-head">
-<div class="lock-item-title">🏦 Referral for Withdrawal</div>
-<label class="toggle-switch">
-<input type="checkbox" id="toggle_wd_ref" {% for s in settings %}{% if s.key == 'withdrawal_referral_required' and s.value == 'true' %}checked{% endif %}{% endfor %} onchange="toggleFeature('withdrawal_referral_required', this.checked)">
-<span class="toggle-slider"></span>
-</label>
-</div>
-<div class="lock-item-desc">Require referrals for higher withdrawals</div>
-<span class="lock-status enabled" id="status_wd_ref">ENABLED</span>
+<div class="lock-item-head"><div class="lock-item-title">Referral for Withdrawal</div><label class="toggle-switch"><input type="checkbox" id="toggle_wd_ref" {% for s in settings %}{% if s.key == 'withdrawal_referral_required' and s.value == 'true' %}checked{% endif %}{% endfor %} onchange="toggleFeature('withdrawal_referral_required', this.checked)"><span class="toggle-slider"></span></label></div>
+<div class="lock-item-desc">Require invites for high tiers</div>
+<span class="lock-status {% for s in settings %}{% if s.key == 'withdrawal_referral_required' %}{% if s.value == 'true' %}enabled{% else %}disabled{% endif %}{% endif %}{% endfor %}" id="status_wd_ref">{% for s in settings %}{% if s.key == 'withdrawal_referral_required' %}{% if s.value == 'true' %}ENABLED{% else %}DISABLED{% endif %}{% endif %}{% endfor %}</span>
 </div>
 </div>
 </div>
 
 <div class="lock-controls">
-<h3><i class="fas fa-info-circle"></i> Quick Stats</h3>
-<p>Live status of locked features</p>
+<h3><i class="fas fa-info-circle"></i> Live Feature Telemetry</h3>
+<p>Active configuration state across client endpoints</p>
 <div class="info-grid">
-<div class="info-item">
-<div class="k">Color Game</div>
-<div class="v" style="color:var(--green);" id="qs_game">--</div>
-</div>
-<div class="info-item">
-<div class="k">Cricket Bets</div>
-<div class="v" style="color:var(--green);" id="qs_cricket">{{ total_cricket_bets or 0 }}</div>
-</div>
-<div class="info-item">
-<div class="k">Deposits</div>
-<div class="v" style="color:var(--green);" id="qs_deposit">--</div>
-</div>
+<div class="info-item"><div class="k">Color Game</div><div class="v" id="qs_game">--</div></div>
+<div class="info-item"><div class="k">Cricket Bets</div><div class="v" style="color:var(--mint);" id="qs_cricket">{{ total_cricket_bets or 0 }}</div></div>
+<div class="info-item"><div class="k">Deposits</div><div class="v" id="qs_deposit">--</div></div>
 </div>
 </div>
 </div>
@@ -494,11 +333,7 @@ code{background:var(--bg3);border:1px solid var(--border2);border-radius:4px;pad
 <div class="tbl-card">
 <div class="tbl-head">
 <h3><i class="fas fa-users"></i> All Users ({{ users|length }})</h3>
-<div class="tbl-tools">
-<div class="search-wrap"><i class="fas fa-search"></i>
-<input type="text" class="search-inp" id="userSearch" placeholder="Search..." oninput="searchUsers()">
-</div>
-</div>
+<div class="tbl-tools"><div class="search-wrap"><i class="fas fa-search"></i><input type="text" class="search-inp" id="userSearch" placeholder="Search users..." oninput="searchUsers()"></div></div>
 </div>
 <div class="tbl-wrap">
 <table>
@@ -508,37 +343,23 @@ code{background:var(--bg3);border:1px solid var(--border2);border-radius:4px;pad
 <tr data-name="{{ u.username }}" data-email="{{ u.email }}">
 <td><code>#{{ u.id }}</code></td>
 <td><strong>{{ u.username }}</strong></td>
-<td style="color:var(--text2);font-size:12px;">{{ u.email }}</td>
-<td><strong style="color:var(--green);">₹{{ "%.2f"|format(u.balance) }}</strong></td>
+<td style="color:var(--ink-muted);font-size:12px;">{{ u.email }}</td>
+<td><strong style="color:var(--mint);">₹{{ "%.2f"|format(u.balance) }}</strong></td>
 <td>₹{{ "%.0f"|format(u.total_earned) }}</td>
 <td>{{ u.tasks_completed }}</td>
 <td>₹{{ "%.0f"|format(u.total_withdrawn or 0) }}</td>
 <td><span class="badge bg-teal">{{ u.total_referrals or 0 }}</span></td>
-<td>
-{% if u.bank_blocked %}<span class="badge bg-red">🚫 Blocked</span>
-{% else %}<span class="badge bg-green">OK</span>{% endif %}
-</td>
-<td>
-{% if u.is_banned %}<span class="badge bg-red">Banned</span>
-{% else %}<span class="badge bg-green">Active</span>{% endif %}
-</td>
+<td>{% if u.bank_blocked %}<span class="badge bg-red">Blocked</span>{% else %}<span class="badge bg-green">OK</span>{% endif %}</td>
+<td>{% if u.is_banned %}<span class="badge bg-red">Banned</span>{% else %}<span class="badge bg-green">Active</span>{% endif %}</td>
 <td>
 <div class="act-btns">
-<button class="act-btn ab-view" onclick="viewUser({{ u.id }})" title="View"><i class="fas fa-eye"></i></button>
-<button class="act-btn ab-edit" onclick="editUser({{ u.id }})" title="Edit"><i class="fas fa-edit"></i></button>
-<button class="act-btn ab-pass" onclick="quickResetPassword({{ u.id }},'{{ u.username }}')" title="Reset Password"><i class="fas fa-key"></i></button>
-<button class="act-btn ab-add" onclick="addBalModal({{ u.id }},'{{ u.username }}')" title="Add Balance"><i class="fas fa-plus"></i>₹</button>
-{% if u.bank_blocked %}
-<button class="act-btn ab-unblock" onclick="unblockBank({{ u.id }})" title="Unblock Bank"><i class="fas fa-unlock"></i></button>
-{% else %}
-<button class="act-btn ab-block" onclick="blockBankModal({{ u.id }},'{{ u.username }}')" title="Block Bank"><i class="fas fa-ban"></i>🏦</button>
-{% endif %}
-{% if u.is_banned %}
-<button class="act-btn ab-unban" onclick="toggleBan({{ u.id }},false)" title="Unban"><i class="fas fa-unlock"></i></button>
-{% else %}
-<button class="act-btn ab-ban" onclick="toggleBan({{ u.id }},true)" title="Ban"><i class="fas fa-ban"></i></button>
-{% endif %}
-<button class="act-btn ab-del" onclick="delUserModal({{ u.id }},'{{ u.username }}')" title="Delete"><i class="fas fa-trash"></i></button>
+<button type="button" class="act-btn ab-view" onclick="viewUser({{ u.id }})" title="View"><i class="fas fa-eye"></i></button>
+<button type="button" class="act-btn ab-edit" onclick="editUser({{ u.id }})" title="Edit"><i class="fas fa-edit"></i></button>
+<button type="button" class="act-btn ab-pass" onclick="quickResetPassword({{ u.id }},'{{ u.username }}')" title="Reset Password"><i class="fas fa-key"></i></button>
+<button type="button" class="act-btn ab-add" onclick="addBalModal({{ u.id }},'{{ u.username }}')" title="Add Balance"><i class="fas fa-plus"></i></button>
+{% if u.bank_blocked %}<button type="button" class="act-btn ab-unblock" onclick="unblockBank({{ u.id }})" title="Unblock Bank"><i class="fas fa-unlock"></i></button>{% else %}<button type="button" class="act-btn ab-block" onclick="blockBankModal({{ u.id }},'{{ u.username }}')" title="Block Bank"><i class="fas fa-ban"></i></button>{% endif %}
+{% if u.is_banned %}<button type="button" class="act-btn ab-unban" onclick="toggleBan({{ u.id }},false)" title="Unban"><i class="fas fa-unlock"></i></button>{% else %}<button type="button" class="act-btn ab-ban" onclick="toggleBan({{ u.id }},true)" title="Ban"><i class="fas fa-ban"></i></button>{% endif %}
+<button type="button" class="act-btn ab-del" onclick="delUserModal({{ u.id }},'{{ u.username }}')" title="Delete"><i class="fas fa-trash"></i></button>
 </div>
 </td>
 </tr>
@@ -554,12 +375,7 @@ code{background:var(--bg3);border:1px solid var(--border2);border-radius:4px;pad
 <div class="tbl-card">
 <div class="tbl-head">
 <h3><i class="fas fa-wallet"></i> All Withdrawals</h3>
-<select class="filter-sel" id="wdFilter" onchange="filterWD()">
-<option value="all">All</option>
-<option value="pending">Pending</option>
-<option value="approved">Approved</option>
-<option value="rejected">Rejected</option>
-</select>
+<select class="filter-sel" id="wdFilter" onchange="filterWD()"><option value="all">All</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select>
 </div>
 <div class="tbl-wrap">
 <table>
@@ -569,24 +385,15 @@ code{background:var(--bg3);border:1px solid var(--border2);border-radius:4px;pad
 <tr data-status="{{ w.status }}">
 <td><code>#{{ w.id }}</code></td>
 <td><strong>{{ w.username }}</strong></td>
-<td><strong style="color:var(--orange);">₹{{ "%.0f"|format(w.amount) }}</strong></td>
+<td><strong style="color:var(--gold);">₹{{ "%.0f"|format(w.amount) }}</strong></td>
 <td>{{ w.bank_name or '—' }}</td>
-<td style="font-size:12px;">{{ w.bank_acc or '—' }}</td>
-<td style="font-size:12px;">{{ w.ifsc_code or '—' }}</td>
+<td class="mono" style="font-size:12px;">{{ w.bank_acc or '—' }}</td>
+<td class="mono" style="font-size:12px;">{{ w.ifsc_code or '—' }}</td>
 <td>{{ w.holder_name or '—' }}</td>
-<td id="wst-{{ w.id }}">
-{% if w.status=='approved' %}<span class="badge bg-green">Approved</span>
-{% elif w.status=='rejected' %}<span class="badge bg-red">Rejected</span>
-{% else %}<span class="badge bg-orange">Pending</span>{% endif %}
-</td>
-<td style="color:var(--text3);font-size:13px;">{{ w.created_at | ist if w.created_at else 'N/A' }}</td>
+<td id="wst-{{ w.id }}">{% if w.status=='approved' %}<span class="badge bg-green">Approved</span>{% elif w.status=='rejected' %}<span class="badge bg-red">Rejected</span>{% else %}<span class="badge bg-orange">Pending</span>{% endif %}</td>
+<td style="color:var(--ink-subtle);font-size:12px;">{{ w.created_at | ist if w.created_at else 'N/A' }}</td>
 <td>
-{% if w.status=='pending' %}
-<div class="act-btns">
-<button class="act-btn ab-approve" onclick="updateWD({{ w.id }},'approved')"><i class="fas fa-check"></i></button>
-<button class="act-btn ab-reject" onclick="updateWD({{ w.id }},'rejected')"><i class="fas fa-times"></i></button>
-</div>
-{% else %}<span style="color:var(--text3);font-size:12px;">Done</span>{% endif %}
+{% if w.status=='pending' %}<div class="act-btns"><button type="button" class="act-btn ab-approve" onclick="updateWD({{ w.id }},'approved')"><i class="fas fa-check"></i></button><button type="button" class="act-btn ab-reject" onclick="updateWD({{ w.id }},'rejected')"><i class="fas fa-times"></i></button></div>{% else %}<span style="color:var(--ink-subtle);font-size:12px;">Done</span>{% endif %}
 </td>
 </tr>
 {% endfor %}
@@ -599,39 +406,22 @@ code{background:var(--bg3);border:1px solid var(--border2);border-radius:4px;pad
 <!-- DEPOSITS -->
 <div class="adm-section" id="asec-deposits">
 <div class="tbl-card">
-<div class="tbl-head">
-<h3><i class="fas fa-money-bill-wave"></i> Deposit Requests</h3>
-</div>
+<div class="tbl-head"><h3><i class="fas fa-money-bill-wave"></i> Deposit Requests</h3></div>
 <div class="tbl-wrap">
 <table>
 <thead><tr><th>ID</th><th>User</th><th>Amount</th><th>UTR Number</th><th>Status</th><th>Date</th><th>Actions</th></tr></thead>
 <tbody>
-{% if deposits %}
-{% for d in deposits %}
+{% if deposits %}{% for d in deposits %}
 <tr id="dep-{{ d.id }}">
 <td><code>#{{ d.id }}</code></td>
 <td><strong>{{ d.username }}</strong></td>
-<td><strong style="color:var(--green);">₹{{ "%.0f"|format(d.amount) }}</strong></td>
+<td><strong style="color:var(--mint);">₹{{ "%.0f"|format(d.amount) }}</strong></td>
 <td><code>{{ d.utr_number }}</code></td>
-<td id="dst-{{ d.id }}">
-{% if d.status=='approved' %}<span class="badge bg-green">Approved</span>
-{% elif d.status=='rejected' %}<span class="badge bg-red">Rejected</span>
-{% else %}<span class="badge bg-orange">Pending</span>{% endif %}
-</td>
-<td style="color:var(--text3);font-size:13px;">{{ d.created_at | ist if d.created_at else 'N/A' }}</td>
-<td>
-{% if d.status=='pending' %}
-<div class="act-btns">
-<button class="act-btn ab-approve" onclick="approveDeposit({{ d.id }})"><i class="fas fa-check"></i> Approve</button>
-<button class="act-btn ab-reject" onclick="rejectDeposit({{ d.id }})"><i class="fas fa-times"></i> Reject</button>
-</div>
-{% else %}<span style="color:var(--text3);font-size:12px;">Done</span>{% endif %}
-</td>
+<td id="dst-{{ d.id }}">{% if d.status=='approved' %}<span class="badge bg-green">Approved</span>{% elif d.status=='rejected' %}<span class="badge bg-red">Rejected</span>{% else %}<span class="badge bg-orange">Pending</span>{% endif %}</td>
+<td style="color:var(--ink-subtle);font-size:12px;">{{ d.created_at | ist if d.created_at else 'N/A' }}</td>
+<td>{% if d.status=='pending' %}<div class="act-btns"><button type="button" class="act-btn ab-approve" onclick="approveDeposit({{ d.id }})"><i class="fas fa-check"></i> Approve</button><button type="button" class="act-btn ab-reject" onclick="rejectDeposit({{ d.id }})"><i class="fas fa-times"></i> Reject</button></div>{% else %}<span style="color:var(--ink-subtle);font-size:12px;">Done</span>{% endif %}</td>
 </tr>
-{% endfor %}
-{% else %}
-<tr><td colspan="7" style="text-align:center;padding:40px;color:var(--text3);">No deposits yet</td></tr>
-{% endif %}
+{% endfor %}{% else %}<tr><td colspan="7" style="text-align:center;padding:40px;color:var(--ink-subtle);">No deposits yet</td></tr>{% endif %}
 </tbody>
 </table>
 </div>
@@ -641,32 +431,18 @@ code{background:var(--bg3);border:1px solid var(--border2);border-radius:4px;pad
 <!-- BLOCKED BANKS -->
 <div class="adm-section" id="asec-blocked">
 <div class="tbl-card">
-<div class="tbl-head">
-<h3><i class="fas fa-ban"></i> Blocked Bank Accounts</h3>
-</div>
+<div class="tbl-head"><h3><i class="fas fa-ban"></i> Blocked Bank Accounts</h3></div>
 <div class="tbl-wrap">
 <table>
 <thead><tr><th>ID</th><th>User</th><th>Bank Account</th><th>IFSC</th><th>Reason</th><th>Blocked At</th><th>Actions</th></tr></thead>
 <tbody>
-{% if blocked_banks %}
-{% for b in blocked_banks %}
+{% if blocked_banks %}{% for b in blocked_banks %}
 <tr>
-<td><code>#{{ b.id }}</code></td>
-<td><strong>{{ b.username }}</strong></td>
-<td style="font-size:12px;">{{ b.bank_acc or '—' }}</td>
-<td style="font-size:12px;">{{ b.ifsc_code or '—' }}</td>
-<td style="font-size:13px;color:#fca5a5;">{{ b.reason }}</td>
-<td style="color:var(--text3);font-size:13px;">{{ b.blocked_at | ist if b.blocked_at else 'N/A' }}</td>
-<td>
-<button class="act-btn ab-unblock" onclick="unblockBank({{ b.user_id }})">
-<i class="fas fa-unlock"></i> Unblock
-</button>
-</td>
+<td><code>#{{ b.id }}</code></td><td><strong>{{ b.username }}</strong></td><td class="mono">{{ b.bank_acc or '—' }}</td><td class="mono">{{ b.ifsc_code or '—' }}</td>
+<td style="color:#FCA5A5;">{{ b.reason }}</td><td style="color:var(--ink-subtle);font-size:12px;">{{ b.blocked_at | ist if b.blocked_at else 'N/A' }}</td>
+<td><button type="button" class="act-btn ab-unblock" onclick="unblockBank({{ b.user_id }})"><i class="fas fa-unlock"></i> Unblock</button></td>
 </tr>
-{% endfor %}
-{% else %}
-<tr><td colspan="7" style="text-align:center;padding:40px;color:var(--text3);">No blocked accounts</td></tr>
-{% endif %}
+{% endfor %}{% else %}<tr><td colspan="7" style="text-align:center;padding:40px;color:var(--ink-subtle);">No blocked accounts</td></tr>{% endif %}
 </tbody>
 </table>
 </div>
@@ -678,10 +454,7 @@ code{background:var(--bg3);border:1px solid var(--border2);border-radius:4px;pad
 <div class="tbl-card">
 <div class="tbl-head">
 <h3><i class="fas fa-tasks"></i> Tasks ({{ tasks|length }} of {{ total_tasks }})</h3>
-<div class="tbl-tools">
-<button class="csv-btn" onclick="openAddTaskModal()" style="background:var(--primary);"><i class="fas fa-plus"></i> Add</button>
-<button class="csv-btn" onclick="openBulkAddModal()" style="background:var(--purple);"><i class="fas fa-list"></i> Bulk Add</button>
-</div>
+<div class="tbl-tools"><button type="button" class="csv-btn" onclick="openAddTaskModal()"><i class="fas fa-plus"></i> Add</button><button type="button" class="csv-btn" onclick="openBulkAddModal()" style="background:var(--sky);"><i class="fas fa-list"></i> Bulk Add</button></div>
 </div>
 <div class="tbl-wrap">
 <table>
@@ -689,29 +462,21 @@ code{background:var(--bg3);border:1px solid var(--border2);border-radius:4px;pad
 <tbody>
 {% for t in tasks %}
 <tr>
-<td><code>#{{ t.id }}</code></td>
-<td><strong>{{ t.username }}</strong></td>
-<td><code>{{ t.mobile }}</code></td>
-<td><strong style="color:var(--green);">₹{{ "%.0f"|format(t.earned) }}</strong></td>
-<td style="color:var(--text3);font-size:13px;">{{ t.created_at | ist if t.created_at else 'N/A' }}</td>
-<td>
-<button class="act-btn ab-del" onclick="deleteTaskModal({{ t.id }},'{{ t.mobile }}','{{ t.username }}',{{ t.earned }})"><i class="fas fa-trash"></i></button>
-</td>
+<td><code>#{{ t.id }}</code></td><td><strong>{{ t.username }}</strong></td><td><code>{{ t.mobile }}</code></td>
+<td><strong style="color:var(--mint);">₹{{ "%.0f"|format(t.earned) }}</strong></td>
+<td style="color:var(--ink-subtle);font-size:12px;">{{ t.created_at | ist if t.created_at else 'N/A' }}</td>
+<td><button type="button" class="act-btn ab-del" onclick="deleteTaskModal({{ t.id }},'{{ t.mobile }}','{{ t.username }}',{{ t.earned }})"><i class="fas fa-trash"></i></button></td>
 </tr>
 {% endfor %}
 </tbody>
 </table>
 </div>
-
 {% if total_pages > 1 %}
 <div class="pagination-bar">
 <div class="pg-info">Page <strong>{{ current_page }}</strong> of <strong>{{ total_pages }}</strong></div>
 <div class="pg-buttons">
 {% if current_page > 1 %}<a href="?page={{ current_page-1 }}" class="pg-btn">Prev</a>{% endif %}
-{% for p in range([1, current_page-2]|max, [total_pages, current_page+2]|min + 1) %}
-{% if p == current_page %}<span class="pg-btn current">{{ p }}</span>
-{% else %}<a href="?page={{ p }}" class="pg-btn">{{ p }}</a>{% endif %}
-{% endfor %}
+{% for p in range([1, current_page-2]|max, [total_pages, current_page+2]|min + 1) %}{% if p == current_page %}<span class="pg-btn current">{{ p }}</span>{% else %}<a href="?page={{ p }}" class="pg-btn">{{ p }}</a>{% endif %}{% endfor %}
 {% if current_page < total_pages %}<a href="?page={{ current_page+1 }}" class="pg-btn">Next</a>{% endif %}
 </div>
 </div>
@@ -721,43 +486,20 @@ code{background:var(--bg3);border:1px solid var(--border2);border-radius:4px;pad
 
 <!-- REFERRALS -->
 <div class="adm-section" id="asec-referrals">
-<<div class="stats-grid">
-<div class="stat-box">
-<div class="stat-icon si-teal"><i class="fas fa-handshake"></i></div>
-<div class="stat-val">{{ total_referral_txns }}</div>
-<div class="stat-lbl">Referral Txns</div>
+<div class="stats-grid">
+<div class="stat-box"><div class="stat-icon si-teal"><i class="fas fa-handshake"></i></div><div class="stat-val">{{ total_referral_txns }}</div><div class="stat-lbl">Referral Txns</div></div>
+<div class="stat-box"><div class="stat-icon si-yellow"><i class="fas fa-coins"></i></div><div class="stat-val">{{ total_daily_claims }}</div><div class="stat-lbl">Daily Claims</div></div>
+<div class="stat-box"><div class="stat-icon si-green"><i class="fas fa-money-bill-wave"></i></div><div class="stat-val">₹{{ "%.0f"|format(total_deposits) }}</div><div class="stat-lbl">Total Deposits</div></div>
+<div class="stat-box"><div class="stat-icon si-green"><i class="fas fa-trophy"></i></div><div class="stat-val" style="color:var(--mint);">₹{{ "%.0f"|format(cricket_profit or 0) }}</div><div class="stat-lbl">Cricket Profit</div></div>
 </div>
-<div class="stat-box">
-<div class="stat-icon si-yellow"><i class="fas fa-coins"></i></div>
-<div class="stat-val">{{ total_daily_claims }}</div>
-<div class="stat-lbl">Daily Claims</div>
-</div>
-<div class="stat-box">
-<div class="stat-icon si-green"><i class="fas fa-money-bill-wave"></i></div>
-<div class="stat-val">₹{{ "%.0f"|format(total_deposits) }}</div>
-<div class="stat-lbl">Total Deposits</div>
-</div>
-<div class="stat-box" style="background:linear-gradient(145deg,#0d2818,#0a4632);border-color:rgba(16,185,129,0.3);">
-<div class="stat-icon si-green"><i class="fas fa-trophy"></i></div>
-<div class="stat-val" style="color:#10b981;">₹{{ "%.0f"|format(cricket_profit or 0) }}</div>
-<div class="stat-lbl">🏏 Cricket Profit</div>
-</div>
-</div>
-
 <div class="tbl-card">
-<div class="tbl-head"><h3><i class="fas fa-trophy"></i> Top Referrers</h3></div>
+<div class="tbl-head"><h3><i class="fas fa-award"></i> Top Referrers</h3></div>
 <div class="tbl-wrap">
 <table>
 <thead><tr><th>Rank</th><th>User</th><th>Code</th><th>Referrals</th><th>Earned</th></tr></thead>
 <tbody>
 {% for r in top_referrers %}
-<tr>
-<td>#{{ loop.index }}</td>
-<td><strong>{{ r.username }}</strong></td>
-<td><code>{{ r.referral_code or '—' }}</code></td>
-<td><span class="badge bg-teal">{{ r.total_referrals }}</span></td>
-<td><strong style="color:var(--green);">₹{{ "%.0f"|format(r.referral_earnings) }}</strong></td>
-</tr>
+<tr><td>#{{ loop.index }}</td><td><strong>{{ r.username }}</strong></td><td><code>{{ r.referral_code or '—' }}</code></td><td><span class="badge bg-teal">{{ r.total_referrals }}</span></td><td><strong style="color:var(--mint);">₹{{ "%.0f"|format(r.referral_earnings) }}</strong></td></tr>
 {% endfor %}
 </tbody>
 </table>
@@ -769,791 +511,353 @@ code{background:var(--bg3);border:1px solid var(--border2);border-radius:4px;pad
 <div class="adm-section" id="asec-settings">
 <div class="settings-grid">
 <div class="setting-card">
-<h4><i class="fas fa-sliders-h" style="color:var(--primary)"></i> App Settings</h4>
+<h4><i class="fas fa-sliders-h" style="color:var(--gold)"></i> App Settings</h4>
 <p>Configure rewards, limits and behaviour</p>
-<div style="display:flex;flex-direction:column;gap:14px;">
-{% for s in settings %}
-{% if s.key not in ['admin_password'] %}
-<div class="fg">
-<label>{{ s.key.replace('_',' ').title() }}</label>
-<input type="text" id="set_{{ s.key }}" value="{{ s.value }}">
-</div>
-{% endif %}
-{% endfor %}
-<button class="btn-pri" id="saveSettingsBtn" onclick="saveSettings()">
-<i class="fas fa-save"></i> Save All
-</button>
-</div>
+{% for s in settings %}{% if s.key not in ['admin_password'] %}<div class="fg"><label for="set_{{ s.key }}">{{ s.key.replace('_',' ').title() }}</label><input type="text" id="set_{{ s.key }}" value="{{ s.value }}"></div>{% endif %}{% endfor %}
+<button type="button" class="btn-pri" id="saveSettingsBtn" onclick="saveSettings()"><i class="fas fa-save"></i> Save All</button>
 </div>
 <div class="setting-card">
-<h4><i class="fas fa-lock" style="color:var(--red)"></i> Security</h4>
-<p>Change admin password</p>
-<div class="fg"><label>New Password</label><input type="password" id="newPass" placeholder="New password"></div>
-<div class="fg"><label>Confirm</label><input type="password" id="confirmPass" placeholder="Confirm"></div>
-<button class="btn-danger" onclick="changePass()"><i class="fas fa-key"></i> Change Password</button>
+<h4><i class="fas fa-lock" style="color:var(--crimson)"></i> Admin Security</h4>
+<p>Update administrator login password</p>
+<div class="fg"><label for="newPass">New Password</label><input type="password" id="newPass" placeholder="New password"></div>
+<div class="fg"><label for="confirmPass">Confirm</label><input type="password" id="confirmPass" placeholder="Confirm password"></div>
+<button type="button" class="btn-danger" onclick="changePass()"><i class="fas fa-key"></i> Change Password</button>
 </div>
 <div class="setting-card" style="grid-column:1/-1;">
-<h4><i class="fas fa-info-circle" style="color:var(--blue)"></i> Current Configuration</h4>
+<h4><i class="fas fa-info-circle" style="color:var(--sky)"></i> Current Configuration</h4>
 <div class="info-grid">
-{% for s in settings %}
-<div class="info-item">
-<div class="k">{{ s.key }}</div>
-<div class="v">{{ s.value }}</div>
-</div>
-{% endfor %}
+{% for s in settings %}<div class="info-item"><div class="k">{{ s.key }}</div><div class="v">{{ s.value }}</div></div>{% endfor %}
 </div>
 </div>
 </div>
 </div>
 
+</div>
 </div>
 </div>
 
 <!-- MODALS -->
-<div id="viewModal" class="modal-ov hidden">
-<div class="modal">
-<div class="modal-hd">
-<h3><i class="fas fa-user-circle"></i> <span id="vmTitle">User Details</span></h3>
-<button class="modal-close" onclick="closeModal('viewModal')"><i class="fas fa-times"></i></button>
-</div>
-<div class="modal-body" id="vmBody">Loading...</div>
-</div>
-</div>
+<div id="viewModal" class="modal-ov hidden"><div class="modal"><div class="modal-hd"><h3><i class="fas fa-user-circle"></i> <span id="vmTitle">User Details</span></h3><button type="button" class="modal-close" onclick="closeModal('viewModal')"><i class="fas fa-times"></i></button></div><div class="modal-body" id="vmBody">Loading...</div></div></div>
 
-<div id="editModal" class="modal-ov hidden">
-<div class="modal">
-<div class="modal-hd">
-<h3><i class="fas fa-edit"></i> Edit User</h3>
-<button class="modal-close" onclick="closeModal('editModal')"><i class="fas fa-times"></i></button>
-</div>
-<div class="modal-body">
-<input type="hidden" id="editUid">
-<div class="form-grid">
-<div class="fg"><label>Username</label><input type="text" id="eu_username"></div>
-<div class="fg"><label>Email</label><input type="email" id="eu_email"></div>
-<div class="fg"><label>Balance (₹)</label><input type="number" id="eu_balance" step="0.01"></div>
-<div class="fg"><label>Notes</label><input type="text" id="eu_notes"></div>
-</div>
+<div id="editModal" class="modal-ov hidden"><div class="modal"><div class="modal-hd"><h3><i class="fas fa-edit"></i> Edit User</h3><button type="button" class="modal-close" onclick="closeModal('editModal')"><i class="fas fa-times"></i></button></div><div class="modal-body"><input type="hidden" id="editUid"><div class="form-grid"><div class="fg"><label>Username</label><input type="text" id="eu_username"></div><div class="fg"><label>Email</label><input type="email" id="eu_email"></div><div class="fg"><label>Balance (₹)</label><input type="number" id="eu_balance" step="0.01"></div><div class="fg"><label>Notes</label><input type="text" id="eu_notes"></div></div><div class="pass-section"><div class="pass-section-title">RESET PASSWORD</div><div class="pass-input-row"><input type="text" id="newPasswordInput" placeholder="Enter new password (min 6 chars)"><button type="button" class="btn-orange" onclick="setCustomPassword()"><i class="fas fa-save"></i> Set</button></div><button type="button" class="btn-pri" onclick="generateRandomPassword()" style="width:100%;justify-content:center;"><i class="fas fa-dice"></i> Generate Random Password</button><div class="pass-warn">User is not notified automatically. Share securely.</div></div></div><div class="modal-foot"><button type="button" class="btn-sec" onclick="closeModal('editModal')">Cancel</button><button type="button" class="btn-pri" onclick="saveUser()"><i class="fas fa-save"></i> Save</button></div></div></div>
 
-<!-- RESET PASSWORD SECTION -->
-<div class="pass-section">
-<div class="pass-section-title">
-🔑 RESET PASSWORD
-</div>
+<div id="addBalModalEl" class="modal-ov hidden"><div class="modal" style="max-width:400px;"><div class="modal-hd"><h3><i class="fas fa-plus-circle" style="color:var(--mint)"></i> Add Balance</h3><button type="button" class="modal-close" onclick="closeModal('addBalModalEl')"><i class="fas fa-times"></i></button></div><div class="modal-body"><input type="hidden" id="abUid"><p style="margin-bottom:12px;">Adding to: <strong id="abUsername"></strong></p><div class="fg"><label>Amount (₹)</label><input type="number" id="abAmount" min="1"></div></div><div class="modal-foot"><button type="button" class="btn-sec" onclick="closeModal('addBalModalEl')">Cancel</button><button type="button" class="btn-pri" onclick="doAddBal()">Add</button></div></div></div>
 
-<div class="pass-input-row">
-<input type="text" id="newPasswordInput" placeholder="Enter new password (min 6 chars)">
-<button class="btn-orange" onclick="setCustomPassword()">
-<i class="fas fa-save"></i> Set
-</button>
-</div>
+<div id="blockBankModal" class="modal-ov hidden"><div class="modal" style="max-width:500px;"><div class="modal-hd"><h3><i class="fas fa-ban" style="color:var(--crimson)"></i> Block Bank Card</h3><button type="button" class="modal-close" onclick="closeModal('blockBankModal')"><i class="fas fa-times"></i></button></div><div class="modal-body"><input type="hidden" id="blockUid"><p style="margin-bottom:12px;">Blocking bank for: <strong id="blockUsername"></strong></p><div class="block-reasons"><button type="button" class="reason-btn" onclick="selectReason(this, 'Suspicious activity detected')">Suspicious activity</button><button type="button" class="reason-btn" onclick="selectReason(this, 'Fake bank details provided')">Fake bank details</button><button type="button" class="reason-btn" onclick="selectReason(this, 'Multiple accounts found')">Multiple accounts</button><button type="button" class="reason-btn" onclick="selectReason(this, 'Account verification needed')">Need verification</button><button type="button" class="reason-btn" onclick="selectReason(this, 'Fraudulent behavior')">Fraud detected</button><button type="button" class="reason-btn" onclick="selectReason(this, 'Withdrawal abuse')">Withdrawal abuse</button></div><div class="fg"><label>Custom Reason (optional)</label><textarea id="blockReason" placeholder="Or type reason..."></textarea></div></div><div class="modal-foot"><button type="button" class="btn-sec" onclick="closeModal('blockBankModal')">Cancel</button><button type="button" class="btn-danger" onclick="confirmBlock()"><i class="fas fa-ban"></i> Block Bank</button></div></div></div>
 
-<button class="btn-pri" onclick="generateRandomPassword()" style="width:100%;background:linear-gradient(135deg,#3b82f6,#2563eb);">
-<i class="fas fa-dice"></i> Generate Random Password
-</button>
+<div id="delModal" class="modal-ov hidden"><div class="modal" style="max-width:400px;"><div class="modal-hd"><h3><i class="fas fa-trash" style="color:var(--crimson)"></i> Delete User</h3><button type="button" class="modal-close" onclick="closeModal('delModal')"><i class="fas fa-times"></i></button></div><div class="modal-body"><input type="hidden" id="delUid"><p>Delete <strong id="delUsername" style="color:#FCA5A5"></strong>?</p><p style="font-size:13px;color:var(--ink-muted);margin-top:8px;">All user records will be removed permanently.</p></div><div class="modal-foot"><button type="button" class="btn-sec" onclick="closeModal('delModal')">Cancel</button><button type="button" class="btn-danger" onclick="doDelete()">Delete</button></div></div></div>
 
-<div class="pass-warn">
-⚠️ User won't be notified. Share password securely via WhatsApp/Telegram.
-</div>
-</div>
+<div id="addTaskModal" class="modal-ov hidden"><div class="modal" style="max-width:480px;"><div class="modal-hd"><h3><i class="fas fa-plus"></i> Add Mobile Task</h3><button type="button" class="modal-close" onclick="closeModal('addTaskModal')"><i class="fas fa-times"></i></button></div><div class="modal-body"><div class="fg"><label>Mobile</label><input type="tel" id="newTaskMobile" maxlength="10" oninput="this.value=this.value.replace(/\D/g,'')"></div><div class="fg"><label>User</label><select id="newTaskUser"><option value="">Loading...</option></select></div><div class="fg"><label>Reward ₹</label><input type="number" id="newTaskEarned" value="20"></div><div class="checkbox-row"><input type="checkbox" id="giveReward"><label for="giveReward">Add reward to user balance</label></div></div><div class="modal-foot"><button type="button" class="btn-sec" onclick="closeModal('addTaskModal')">Cancel</button><button type="button" class="btn-pri" onclick="doAddTask()">Add</button></div></div></div>
 
-</div>
-<div class="modal-foot">
-<button class="btn-sec" onclick="closeModal('editModal')">Cancel</button>
-<button class="btn-pri" onclick="saveUser()"><i class="fas fa-save"></i> Save</button>
-</div>
-</div>
-</div>
+<div id="bulkAddModal" class="modal-ov hidden"><div class="modal" style="max-width:560px;"><div class="modal-hd"><h3><i class="fas fa-list"></i> Bulk Add Numbers</h3><button type="button" class="modal-close" onclick="closeModal('bulkAddModal')"><i class="fas fa-times"></i></button></div><div class="modal-body"><div class="fg"><label>Numbers (one per line)</label><textarea id="bulkMobiles" style="min-height:140px;font-family:'JetBrains Mono',monospace;"></textarea></div><div class="fg"><label>User</label><select id="bulkTaskUser"><option value="">Loading...</option></select></div><div class="fg"><label>Reward per number ₹</label><input type="number" id="bulkEarned" value="20"></div><div class="checkbox-row"><input type="checkbox" id="bulkGiveReward"><label for="bulkGiveReward">Add total to balance</label></div></div><div class="modal-foot"><button type="button" class="btn-sec" onclick="closeModal('bulkAddModal')">Cancel</button><button type="button" class="btn-pri" onclick="doBulkAdd()">Add All</button></div></div></div>
 
-<div id="addBalModalEl" class="modal-ov hidden">
-<div class="modal" style="max-width:400px;">
-<div class="modal-hd">
-<h3><i class="fas fa-plus-circle" style="color:var(--green)"></i> Add Balance</h3>
-<button class="modal-close" onclick="closeModal('addBalModalEl')"><i class="fas fa-times"></i></button>
-</div>
-<div class="modal-body">
-<input type="hidden" id="abUid">
-<p style="margin-bottom:14px;">Adding to: <strong id="abUsername"></strong></p>
-<div class="fg"><label>Amount</label><input type="number" id="abAmount" min="1"></div>
-</div>
-<div class="modal-foot">
-<button class="btn-sec" onclick="closeModal('addBalModalEl')">Cancel</button>
-<button class="btn-pri" onclick="doAddBal()">Add</button>
-</div>
-</div>
-</div>
+<div id="delTaskModal" class="modal-ov hidden"><div class="modal" style="max-width:420px;"><div class="modal-hd"><h3><i class="fas fa-trash" style="color:var(--crimson)"></i> Delete Task</h3><button type="button" class="modal-close" onclick="closeModal('delTaskModal')"><i class="fas fa-times"></i></button></div><div class="modal-body"><p>Delete task for <strong id="delTaskUsername"></strong>?</p><p style="margin:10px 0;">Mobile: <code id="delTaskMobile"></code></p><div class="checkbox-row"><input type="checkbox" id="deductBalance"><label for="deductBalance">Deduct ₹<span id="delTaskAmount">0</span> from user</label></div><input type="hidden" id="delTaskId"></div><div class="modal-foot"><button type="button" class="btn-sec" onclick="closeModal('delTaskModal')">Cancel</button><button type="button" class="btn-danger" onclick="doDeleteTask()">Delete</button></div></div></div>
 
-<div id="blockBankModal" class="modal-ov hidden">
-<div class="modal" style="max-width:500px;">
-<div class="modal-hd">
-<h3><i class="fas fa-ban" style="color:var(--red)"></i> Block Bank Card</h3>
-<button class="modal-close" onclick="closeModal('blockBankModal')"><i class="fas fa-times"></i></button>
-</div>
-<div class="modal-body">
-<input type="hidden" id="blockUid">
-<p style="margin-bottom:14px;">Blocking bank for: <strong id="blockUsername"></strong></p>
-<p style="font-size:13px;color:var(--text2);margin-bottom:14px;">Select reason or write custom:</p>
-<div class="block-reasons">
-<button class="reason-btn" onclick="selectReason(this, 'Suspicious activity detected')">🚨 Suspicious activity</button>
-<button class="reason-btn" onclick="selectReason(this, 'Fake bank details provided')">❌ Fake bank details</button>
-<button class="reason-btn" onclick="selectReason(this, 'Multiple accounts found')">👥 Multiple accounts</button>
-<button class="reason-btn" onclick="selectReason(this, 'Account verification needed')">🔍 Need verification</button>
-<button class="reason-btn" onclick="selectReason(this, 'Fraudulent behavior')">🛑 Fraud detected</button>
-<button class="reason-btn" onclick="selectReason(this, 'Withdrawal abuse')">⚠️ Withdrawal abuse</button>
-</div>
-<div class="fg">
-<label>Custom Reason (optional)</label>
-<textarea id="blockReason" placeholder="Or type your own reason..."></textarea>
-</div>
-</div>
-<div class="modal-foot">
-<button class="btn-sec" onclick="closeModal('blockBankModal')">Cancel</button>
-<button class="btn-danger" onclick="confirmBlock()"><i class="fas fa-ban"></i> Block Bank</button>
-</div>
-</div>
-</div>
-
-<div id="delModal" class="modal-ov hidden">
-<div class="modal" style="max-width:400px;">
-<div class="modal-hd">
-<h3><i class="fas fa-trash" style="color:var(--red)"></i> Delete User</h3>
-<button class="modal-close" onclick="closeModal('delModal')"><i class="fas fa-times"></i></button>
-</div>
-<div class="modal-body">
-<input type="hidden" id="delUid">
-<p>Delete <strong id="delUsername" style="color:var(--red)"></strong>?</p>
-<p style="font-size:13px;color:var(--text2);margin-top:10px;">This will remove ALL data permanently!</p>
-</div>
-<div class="modal-foot">
-<button class="btn-sec" onclick="closeModal('delModal')">Cancel</button>
-<button class="btn-danger" onclick="doDelete()">Delete</button>
-</div>
-</div>
-</div>
-
-<div id="addTaskModal" class="modal-ov hidden">
-<div class="modal" style="max-width:500px;">
-<div class="modal-hd">
-<h3><i class="fas fa-plus"></i> Add Mobile</h3>
-<button class="modal-close" onclick="closeModal('addTaskModal')"><i class="fas fa-times"></i></button>
-</div>
-<div class="modal-body">
-<div class="fg"><label>Mobile</label><input type="tel" id="newTaskMobile" maxlength="10" oninput="this.value=this.value.replace(/\D/g,'')"></div>
-<div class="fg"><label>User</label><select id="newTaskUser"><option value="">Loading...</option></select></div>
-<div class="fg"><label>Reward ₹</label><input type="number" id="newTaskEarned" value="20"></div>
-<div class="checkbox-row">
-<input type="checkbox" id="giveReward">
-<label for="giveReward">Add reward to user balance</label>
-</div>
-</div>
-<div class="modal-foot">
-<button class="btn-sec" onclick="closeModal('addTaskModal')">Cancel</button>
-<button class="btn-pri" onclick="doAddTask()">Add</button>
-</div>
-</div>
-</div>
-
-<div id="bulkAddModal" class="modal-ov hidden">
-<div class="modal" style="max-width:600px;">
-<div class="modal-hd">
-<h3><i class="fas fa-list"></i> Bulk Add Numbers</h3>
-<button class="modal-close" onclick="closeModal('bulkAddModal')"><i class="fas fa-times"></i></button>
-</div>
-<div class="modal-body">
-<div class="fg">
-<label>Numbers (one per line)</label>
-<textarea id="bulkMobiles" style="min-height:150px;font-family:monospace;"></textarea>
-</div>
-<div class="fg"><label>User</label><select id="bulkTaskUser"><option value="">Loading...</option></select></div>
-<div class="fg"><label>Reward per number ₹</label><input type="number" id="bulkEarned" value="20"></div>
-<div class="checkbox-row">
-<input type="checkbox" id="bulkGiveReward">
-<label for="bulkGiveReward">Add total to balance</label>
-</div>
-</div>
-<div class="modal-foot">
-<button class="btn-sec" onclick="closeModal('bulkAddModal')">Cancel</button>
-<button class="btn-pri" onclick="doBulkAdd()">Add All</button>
-</div>
-</div>
-</div>
-
-<div id="delTaskModal" class="modal-ov hidden">
-<div class="modal" style="max-width:420px;">
-<div class="modal-hd">
-<h3><i class="fas fa-trash" style="color:var(--red)"></i> Delete Task</h3>
-<button class="modal-close" onclick="closeModal('delTaskModal')"><i class="fas fa-times"></i></button>
-</div>
-<div class="modal-body">
-<p>Delete task for <strong id="delTaskUsername"></strong>?</p>
-<p style="margin:10px 0;">Mobile: <code id="delTaskMobile"></code></p>
-<div class="checkbox-row">
-<input type="checkbox" id="deductBalance">
-<label for="deductBalance">Deduct ₹<span id="delTaskAmount">0</span> from user</label>
-</div>
-<input type="hidden" id="delTaskId">
-</div>
-<div class="modal-foot">
-<button class="btn-sec" onclick="closeModal('delTaskModal')">Cancel</button>
-<button class="btn-danger" onclick="doDeleteTask()">Delete</button>
-</div>
-</div>
-</div>
-
-<!-- PASSWORD REVEAL POPUP -->
-<div class="pass-popup-overlay" id="passPopup">
-<div class="pass-popup-box">
-<div class="pp-emoji">🔑</div>
-<div class="pp-title">Password Reset!</div>
-<div class="pp-sub">Share with user securely</div>
-
-<div class="pp-info-box">
-<div class="pp-info-label">Username</div>
-<div class="pp-info-value" id="ppUsername">—</div>
-
-<div class="pp-info-label">Email</div>
-<div class="pp-info-value" id="ppEmail">—</div>
-
-<div class="pp-info-label">New Password</div>
-<div class="pp-password-display" id="ppPassword">—</div>
-</div>
-
-<div class="pp-actions">
-<button class="pp-btn-copy" onclick="copyPasswordFromPopup()" id="ppCopyBtn">
-📋 Copy Password
-</button>
-<button class="pp-btn-done" onclick="closePassPopup()">
-✅ Done
-</button>
-</div>
-
-<div class="pp-warning">
-⚠️ Save this password now! It won't be shown again.
-</div>
-</div>
-</div>
+<div class="pass-popup-overlay" id="passPopup"><div class="pass-popup-box"><div class="pp-title">Password Reset</div><div class="pp-sub">Share securely with user</div><div class="pp-info-box"><div class="pp-info-label">Username</div><div class="pp-info-value" id="ppUsername">—</div><div class="pp-info-label">Email</div><div class="pp-info-value" id="ppEmail">—</div><div class="pp-info-label">New Password</div><div class="pp-password-display" id="ppPassword">—</div></div><div class="pp-actions"><button type="button" class="pp-btn-copy" onclick="copyPasswordFromPopup()" id="ppCopyBtn">Copy Password</button><button type="button" class="pp-btn-done" onclick="closePassPopup()">Done</button></div><div class="pp-warning">Save this password now — it cannot be retrieved later.</div></div></div>
 
 <div id="aToast"><div class="at-inner" id="aToastInner"></div></div>
+{% endblock %}
 
+{% block scripts %}
 <script>
 var _aTimer;
 function aToast(msg, type) {
-type = type || 'success';
-var t = document.getElementById('aToast');
-var i = document.getElementById('aToastInner');
-var icons = {success:'fa-check-circle',error:'fa-times-circle',info:'fa-info-circle'};
-var cls = {success:'at-s',error:'at-e',info:'at-i'};
-i.className = 'at-inner ' + (cls[type] || 'at-s');
-i.innerHTML = '<i class="fas '+(icons[type]||'fa-check-circle')+'"></i> ' + msg;
-t.style.display = 'block';
-clearTimeout(_aTimer);
-_aTimer = setTimeout(() => t.style.display = 'none', 4000);
+    type = type || 'success';
+    var t = document.getElementById('aToast'), i = document.getElementById('aToastInner');
+    var icons = {success:'fa-check-circle',error:'fa-times-circle',info:'fa-info-circle'};
+    var cls = {success:'at-s',error:'at-e',info:'at-i'};
+    i.className = 'at-inner ' + (cls[type] || 'at-s');
+    i.innerHTML = '<i class="fas '+(icons[type]||'fa-check-circle')+'"></i> ' + msg;
+    t.style.display = 'block';
+    clearTimeout(_aTimer);
+    _aTimer = setTimeout(() => t.style.display = 'none', 4000);
 }
-
+function openAdmSidebar() { document.getElementById('admSidebar').classList.add('open'); document.getElementById('admOverlay').classList.remove('hidden'); }
+function closeAdmSidebar() { document.getElementById('admSidebar').classList.remove('open'); document.getElementById('admOverlay').classList.add('hidden'); }
 function showSec(name, btn) {
-document.querySelectorAll('.adm-section').forEach(s => s.classList.remove('active'));
-document.querySelectorAll('.adm-nav-item').forEach(b => b.classList.remove('active'));
-document.getElementById('asec-'+name).classList.add('active');
-if (btn) btn.classList.add('active');
-var titles = {overview:'Overview',controls:'Feature Controls',users:'Users',withdrawals:'Withdrawals',deposits:'Deposits',blocked:'Blocked Banks',tasks:'Tasks',referrals:'Referrals',settings:'Settings'};
-document.getElementById('aPageTitle').textContent = titles[name] || name;
+    document.querySelectorAll('.adm-section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.adm-nav-item').forEach(b => b.classList.remove('active'));
+    var el = document.getElementById('asec-'+name);
+    if (el) { el.classList.add('active'); if (window.EarnPKMotion) window.EarnPKMotion.animateSection(el); }
+    if (btn) btn.classList.add('active');
+    var titles = {overview:'Overview',controls:'Feature Controls',users:'Users',withdrawals:'Withdrawals',deposits:'Deposits',blocked:'Blocked Banks',tasks:'Tasks',referrals:'Referrals',settings:'Settings'};
+    document.getElementById('aPageTitle').textContent = titles[name] || name;
+    closeAdmSidebar();
 }
-
 function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
 function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
-
-document.querySelectorAll('.modal-ov').forEach(ov => {
-ov.addEventListener('click', function(e) {
-if (e.target === this) this.classList.add('hidden');
-});
-});
+document.querySelectorAll('.modal-ov').forEach(ov => { ov.addEventListener('click', function(e) { if (e.target === this) this.classList.add('hidden'); }); });
 
 async function toggleFeature(key, enabled) {
-try {
-var res = await fetch('/admin/api/settings/update', {
-method: 'POST', headers: {'Content-Type':'application/json'},
-body: JSON.stringify({[key]: enabled ? 'true' : 'false'})
-});
-var data = await res.json();
-if (data.success) {
-var statusId = 'status_' + key.replace('_enabled','').replace('withdrawal_referral_required','wd_ref');
-var el = document.getElementById(statusId);
-if (el) {
-el.textContent = enabled ? 'ENABLED' : 'DISABLED';
-el.className = 'lock-status ' + (enabled ? 'enabled' : 'disabled');
+    try {
+        var res = await fetch('/admin/api/settings/update', {method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({[key]: enabled ? 'true' : 'false'})});
+        var data = await res.json();
+        if (data.success) {
+            var statusId = 'status_' + key.replace('_enabled','').replace('withdrawal_referral_required','wd_ref');
+            var el = document.getElementById(statusId);
+            if (el) { el.textContent = enabled ? 'ENABLED' : 'DISABLED'; el.className = 'lock-status ' + (enabled ? 'enabled' : 'disabled'); }
+            aToast(key.replace(/_/g,' ') + ' is now ' + (enabled ? 'ENABLED' : 'DISABLED'), 'success');
+        }
+    } catch(e) { aToast('Failed', 'error'); }
 }
-aToast(key.replace(/_/g,' ') + ' is now ' + (enabled ? 'ENABLED' : 'DISABLED'), 'success');
-}
-} catch(e) { aToast('Failed', 'error'); }
-}
-
 async function refreshStats() {
-var icon = document.getElementById('rIcon');
-icon.classList.add('fa-spin');
-try {
-var res = await fetch('/admin/api/stats');
-var data = await res.json();
-aToast('Refreshed!', 'info');
-} catch(e) { aToast('Failed', 'error'); }
-setTimeout(() => icon.classList.remove('fa-spin'), 800);
+    var icon = document.getElementById('rIcon'); icon.classList.add('fa-spin');
+    try { await fetch('/admin/api/stats'); aToast('Stats synced', 'info'); } catch(e) { aToast('Failed', 'error'); }
+    setTimeout(() => icon.classList.remove('fa-spin'), 700);
 }
-
 async function viewUser(uid) {
-openModal('viewModal');
-document.getElementById('vmBody').innerHTML = '<div style="text-align:center;padding:40px;"><i class="fas fa-spinner fa-spin fa-2x"></i></div>';
-try {
-var res = await fetch('/admin/api/user/'+uid);
-var data = await res.json();
-var u = data.user||{}, c = data.creds||{};
-document.getElementById('vmTitle').textContent = u.username + ' #' + u.id;
-document.getElementById('vmBody').innerHTML = 
-'<div class="detail-grid">'
-+'<div class="detail-card"><div class="dc-lbl">Username</div><div class="dc-val">'+u.username+'</div></div>'
-+'<div class="detail-card"><div class="dc-lbl">Email</div><div class="dc-val mono">'+u.email+'</div></div>'
-+'<div class="detail-card"><div class="dc-lbl">Balance</div><div class="dc-val" style="color:var(--green);font-size:20px;">₹'+parseFloat(u.balance||0).toFixed(2)+'</div></div>'
-+'<div class="detail-card"><div class="dc-lbl">Total Earned</div><div class="dc-val">₹'+parseFloat(u.total_earned||0).toFixed(2)+'</div></div>'
-+'<div class="detail-card"><div class="dc-lbl">Total Withdrawn</div><div class="dc-val">₹'+parseFloat(u.total_withdrawn||0).toFixed(2)+'</div></div>'
-+'<div class="detail-card"><div class="dc-lbl">Tasks</div><div class="dc-val">'+(u.tasks_completed||0)+'</div></div>'
-+'<div class="detail-card"><div class="dc-lbl">Referral Code</div><div class="dc-val mono">'+(u.referral_code||'—')+'</div></div>'
-+'<div class="detail-card"><div class="dc-lbl">Referrals</div><div class="dc-val">'+(u.total_referrals||0)+'</div></div>'
-+'<div class="detail-card"><div class="dc-lbl">Bank Status</div><div class="dc-val">'+(u.bank_blocked?'<span style="color:var(--red);">🚫 BLOCKED</span>':'<span style="color:var(--green);">✅ OK</span>')+'</div></div>'
-+'<div class="detail-card"><div class="dc-lbl">Mobile</div><div class="dc-val mono">'+(c.mobile||'—')+'</div></div>'
-+'</div>';
-} catch(e) { document.getElementById('vmBody').innerHTML = '<p style="color:var(--red);">Failed to load</p>'; }
+    openModal('viewModal');
+    document.getElementById('vmBody').innerHTML = '<div style="text-align:center;padding:32px;"><i class="fas fa-spinner fa-spin fa-2x"></i></div>';
+    try {
+        var res = await fetch('/admin/api/user/'+uid), data = await res.json(), u = data.user||{}, c = data.creds||{};
+        document.getElementById('vmTitle').textContent = u.username + ' #' + u.id;
+        document.getElementById('vmBody').innerHTML = '<div class="detail-grid">'
+            +'<div class="detail-card"><div class="dc-lbl">Username</div><div class="dc-val">'+u.username+'</div></div>'
+            +'<div class="detail-card"><div class="dc-lbl">Email</div><div class="dc-val mono">'+u.email+'</div></div>'
+            +'<div class="detail-card"><div class="dc-lbl">Balance</div><div class="dc-val" style="color:var(--mint);font-size:18px;">₹'+parseFloat(u.balance||0).toFixed(2)+'</div></div>'
+            +'<div class="detail-card"><div class="dc-lbl">Total Earned</div><div class="dc-val">₹'+parseFloat(u.total_earned||0).toFixed(2)+'</div></div>'
+            +'<div class="detail-card"><div class="dc-lbl">Withdrawn</div><div class="dc-val">₹'+parseFloat(u.total_withdrawn||0).toFixed(2)+'</div></div>'
+            +'<div class="detail-card"><div class="dc-lbl">Tasks</div><div class="dc-val">'+(u.tasks_completed||0)+'</div></div>'
+            +'<div class="detail-card"><div class="dc-lbl">Referral Code</div><div class="dc-val mono">'+(u.referral_code||'—')+'</div></div>'
+            +'<div class="detail-card"><div class="dc-lbl">Referrals</div><div class="dc-val">'+(u.total_referrals||0)+'</div></div>'
+            +'<div class="detail-card"><div class="dc-lbl">Bank Status</div><div class="dc-val">'+(u.bank_blocked?'<span style="color:#FCA5A5;">BLOCKED</span>':'<span style="color:var(--mint);">OK</span>')+'</div></div>'
+            +'<div class="detail-card"><div class="dc-lbl">Mobile</div><div class="dc-val mono">'+(c.mobile||'—')+'</div></div></div>';
+    } catch(e) { document.getElementById('vmBody').innerHTML = '<p style="color:#FCA5A5;">Failed to load</p>'; }
 }
-
-// ============ RESET PASSWORD FUNCTIONS ============
-var _currentEditUserId = null;
-var _currentPassword = '';
-
+var _currentEditUserId = null, _currentPassword = '';
 async function editUser(uid) {
-openModal('editModal');
-document.getElementById('editUid').value = uid;
-_currentEditUserId = uid;  // Set for password reset
-document.getElementById('newPasswordInput').value = '';
-try {
-var res = await fetch('/admin/api/user/'+uid);
-var data = await res.json();
-var u = data.user||{}, c = data.creds||{};
-document.getElementById('eu_username').value = u.username||'';
-document.getElementById('eu_email').value = u.email||'';
-document.getElementById('eu_balance').value = u.balance||0;
-document.getElementById('eu_notes').value = c.notes||'';
-} catch(e) { aToast('Failed', 'error'); }
+    openModal('editModal'); document.getElementById('editUid').value = uid; _currentEditUserId = uid;
+    document.getElementById('newPasswordInput').value = '';
+    try {
+        var res = await fetch('/admin/api/user/'+uid), data = await res.json(), u = data.user||{}, c = data.creds||{};
+        document.getElementById('eu_username').value = u.username||'';
+        document.getElementById('eu_email').value = u.email||'';
+        document.getElementById('eu_balance').value = u.balance||0;
+        document.getElementById('eu_notes').value = c.notes||'';
+    } catch(e) { aToast('Failed', 'error'); }
 }
-
-// Quick reset from user table row (without opening modal)
 async function quickResetPassword(uid, username){
-var newPass = prompt('Enter new password for "'+username+'":\n(min 6 characters)\n\nOr leave empty for random password');
-
-if (newPass === null) return; // cancelled
-
-if (newPass === '' || !newPass.trim()) {
-// Generate random
-if (!confirm('Generate random password for "'+username+'"?')) return;
-try {
-var res = await fetch('/admin/api/user/'+uid+'/random_password', {method: 'POST'});
-var data = await res.json();
-if (data.success) {
-showPasswordPopup(data.username, data.email, data.new_password);
-} else {
-aToast(data.message || 'Failed', 'error');
+    var newPass = prompt('Enter new password for "'+username+'" (min 6 chars, or empty for random):');
+    if (newPass === null) return;
+    if (!newPass.trim()) {
+        if (!confirm('Generate random password for "'+username+'"?')) return;
+        try {
+            var res = await fetch('/admin/api/user/'+uid+'/random_password', {method: 'POST'}), data = await res.json();
+            if (data.success) showPasswordPopup(data.username, data.email, data.new_password);
+            else aToast(data.message || 'Failed', 'error');
+        } catch(e){ aToast('Connection error', 'error'); }
+        return;
+    }
+    newPass = newPass.trim();
+    if (newPass.length < 6) { aToast('Password min 6 chars', 'error'); return; }
+    if (!confirm('Reset password for "'+username+'"?')) return;
+    try {
+        var res = await fetch('/admin/api/user/'+uid+'/reset_password', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({new_password: newPass})});
+        var data = await res.json();
+        if (data.success) showPasswordPopup(data.username, data.email, data.new_password);
+        else aToast(data.message || 'Failed', 'error');
+    } catch(e){ aToast('Connection error', 'error'); }
 }
-} catch(e){ aToast('Connection error', 'error'); }
-return;
-}
-
-newPass = newPass.trim();
-if (newPass.length < 6) { aToast('Password must be at least 6 characters', 'error'); return; }
-
-if (!confirm('Reset password for "'+username+'" to:\n\n"'+newPass+'"\n\nProceed?')) return;
-
-try {
-var res = await fetch('/admin/api/user/'+uid+'/reset_password', {
-method: 'POST',
-headers: {'Content-Type': 'application/json'},
-body: JSON.stringify({new_password: newPass})
-});
-var data = await res.json();
-if (data.success) {
-showPasswordPopup(data.username, data.email, data.new_password);
-} else {
-aToast(data.message || 'Failed', 'error');
-}
-} catch(e){ aToast('Connection error', 'error'); }
-}
-
-// Set custom password from edit modal
 async function setCustomPassword(){
-var newPass = document.getElementById('newPasswordInput').value.trim();
-
-if (!newPass || newPass.length < 6) { aToast('Password must be at least 6 characters', 'error'); return; }
-if (!_currentEditUserId) { aToast('No user selected', 'error'); return; }
-
-if (!confirm('Reset password to:\n\n"'+newPass+'"\n\nProceed?')) return;
-
-try {
-var res = await fetch('/admin/api/user/'+_currentEditUserId+'/reset_password', {
-method: 'POST',
-headers: {'Content-Type': 'application/json'},
-body: JSON.stringify({new_password: newPass})
-});
-var data = await res.json();
-if (data.success) {
-showPasswordPopup(data.username, data.email, data.new_password);
-document.getElementById('newPasswordInput').value = '';
-} else {
-aToast(data.message || 'Failed', 'error');
+    var newPass = document.getElementById('newPasswordInput').value.trim();
+    if (!newPass || newPass.length < 6) { aToast('Password min 6 chars', 'error'); return; }
+    if (!_currentEditUserId) return;
+    if (!confirm('Reset password to "'+newPass+'"?')) return;
+    try {
+        var res = await fetch('/admin/api/user/'+_currentEditUserId+'/reset_password', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({new_password: newPass})});
+        var data = await res.json();
+        if (data.success) { showPasswordPopup(data.username, data.email, data.new_password); document.getElementById('newPasswordInput').value = ''; }
+        else aToast(data.message || 'Failed', 'error');
+    } catch(e){ aToast('Connection error', 'error'); }
 }
-} catch(e){ aToast('Connection error', 'error'); }
-}
-
-// Generate random password from edit modal
 async function generateRandomPassword(){
-if (!_currentEditUserId) { aToast('No user selected', 'error'); return; }
-if (!confirm('Generate a NEW random password?\n\nThe old password will stop working immediately.')) return;
-
-try {
-var res = await fetch('/admin/api/user/'+_currentEditUserId+'/random_password', {method: 'POST'});
-var data = await res.json();
-if (data.success) {
-showPasswordPopup(data.username, data.email, data.new_password);
-} else {
-aToast(data.message || 'Failed', 'error');
+    if (!_currentEditUserId || !confirm('Generate new random password?')) return;
+    try {
+        var res = await fetch('/admin/api/user/'+_currentEditUserId+'/random_password', {method: 'POST'}), data = await res.json();
+        if (data.success) showPasswordPopup(data.username, data.email, data.new_password);
+        else aToast(data.message || 'Failed', 'error');
+    } catch(e){ aToast('Connection error', 'error'); }
 }
-} catch(e){ aToast('Connection error', 'error'); }
-}
-
-// Show password reveal popup
 function showPasswordPopup(username, email, password){
-_currentPassword = password;
-document.getElementById('ppUsername').textContent = username;
-document.getElementById('ppEmail').textContent = email;
-document.getElementById('ppPassword').textContent = password;
-document.getElementById('ppCopyBtn').innerHTML = '📋 Copy Password';
-document.getElementById('passPopup').classList.add('show');
+    _currentPassword = password;
+    document.getElementById('ppUsername').textContent = username;
+    document.getElementById('ppEmail').textContent = email;
+    document.getElementById('ppPassword').textContent = password;
+    document.getElementById('ppCopyBtn').textContent = 'Copy Password';
+    document.getElementById('passPopup').classList.add('show');
 }
-
-function closePassPopup(){
-document.getElementById('passPopup').classList.remove('show');
-}
-
+function closePassPopup(){ document.getElementById('passPopup').classList.remove('show'); }
 function copyPasswordFromPopup(){
-navigator.clipboard.writeText(_currentPassword).then(function(){
-var btn = document.getElementById('ppCopyBtn');
-btn.innerHTML = '✅ Copied!';
-setTimeout(function(){ btn.innerHTML = '📋 Copy Password'; }, 1500);
-}).catch(function(){
-// Fallback
-var inp = document.createElement('input');
-inp.value = _currentPassword;
-document.body.appendChild(inp);
-inp.select();
-document.execCommand('copy');
-document.body.removeChild(inp);
-var btn = document.getElementById('ppCopyBtn');
-btn.innerHTML = '✅ Copied!';
-setTimeout(function(){ btn.innerHTML = '📋 Copy Password'; }, 1500);
-});
+    navigator.clipboard.writeText(_currentPassword).then(function(){
+        var btn = document.getElementById('ppCopyBtn'); btn.textContent = 'Copied!';
+        setTimeout(() => btn.textContent = 'Copy Password', 1500);
+    }).catch(()=>{});
 }
-// ============ END RESET PASSWORD ============
-
 async function saveUser() {
-var uid = document.getElementById('editUid').value;
-var payload = {
-username: document.getElementById('eu_username').value,
-email: document.getElementById('eu_email').value,
-balance: document.getElementById('eu_balance').value,
-notes: document.getElementById('eu_notes').value
-};
-try {
-var res = await fetch('/admin/api/user/'+uid+'/update', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)});
-var data = await res.json();
-if (data.success) { aToast('Updated!', 'success'); closeModal('editModal'); setTimeout(()=>location.reload(), 1000); }
-} catch(e) { aToast('Failed', 'error'); }
+    var uid = document.getElementById('editUid').value;
+    var payload = {username: document.getElementById('eu_username').value, email: document.getElementById('eu_email').value, balance: document.getElementById('eu_balance').value, notes: document.getElementById('eu_notes').value};
+    try {
+        var res = await fetch('/admin/api/user/'+uid+'/update', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)});
+        var data = await res.json();
+        if (data.success) { aToast('Updated!', 'success'); closeModal('editModal'); setTimeout(()=>location.reload(), 900); }
+    } catch(e) { aToast('Failed', 'error'); }
 }
-
 async function toggleBan(uid, ban) {
-if (!confirm((ban?'Ban':'Unban')+' user?')) return;
-try {
-var res = await fetch('/admin/api/user/'+uid+'/update', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({is_banned:ban})});
-var data = await res.json();
-if (data.success) { aToast('Done!', 'success'); setTimeout(()=>location.reload(), 1000); }
-} catch(e) { aToast('Failed', 'error'); }
+    if (!confirm((ban?'Ban':'Unban')+' user?')) return;
+    try {
+        var res = await fetch('/admin/api/user/'+uid+'/update', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({is_banned:ban})});
+        if ((await res.json()).success) { aToast('Done!', 'success'); setTimeout(()=>location.reload(), 800); }
+    } catch(e) { aToast('Failed', 'error'); }
 }
-
-function delUserModal(uid, username) {
-document.getElementById('delUid').value = uid;
-document.getElementById('delUsername').textContent = username;
-openModal('delModal');
-}
-
+function delUserModal(uid, username) { document.getElementById('delUid').value = uid; document.getElementById('delUsername').textContent = username; openModal('delModal'); }
 async function doDelete() {
-var uid = document.getElementById('delUid').value;
-try {
-var res = await fetch('/admin/api/user/'+uid+'/delete', {method:'POST', headers:{'Content-Type':'application/json'}});
-var data = await res.json();
-if (data.success) { aToast('Deleted!', 'success'); closeModal('delModal'); setTimeout(()=>location.reload(), 1000); }
-} catch(e) { aToast('Failed', 'error'); }
+    var uid = document.getElementById('delUid').value;
+    try {
+        var res = await fetch('/admin/api/user/'+uid+'/delete', {method:'POST', headers:{'Content-Type':'application/json'}});
+        if ((await res.json()).success) { aToast('Deleted!', 'success'); closeModal('delModal'); setTimeout(()=>location.reload(), 800); }
+    } catch(e) { aToast('Failed', 'error'); }
 }
-
-function addBalModal(uid, username) {
-document.getElementById('abUid').value = uid;
-document.getElementById('abUsername').textContent = username;
-document.getElementById('abAmount').value = '';
-openModal('addBalModalEl');
-}
-
+function addBalModal(uid, username) { document.getElementById('abUid').value = uid; document.getElementById('abUsername').textContent = username; document.getElementById('abAmount').value = ''; openModal('addBalModalEl'); }
 async function doAddBal() {
-var uid = document.getElementById('abUid').value;
-var amount = document.getElementById('abAmount').value;
-if (!amount || amount <= 0) { aToast('Invalid amount', 'error'); return; }
-try {
-var res = await fetch('/admin/api/add_balance', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({user_id:uid, amount:parseFloat(amount)})});
-var data = await res.json();
-if (data.success) { aToast(data.message, 'success'); closeModal('addBalModalEl'); setTimeout(()=>location.reload(), 1000); }
-} catch(e) { aToast('Failed', 'error'); }
+    var uid = document.getElementById('abUid').value, amount = document.getElementById('abAmount').value;
+    if (!amount || amount <= 0) { aToast('Invalid amount', 'error'); return; }
+    try {
+        var res = await fetch('/admin/api/add_balance', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({user_id:uid, amount:parseFloat(amount)})});
+        var data = await res.json();
+        if (data.success) { aToast(data.message, 'success'); closeModal('addBalModalEl'); setTimeout(()=>location.reload(), 800); }
+    } catch(e) { aToast('Failed', 'error'); }
 }
-
 async function updateWD(wid, status) {
-if (!confirm('Confirm '+status+'?')) return;
-try {
-var res = await fetch('/admin/api/withdrawal/'+wid+'/update', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({status})});
-var data = await res.json();
-if (data.success) {
-aToast('Done!', 'success');
-var el = document.getElementById('wst-'+wid);
-if (el) el.innerHTML = status === 'approved' ? '<span class="badge bg-green">Approved</span>' : '<span class="badge bg-red">Rejected</span>';
+    if (!confirm('Confirm '+status+'?')) return;
+    try {
+        var res = await fetch('/admin/api/withdrawal/'+wid+'/update', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({status})});
+        if ((await res.json()).success) {
+            aToast('Updated!', 'success');
+            var el = document.getElementById('wst-'+wid);
+            if (el) el.innerHTML = status === 'approved' ? '<span class="badge bg-green">Approved</span>' : '<span class="badge bg-red">Rejected</span>';
+        }
+    } catch(e) { aToast('Failed', 'error'); }
 }
-} catch(e) { aToast('Failed', 'error'); }
-}
-
 async function approveDeposit(did) {
-if (!confirm('Approve this deposit? Money will be added to user balance.')) return;
-try {
-var res = await fetch('/admin/api/deposit/'+did+'/approve', {method:'POST', headers:{'Content-Type':'application/json'}});
-var data = await res.json();
-if (data.success) {
-aToast('Approved!', 'success');
-var el = document.getElementById('dst-'+did);
-if (el) el.innerHTML = '<span class="badge bg-green">Approved</span>';
+    if (!confirm('Approve deposit and credit wallet?')) return;
+    try {
+        var res = await fetch('/admin/api/deposit/'+did+'/approve', {method:'POST', headers:{'Content-Type':'application/json'}});
+        if ((await res.json()).success) {
+            aToast('Approved!', 'success');
+            var el = document.getElementById('dst-'+did);
+            if (el) el.innerHTML = '<span class="badge bg-green">Approved</span>';
+        }
+    } catch(e) { aToast('Failed', 'error'); }
 }
-} catch(e) { aToast('Failed', 'error'); }
-}
-
 async function rejectDeposit(did) {
-var note = prompt('Reason for rejection:');
-if (!note) return;
-try {
-var res = await fetch('/admin/api/deposit/'+did+'/reject', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({note})});
-var data = await res.json();
-if (data.success) {
-aToast('Rejected', 'success');
-var el = document.getElementById('dst-'+did);
-if (el) el.innerHTML = '<span class="badge bg-red">Rejected</span>';
+    var note = prompt('Rejection note:'); if (!note) return;
+    try {
+        var res = await fetch('/admin/api/deposit/'+did+'/reject', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({note})});
+        if ((await res.json()).success) {
+            aToast('Rejected', 'success');
+            var el = document.getElementById('dst-'+did);
+            if (el) el.innerHTML = '<span class="badge bg-red">Rejected</span>';
+        }
+    } catch(e) { aToast('Failed', 'error'); }
 }
-} catch(e) { aToast('Failed', 'error'); }
-}
-
-var _blockUserId = null;
-var _blockReason = '';
-
+var _blockUserId = null, _blockReason = '';
 function blockBankModal(uid, username) {
-_blockUserId = uid;
-_blockReason = '';
-document.getElementById('blockUid').value = uid;
-document.getElementById('blockUsername').textContent = username;
-document.getElementById('blockReason').value = '';
-document.querySelectorAll('.reason-btn').forEach(b => b.classList.remove('selected'));
-openModal('blockBankModal');
+    _blockUserId = uid; _blockReason = ''; document.getElementById('blockUid').value = uid;
+    document.getElementById('blockUsername').textContent = username; document.getElementById('blockReason').value = '';
+    document.querySelectorAll('.reason-btn').forEach(b => b.classList.remove('selected')); openModal('blockBankModal');
 }
-
-function selectReason(btn, reason) {
-document.querySelectorAll('.reason-btn').forEach(b => b.classList.remove('selected'));
-btn.classList.add('selected');
-_blockReason = reason;
-document.getElementById('blockReason').value = '';
-}
-
+function selectReason(btn, reason) { document.querySelectorAll('.reason-btn').forEach(b => b.classList.remove('selected')); btn.classList.add('selected'); _blockReason = reason; document.getElementById('blockReason').value = ''; }
 async function confirmBlock() {
-var customReason = document.getElementById('blockReason').value.trim();
-var reason = customReason || _blockReason;
-if (!reason) { aToast('Select or write a reason', 'error'); return; }
-if (!confirm('Block this user\'s bank?')) return;
-try {
-var res = await fetch('/admin/api/bank/block', {
-method: 'POST', headers: {'Content-Type':'application/json'},
-body: JSON.stringify({user_id: _blockUserId, reason_category: _blockReason || 'Custom', custom_reason: customReason})
-});
-var data = await res.json();
-if (data.success) {
-aToast('Bank blocked!', 'success');
-closeModal('blockBankModal');
-setTimeout(()=>location.reload(), 1000);
+    var customReason = document.getElementById('blockReason').value.trim(), reason = customReason || _blockReason;
+    if (!reason) { aToast('Select or write reason', 'error'); return; }
+    if (!confirm('Block user bank card?')) return;
+    try {
+        var res = await fetch('/admin/api/bank/block', {method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({user_id: _blockUserId, reason_category: _blockReason || 'Custom', custom_reason: customReason})});
+        if ((await res.json()).success) { aToast('Bank blocked!', 'success'); closeModal('blockBankModal'); setTimeout(()=>location.reload(), 800); }
+    } catch(e) { aToast('Failed', 'error'); }
 }
-} catch(e) { aToast('Failed', 'error'); }
-}
-
 async function unblockBank(uid) {
-if (!confirm('Unblock this user\'s bank?')) return;
-try {
-var res = await fetch('/admin/api/bank/unblock', {
-method: 'POST', headers: {'Content-Type':'application/json'},
-body: JSON.stringify({user_id: uid})
-});
-var data = await res.json();
-if (data.success) {
-aToast('Unblocked!', 'success');
-setTimeout(()=>location.reload(), 1000);
+    if (!confirm('Unblock bank account?')) return;
+    try {
+        var res = await fetch('/admin/api/bank/unblock', {method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({user_id: uid})});
+        if ((await res.json()).success) { aToast('Unblocked!', 'success'); setTimeout(()=>location.reload(), 800); }
+    } catch(e) { aToast('Failed', 'error'); }
 }
-} catch(e) { aToast('Failed', 'error'); }
-}
-
 function searchUsers() {
-var q = document.getElementById('userSearch').value.toLowerCase();
-document.querySelectorAll('#usersTbody tr').forEach(r => {
-var m = (r.dataset.name||'').toLowerCase().includes(q) || (r.dataset.email||'').toLowerCase().includes(q);
-r.style.display = m ? '' : 'none';
-});
+    var q = document.getElementById('userSearch').value.toLowerCase();
+    document.querySelectorAll('#usersTbody tr').forEach(r => { r.style.display = ((r.dataset.name||'').toLowerCase().includes(q) || (r.dataset.email||'').toLowerCase().includes(q)) ? '' : 'none'; });
 }
-
 function filterWD() {
-var val = document.getElementById('wdFilter').value;
-document.querySelectorAll('#wdTbody tr').forEach(r => {
-r.style.display = (val==='all' || r.dataset.status===val) ? '' : 'none';
-});
+    var val = document.getElementById('wdFilter').value;
+    document.querySelectorAll('#wdTbody tr').forEach(r => { r.style.display = (val==='all' || r.dataset.status===val) ? '' : 'none'; });
 }
-
 async function openAddTaskModal() {
-document.getElementById('newTaskMobile').value = '';
-document.getElementById('newTaskEarned').value = '20';
-document.getElementById('giveReward').checked = false;
-var sel = document.getElementById('newTaskUser');
-sel.innerHTML = '<option>Loading...</option>';
-try {
-var res = await fetch('/admin/api/users_list');
-var data = await res.json();
-sel.innerHTML = '<option value="">Select user</option>';
-data.users.forEach(u => {
-var o = document.createElement('option');
-o.value = u.id;
-o.textContent = u.username + ' ('+u.email+')';
-sel.appendChild(o);
-});
-} catch(e) {}
-openModal('addTaskModal');
+    document.getElementById('newTaskMobile').value = ''; document.getElementById('newTaskEarned').value = '20'; document.getElementById('giveReward').checked = false;
+    var sel = document.getElementById('newTaskUser'); sel.innerHTML = '<option>Loading...</option>';
+    try {
+        var data = await (await fetch('/admin/api/users_list')).json();
+        sel.innerHTML = '<option value="">Select user</option>';
+        data.users.forEach(u => { var o = document.createElement('option'); o.value = u.id; o.textContent = u.username + ' ('+u.email+')'; sel.appendChild(o); });
+    } catch(e) {}
+    openModal('addTaskModal');
 }
-
 async function doAddTask() {
-var mobile = document.getElementById('newTaskMobile').value.trim();
-var userId = document.getElementById('newTaskUser').value;
-var earned = parseFloat(document.getElementById('newTaskEarned').value)||0;
-var giveReward = document.getElementById('giveReward').checked;
-if (!mobile || mobile.length<10) { aToast('Invalid mobile', 'error'); return; }
-if (!userId) { aToast('Select user', 'error'); return; }
-try {
-var res = await fetch('/admin/api/task/add', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({mobile, user_id:parseInt(userId), earned, give_reward:giveReward})});
-var data = await res.json();
-if (data.success) { aToast(data.message, 'success'); closeModal('addTaskModal'); setTimeout(()=>location.reload(), 1000); }
-else aToast(data.message, 'error');
-} catch(e) { aToast('Failed', 'error'); }
+    var mobile = document.getElementById('newTaskMobile').value.trim(), userId = document.getElementById('newTaskUser').value, earned = parseFloat(document.getElementById('newTaskEarned').value)||0, giveReward = document.getElementById('giveReward').checked;
+    if (!mobile || mobile.length<10 || !userId) { aToast('Enter mobile and user', 'error'); return; }
+    try {
+        var data = await (await fetch('/admin/api/task/add', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({mobile, user_id:parseInt(userId), earned, give_reward:giveReward})})).json();
+        if (data.success) { aToast(data.message, 'success'); closeModal('addTaskModal'); setTimeout(()=>location.reload(), 800); }
+        else aToast(data.message, 'error');
+    } catch(e) { aToast('Failed', 'error'); }
 }
-
 async function openBulkAddModal() {
-document.getElementById('bulkMobiles').value = '';
-document.getElementById('bulkEarned').value = '20';
-document.getElementById('bulkGiveReward').checked = false;
-var sel = document.getElementById('bulkTaskUser');
-sel.innerHTML = '<option>Loading...</option>';
-try {
-var res = await fetch('/admin/api/users_list');
-var data = await res.json();
-sel.innerHTML = '<option value="">Select user</option>';
-data.users.forEach(u => {
-var o = document.createElement('option');
-o.value = u.id;
-o.textContent = u.username + ' ('+u.email+')';
-sel.appendChild(o);
-});
-} catch(e) {}
-openModal('bulkAddModal');
+    document.getElementById('bulkMobiles').value = ''; document.getElementById('bulkEarned').value = '20'; document.getElementById('bulkGiveReward').checked = false;
+    var sel = document.getElementById('bulkTaskUser'); sel.innerHTML = '<option>Loading...</option>';
+    try {
+        var data = await (await fetch('/admin/api/users_list')).json();
+        sel.innerHTML = '<option value="">Select user</option>';
+        data.users.forEach(u => { var o = document.createElement('option'); o.value = u.id; o.textContent = u.username + ' ('+u.email+')'; sel.appendChild(o); });
+    } catch(e) {}
+    openModal('bulkAddModal');
 }
-
 async function doBulkAdd() {
-var mobiles = document.getElementById('bulkMobiles').value.trim();
-var userId = document.getElementById('bulkTaskUser').value;
-var earned = parseFloat(document.getElementById('bulkEarned').value)||0;
-var giveReward = document.getElementById('bulkGiveReward').checked;
-if (!mobiles || !userId) { aToast('Missing data', 'error'); return; }
-try {
-var res = await fetch('/admin/api/task/bulk_add', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({mobiles, user_id:parseInt(userId), earned, give_reward:giveReward})});
-var data = await res.json();
-if (data.success) { aToast(data.message, 'success'); closeModal('bulkAddModal'); setTimeout(()=>location.reload(), 1500); }
-} catch(e) { aToast('Failed', 'error'); }
+    var mobiles = document.getElementById('bulkMobiles').value.trim(), userId = document.getElementById('bulkTaskUser').value, earned = parseFloat(document.getElementById('bulkEarned').value)||0, giveReward = document.getElementById('bulkGiveReward').checked;
+    if (!mobiles || !userId) { aToast('Missing data', 'error'); return; }
+    try {
+        var data = await (await fetch('/admin/api/task/bulk_add', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({mobiles, user_id:parseInt(userId), earned, give_reward:giveReward})})).json();
+        if (data.success) { aToast(data.message, 'success'); closeModal('bulkAddModal'); setTimeout(()=>location.reload(), 1000); }
+    } catch(e) { aToast('Failed', 'error'); }
 }
-
-function deleteTaskModal(tid, mobile, username, earned) {
-document.getElementById('delTaskId').value = tid;
-document.getElementById('delTaskMobile').textContent = mobile;
-document.getElementById('delTaskUsername').textContent = username;
-document.getElementById('delTaskAmount').textContent = earned;
-document.getElementById('deductBalance').checked = false;
-openModal('delTaskModal');
-}
-
+function deleteTaskModal(tid, mobile, username, earned) { document.getElementById('delTaskId').value = tid; document.getElementById('delTaskMobile').textContent = mobile; document.getElementById('delTaskUsername').textContent = username; document.getElementById('delTaskAmount').textContent = earned; document.getElementById('deductBalance').checked = false; openModal('delTaskModal'); }
 async function doDeleteTask() {
-var tid = document.getElementById('delTaskId').value;
-var deduct = document.getElementById('deductBalance').checked;
-try {
-var res = await fetch('/admin/api/task/'+tid+'/delete', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({deduct})});
-var data = await res.json();
-if (data.success) { aToast('Deleted!', 'success'); closeModal('delTaskModal'); setTimeout(()=>location.reload(), 1000); }
-} catch(e) { aToast('Failed', 'error'); }
+    var tid = document.getElementById('delTaskId').value, deduct = document.getElementById('deductBalance').checked;
+    try {
+        if ((await (await fetch('/admin/api/task/'+tid+'/delete', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({deduct})})).json()).success) {
+            aToast('Deleted!', 'success'); closeModal('delTaskModal'); setTimeout(()=>location.reload(), 800);
+        }
+    } catch(e) { aToast('Failed', 'error'); }
 }
-
 async function saveSettings() {
-var payload = {};
-document.querySelectorAll('[id^="set_"]').forEach(el => payload[el.id.replace('set_','')] = el.value);
-if (Object.keys(payload).length === 0) { aToast('Nothing to save', 'error'); return; }
-try {
-var res = await fetch('/admin/api/settings/update', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)});
-var data = await res.json();
-if (data.success) { aToast(data.message, 'success'); setTimeout(()=>location.reload(), 1500); }
-} catch(e) { aToast('Failed', 'error'); }
+    var payload = {}; document.querySelectorAll('[id^="set_"]').forEach(el => payload[el.id.replace('set_','')] = el.value);
+    if (!Object.keys(payload).length) return;
+    try {
+        var data = await (await fetch('/admin/api/settings/update', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)})).json();
+        if (data.success) { aToast(data.message, 'success'); setTimeout(()=>location.reload(), 1000); }
+    } catch(e) { aToast('Failed', 'error'); }
 }
-
 async function changePass() {
-var np = document.getElementById('newPass').value;
-var cp = document.getElementById('confirmPass').value;
-if (!np || np !== cp || np.length < 6) { aToast('Passwords invalid', 'error'); return; }
-try {
-var res = await fetch('/admin/api/settings/update', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({admin_password:np})});
-var data = await res.json();
-if (data.success) { aToast('Password changed! Logging out...', 'success'); setTimeout(()=>window.location.href='/admin/logout', 1500); }
-} catch(e) { aToast('Failed', 'error'); }
+    var np = document.getElementById('newPass').value, cp = document.getElementById('confirmPass').value;
+    if (!np || np !== cp || np.length < 6) { aToast('Passwords invalid', 'error'); return; }
+    try {
+        if ((await (await fetch('/admin/api/settings/update', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({admin_password:np})})).json()).success) {
+            aToast('Password updated! Logging out...', 'success'); setTimeout(()=>window.location.href='/admin/logout', 1200);
+        }
+    } catch(e) { aToast('Failed', 'error'); }
 }
-
-// Initialize quick stats display
 document.addEventListener('DOMContentLoaded', function() {
-    var gameEl = document.getElementById('toggle_color_game');
-    var investEl = document.getElementById('toggle_investment');
-    var depositEl = document.getElementById('toggle_deposit');
-    var qsGame = document.getElementById('qs_game');
-    var qsInvest = document.getElementById('qs_invest');
-    var qsDeposit = document.getElementById('qs_deposit');
-    if (gameEl && qsGame) {
-        qsGame.textContent = gameEl.checked ? '✅ ON' : '❌ OFF';
-        qsGame.style.color = gameEl.checked ? 'var(--green)' : 'var(--red)';
-    }
-    if (investEl && qsInvest) {
-        qsInvest.textContent = investEl.checked ? '✅ ON' : '❌ OFF';
-        qsInvest.style.color = investEl.checked ? 'var(--green)' : 'var(--red)';
-    }
-    if (depositEl && qsDeposit) {
-        qsDeposit.textContent = depositEl.checked ? '✅ ON' : '❌ OFF';
-        qsDeposit.style.color = depositEl.checked ? 'var(--green)' : 'var(--red)';
-    }
+    var gameEl = document.getElementById('toggle_color_game'), depositEl = document.getElementById('toggle_deposit'), qsGame = document.getElementById('qs_game'), qsDeposit = document.getElementById('qs_deposit');
+    if (gameEl && qsGame) { qsGame.textContent = gameEl.checked ? 'ENABLED' : 'OFF'; qsGame.style.color = gameEl.checked ? 'var(--mint)' : '#FCA5A5'; }
+    if (depositEl && qsDeposit) { qsDeposit.textContent = depositEl.checked ? 'ENABLED' : 'OFF'; qsDeposit.style.color = depositEl.checked ? 'var(--mint)' : '#FCA5A5'; }
 });
 </script>
-</body>
-</html>
+{% endblock %}

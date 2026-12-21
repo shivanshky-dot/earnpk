@@ -1,171 +1,72 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Admin Login — EarnPK Pro</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-    <link rel="icon" type="image/png" href="{{ url_for('static', filename='logo.png') }}">
-    <style>
-        *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-        body{
-            font-family:'Inter',sans-serif;
-            background:#0a0f1e;
-            color:#f1f5f9;
-            min-height:100vh;
-            display:flex;
-            align-items:center;
-            justify-content:center;
-            padding:20px;
-        }
-        .wrap{width:100%;max-width:420px;}
-        .card{
-            background:#141d2e;
-            border:1px solid rgba(255,255,255,0.08);
-            border-radius:20px;
-            padding:44px 36px;
-            box-shadow:0 8px 48px rgba(0,0,0,0.5);
-        }
-        .logo{text-align:center;margin-bottom:36px;}
-        .logo-icon{
-            width:64px;height:64px;
-            background:linear-gradient(135deg,#ef4444,#dc2626);
-            border-radius:18px;
-            display:flex;align-items:center;justify-content:center;
-            font-size:28px;margin:0 auto 16px;
-            box-shadow:0 4px 24px rgba(239,68,68,0.4);
-            color:#fff;
-        }
-        .logo h1{font-size:26px;font-weight:800;margin-bottom:6px;}
-        .logo p{font-size:14px;color:#64748b;}
-        .warning{
-            display:flex;align-items:center;gap:10px;
-            background:rgba(239,68,68,0.08);
-            border:1px solid rgba(239,68,68,0.2);
-            border-radius:10px;
-            padding:12px 16px;
-            margin-bottom:28px;
-            font-size:13px;color:#fca5a5;
-        }
-        .field{margin-bottom:20px;}
-        .field label{
-            display:block;
-            font-size:12px;font-weight:700;
-            color:#94a3b8;
-            text-transform:uppercase;letter-spacing:0.6px;
-            margin-bottom:8px;
-        }
-        .field-wrap{position:relative;display:flex;align-items:center;}
-        .field-wrap i.fi{
-            position:absolute;left:14px;
-            color:#64748b;font-size:15px;pointer-events:none;
-        }
-        .field input{
-            width:100%;
-            background:#1a2235;
-            border:1.5px solid rgba(255,255,255,0.1);
-            border-radius:10px;
-            padding:13px 44px 13px 42px;
-            color:#f1f5f9;font-size:15px;
-            outline:none;
-            transition:all 0.2s;
-            font-family:inherit;
-        }
-        .field input:focus{
-            border-color:#6366f1;
-            box-shadow:0 0 0 3px rgba(99,102,241,0.15);
-        }
-        .field input::placeholder{color:#475569;}
-        .eye-btn{
-            position:absolute;right:12px;
-            background:none;border:none;
-            color:#64748b;cursor:pointer;font-size:15px;
-            transition:color 0.2s;padding:4px;
-        }
-        .eye-btn:hover{color:#6366f1;}
-        .btn{
-            width:100%;
-            background:linear-gradient(135deg,#ef4444,#dc2626);
-            border:none;border-radius:10px;
-            color:#fff;font-size:15px;font-weight:700;
-            padding:14px;cursor:pointer;
-            display:flex;align-items:center;justify-content:center;gap:8px;
-            font-family:inherit;transition:all 0.25s;
-            box-shadow:0 4px 20px rgba(239,68,68,0.35);
-            margin-top:8px;
-        }
-        .btn:hover:not(:disabled){
-            transform:translateY(-2px);
-            box-shadow:0 8px 28px rgba(239,68,68,0.45);
-        }
-        .btn:disabled{opacity:0.6;cursor:not-allowed;transform:none;}
-        .back-link{
-            display:block;text-align:center;
-            margin-top:20px;font-size:13px;color:#64748b;
-        }
-        .back-link a{color:#6366f1;font-weight:600;text-decoration:none;}
-        #toast{
-            position:fixed;bottom:24px;right:24px;
-            min-width:280px;z-index:9999;
-            display:none;
-        }
-        .t-inner{
-            border-radius:10px;padding:14px 18px;
-            display:flex;align-items:center;gap:10px;
-            font-size:14px;font-weight:600;
-            box-shadow:0 4px 24px rgba(0,0,0,0.4);
-        }
-        .t-s{background:#065f46;color:#34d399;border:1px solid #059669;}
-        .t-e{background:#7f1d1d;color:#fca5a5;border:1px solid #dc2626;}
-    </style>
-</head>
-<body>
-
-<div class="wrap">
-    <div class="card">
-        <div class="logo">
-            <div class="logo-icon">
-                <i class="fas fa-shield-alt"></i>
-            </div>
-            <h1>Admin Panel</h1>
-            <p>EarnPK Pro — Restricted Access</p>
+{% extends 'base.html' %}
+{% block title %}Admin Login — EarnPK Pro{% endblock %}
+{% block head_extra %}
+<style>
+.adm-auth-wrap{
+    min-height:100vh;display:flex;align-items:center;justify-content:center;
+    padding:20px;position:relative;z-index:1;
+}
+.adm-auth-card{
+    width:100%;max-width:420px;background:var(--bg-surface);
+    border:1px solid var(--hairline-strong);border-radius:var(--r-xl);
+    padding:36px 30px;box-shadow:var(--shadow-float);
+}
+.adm-auth-logo{text-align:center;margin-bottom:26px}
+.adm-auth-badge{
+    width:58px;height:58px;margin:0 auto 14px;border-radius:var(--r-lg);
+    background:var(--crimson-soft);border:1px solid rgba(239,68,68,0.35);
+    color:var(--crimson);display:flex;align-items:center;justify-content:center;font-size:24px;
+}
+.adm-auth-logo h1{font-size:24px;font-weight:800;letter-spacing:-0.02em;margin-bottom:4px}
+.adm-auth-logo p{font-size:13px;color:var(--ink-muted)}
+.adm-warning{
+    display:flex;align-items:center;gap:10px;background:var(--crimson-soft);
+    border:1px solid rgba(239,68,68,0.28);border-radius:var(--r-sm);
+    padding:11px 14px;margin-bottom:22px;font-size:12px;font-weight:600;color:#FCA5A5;
+}
+.adm-submit{
+    width:100%;min-height:46px;background:var(--crimson);border:none;border-radius:var(--r-md);
+    color:#fff;font-size:14px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:8px;transition:var(--tr);
+}
+.adm-submit:hover:not(:disabled){filter:brightness(1.08);transform:translateY(-1px)}
+.adm-submit:disabled{opacity:0.55;cursor:not-allowed}
+.adm-back-link{display:block;text-align:center;margin-top:18px;font-size:13px;color:var(--ink-muted)}
+</style>
+{% endblock %}
+{% block content %}
+<div class="adm-auth-wrap">
+    <div class="adm-auth-card epk-stagger">
+        <div class="adm-auth-logo">
+            <div class="adm-auth-badge"><i class="fas fa-shield-alt"></i></div>
+            <h1>Admin Console</h1>
+            <p>EarnPK Pro — Operations &amp; Risk Control</p>
         </div>
-
-        <div class="warning">
-            <i class="fas fa-exclamation-triangle"></i>
-            <span>Authorized personnel only</span>
+        <div class="adm-warning">
+            <i class="fas fa-lock"></i>
+            <span>Authorized operators only. All actions are logged.</span>
         </div>
-
         <form id="adminForm">
-            <div class="field">
-                <label>Admin Password</label>
+            <div class="field-group">
+                <label class="field-label" for="adminPass">Admin Password</label>
                 <div class="field-wrap">
-                    <i class="fas fa-lock fi"></i>
-                    <input type="password" id="adminPass"
-                           placeholder="Enter admin password" required>
-                    <button type="button" class="eye-btn" onclick="toggleEye()">
+                    <i class="fas fa-key field-icon"></i>
+                    <input type="password" id="adminPass" class="field-input" placeholder="Enter admin password" required>
+                    <button type="button" class="field-eye" onclick="toggleEye()" aria-label="Toggle password visibility">
                         <i class="fas fa-eye" id="eyeIcon"></i>
                     </button>
                 </div>
             </div>
-
-            <button type="submit" class="btn" id="loginBtn">
-                <i class="fas fa-sign-in-alt"></i>
-                Access Admin Panel
+            <button type="submit" class="adm-submit" id="loginBtn">
+                <i class="fas fa-sign-in-alt"></i> Access Admin Panel
             </button>
         </form>
-
-        <div class="back-link">
-            <a href="/"><i class="fas fa-arrow-left"></i> Back to App</a>
+        <div class="adm-back-link">
+            <a href="/"><i class="fas fa-arrow-left"></i> Return to User App</a>
         </div>
     </div>
 </div>
-
-<div id="toast">
-    <div class="t-inner" id="tInner"></div>
-</div>
-
+{% endblock %}
+{% block scripts %}
 <script>
 function toggleEye() {
     var inp  = document.getElementById('adminPass');
@@ -174,27 +75,13 @@ function toggleEye() {
     icon.className = inp.type === 'password' ? 'fas fa-eye' : 'fas fa-eye-slash';
 }
 
-function showToast(msg, type) {
-    var t = document.getElementById('toast');
-    var i = document.getElementById('tInner');
-    i.className = 't-inner ' + (type === 'success' ? 't-s' : 't-e');
-    i.innerHTML = '<i class="fas ' +
-        (type === 'success' ? 'fa-check-circle' : 'fa-times-circle') +
-        '"></i> ' + msg;
-    t.style.display = 'block';
-    setTimeout(function() { t.style.display = 'none'; }, 3500);
-}
-
-document.getElementById('adminForm').addEventListener('submit',
-async function(e) {
+document.getElementById('adminForm').addEventListener('submit', async function(e) {
     e.preventDefault();
     var pass = document.getElementById('adminPass').value.trim();
     if (!pass) { showToast('Enter password', 'error'); return; }
-
     var btn = document.getElementById('loginBtn');
-    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Checking...';
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Verifying...';
     btn.disabled  = true;
-
     try {
         var res  = await fetch('/admin/login', {
             method:  'POST',
@@ -202,12 +89,9 @@ async function(e) {
             body:    JSON.stringify({ password: pass })
         });
         var data = await res.json();
-
         if (data.success) {
-            showToast('Access granted! Loading...', 'success');
-            setTimeout(function() {
-                window.location.href = '/admin';
-            }, 1000);
+            showToast('Access granted! Opening console...', 'success');
+            setTimeout(function() { window.location.href = '/admin'; }, 700);
         } else {
             showToast(data.message || 'Access denied', 'error');
             btn.innerHTML = '<i class="fas fa-sign-in-alt"></i> Access Admin Panel';
@@ -220,5 +104,4 @@ async function(e) {
     }
 });
 </script>
-</body>
-</html>
+{% endblock %}

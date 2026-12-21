@@ -1,200 +1,190 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Deposit — EarnPK Pro</title>
-    <link rel="icon" type="image/png" href="{{ url_for('static', filename='logo.png') }}">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-    <style>
-    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-    body{font-family:'Inter',sans-serif;background:#07080f;color:#f1f5f9;min-height:100vh;overflow-x:hidden;}
-    body::before{content:'';position:fixed;top:-50%;left:-50%;width:200%;height:200%;background:radial-gradient(circle at 30% 20%,rgba(234,88,12,0.06),transparent 50%),radial-gradient(circle at 70% 80%,rgba(139,92,246,0.05),transparent 50%);z-index:0;pointer-events:none;}
+{% extends 'base.html' %}
+{% block title %}Add Money — EarnPK Pro{% endblock %}
+{% block head_extra %}
+<style>
+    .dep-header{
+        position:sticky;top:0;z-index:100;
+        background:rgba(8,10,15,0.88);backdrop-filter:blur(16px);
+        border-bottom:1px solid var(--hairline);
+        padding:12px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;
+    }
+    .dep-back{
+        width:44px;height:44px;border-radius:var(--r-sm);background:var(--bg-elevated);
+        border:1px solid var(--hairline);color:var(--ink);display:flex;align-items:center;justify-content:center;
+    }
+    .dep-back:hover{border-color:var(--gold-border);color:var(--gold)}
+    .dep-title{font-size:16px;font-weight:800;display:flex;align-items:center;gap:8px}
+    .dep-title i{color:var(--gold)}
+    .dep-bal{
+        background:var(--mint-soft);border:1px solid rgba(16,185,129,0.3);color:var(--mint);
+        padding:7px 14px;border-radius:var(--r-pill);font-weight:800;font-size:13px;font-variant-numeric:tabular-nums;
+        display:inline-flex;align-items:center;gap:6px;
+    }
+    .dep-wrap{max-width:540px;margin:0 auto;padding:18px 14px 64px;position:relative;z-index:1}
 
-    /* HEADER */
-    .header{background:rgba(10,15,30,0.95);backdrop-filter:blur(20px);border-bottom:1px solid rgba(234,88,12,0.2);padding:14px 20px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;}
-    .back-btn{background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);color:#fff;font-size:16px;cursor:pointer;width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;transition:all 0.3s;}
-    .back-btn:hover{background:rgba(234,88,12,0.2);border-color:#ea580c;}
-    .header-title{font-size:17px;font-weight:800;display:flex;align-items:center;gap:8px;}
-    .header-title i{color:#ea580c;}
-    .balance-pill{display:flex;align-items:center;gap:6px;background:linear-gradient(135deg,rgba(234,88,12,0.15),rgba(234,88,12,0.05));border:1px solid rgba(234,88,12,0.3);padding:8px 14px;border-radius:25px;font-weight:700;font-size:14px;}
-    .balance-pill i{color:#ea580c;}
+    .hero-banner{
+        --mx:50%;--my:20%;
+        background:radial-gradient(400px circle at var(--mx) var(--my),rgba(229,184,75,0.12),transparent 52%),
+                   linear-gradient(145deg,#151B28,#0C1018);
+        border:1px solid var(--gold-border);border-radius:var(--r-xl);padding:24px;margin-bottom:20px;text-align:center;
+    }
+    .hero-icon{
+        width:52px;height:52px;margin:0 auto 12px;border-radius:var(--r-md);
+        background:var(--gold-soft);border:1px solid var(--gold-border);color:var(--gold);
+        display:flex;align-items:center;justify-content:center;font-size:22px;
+    }
+    .hero-title{font-size:22px;font-weight:800;color:var(--ink);letter-spacing:-0.02em;margin-bottom:4px}
+    .hero-sub{font-size:13px;color:var(--ink-muted)}
 
-    .container{max-width:520px;margin:0 auto;padding:16px;position:relative;z-index:1;padding-bottom:40px;}
+    .stepper{display:flex;align-items:center;justify-content:center;margin-bottom:8px;padding:0 12px}
+    .step-dot{
+        width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+        font-weight:800;font-size:13px;border:1.5px solid var(--hairline-strong);
+        background:var(--bg-surface);color:var(--ink-muted);transition:var(--tr);flex-shrink:0;
+    }
+    .step-dot.active{background:var(--gold);border-color:var(--gold);color:#080A0F}
+    .step-dot.done{background:var(--mint);border-color:var(--mint);color:#04120C}
+    .step-line{height:2px;flex:1;max-width:64px;background:var(--hairline);transition:var(--tr)}
+    .step-line.active{background:var(--gold)}
+    .step-line.done{background:var(--mint)}
+    .step-labels{display:flex;justify-content:space-between;margin-bottom:20px}
+    .step-label{font-size:11px;color:var(--ink-subtle);text-align:center;width:25%;font-weight:700}
+    .step-label.active{color:var(--gold)}
+    .step-label.done{color:var(--mint)}
 
-    /* HERO BANNER */
-    .hero-banner{background:linear-gradient(135deg,#1a0a02,#2d1406,#1a0a02);border:1px solid rgba(234,88,12,0.25);border-radius:24px;padding:28px 24px;margin-bottom:20px;position:relative;overflow:hidden;text-align:center;}
-    .hero-banner::before{content:'';position:absolute;top:-60%;right:-30%;width:300px;height:300px;background:radial-gradient(circle,rgba(234,88,12,0.12),transparent 70%);pointer-events:none;}
-    .hero-banner::after{content:'';position:absolute;bottom:-40%;left:-20%;width:200px;height:200px;background:radial-gradient(circle,rgba(139,92,246,0.08),transparent 70%);pointer-events:none;}
-    .hero-icon{font-size:48px;margin-bottom:10px;filter:drop-shadow(0 0 20px rgba(234,88,12,0.4));}
-    .hero-title{font-size:24px;font-weight:900;margin-bottom:6px;background:linear-gradient(135deg,#fff,#ea580c);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
-    .hero-sub{font-size:13px;color:#94a3b8;line-height:1.5;}
+    .card{
+        background:var(--bg-surface);border:1px solid var(--hairline);border-radius:var(--r-lg);
+        padding:22px;margin-bottom:16px;box-shadow:var(--shadow-card);
+    }
+    .card.glow-orange{border-color:var(--gold-border)}
+    .card.glow-green{border-color:rgba(16,185,129,0.34)}
+    .card-title{font-size:16px;font-weight:800;margin-bottom:16px;display:flex;align-items:center;gap:10px}
+    .card-title i{color:var(--gold)}
+    .card-title .badge{font-size:11px;background:var(--gold-soft);color:var(--gold);border:1px solid var(--gold-border);padding:2px 9px;border-radius:var(--r-pill);font-weight:800}
 
-    /* STEPPER */
-    .stepper{display:flex;align-items:center;justify-content:center;gap:0;margin-bottom:24px;padding:0 10px;}
-    .step-dot{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;border:2px solid rgba(255,255,255,0.1);background:rgba(255,255,255,0.03);color:#64748b;transition:all 0.5s;flex-shrink:0;position:relative;}
-    .step-dot.active{background:linear-gradient(135deg,#ea580c,#dc2626);border-color:#ea580c;color:#fff;box-shadow:0 0 20px rgba(234,88,12,0.4);}
-    .step-dot.done{background:linear-gradient(135deg,#10b981,#059669);border-color:#10b981;color:#fff;box-shadow:0 0 15px rgba(16,185,129,0.3);}
-    .step-line{height:3px;flex:1;background:rgba(255,255,255,0.08);border-radius:3px;transition:all 0.5s;max-width:60px;}
-    .step-line.active{background:linear-gradient(90deg,#ea580c,#dc2626);}
-    .step-line.done{background:linear-gradient(90deg,#10b981,#059669);}
-    .step-labels{display:flex;justify-content:space-between;margin-top:8px;margin-bottom:20px;padding:0 4px;}
-    .step-label{font-size:10px;color:#64748b;text-align:center;width:25%;font-weight:600;transition:color 0.3s;}
-    .step-label.active{color:#ea580c;}
-    .step-label.done{color:#10b981;}
+    .amount-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px}
+    .amt-btn{
+        padding:13px 8px;min-height:56px;background:var(--bg-inset);border:1.5px solid var(--hairline);
+        color:var(--ink);border-radius:var(--r-md);font-size:15px;font-weight:800;
+        text-align:center;position:relative;transition:var(--tr);font-variant-numeric:tabular-nums;
+    }
+    .amt-btn:hover,.amt-btn.selected{border-color:var(--gold);background:var(--gold-soft);color:var(--gold-bright)}
+    .amt-label{display:block;font-size:11px;color:var(--ink-muted);font-weight:600;margin-top:2px}
+    .amt-btn.selected .amt-label{color:var(--gold)}
+    .amt-popular{
+        position:absolute;top:-8px;right:6px;background:var(--gold);color:#080A0F;
+        font-size:11px;line-height:1.1;padding:2px 7px;border-radius:var(--r-pill);font-weight:800;
+    }
 
-    /* CARDS */
-    .card{background:linear-gradient(145deg,rgba(20,29,46,0.9),rgba(10,15,30,0.95));border:1px solid rgba(255,255,255,0.07);border-radius:20px;padding:24px;margin-bottom:16px;backdrop-filter:blur(10px);transition:all 0.4s;}
-    .card.glow-orange{border-color:rgba(234,88,12,0.3);box-shadow:0 0 30px rgba(234,88,12,0.06);}
-    .card.glow-green{border-color:rgba(16,185,129,0.3);box-shadow:0 0 30px rgba(16,185,129,0.06);}
-    .card-title{font-size:16px;font-weight:800;margin-bottom:16px;display:flex;align-items:center;gap:10px;}
-    .card-title i{color:#ea580c;font-size:18px;}
-    .card-title .badge{font-size:10px;background:linear-gradient(135deg,#ea580c,#dc2626);padding:3px 10px;border-radius:20px;font-weight:700;}
+    .upi-divider{display:flex;align-items:center;gap:12px;margin:16px 0}
+    .upi-divider span{font-size:11px;color:var(--ink-subtle);font-weight:700;letter-spacing:0.06em}
+    .upi-divider::before,.upi-divider::after{content:'';flex:1;height:1px;background:var(--hairline)}
 
-    /* INPUTS */
-    .input-group{margin-bottom:16px;position:relative;}
-    .input-group label{display:block;font-size:12px;color:#94a3b8;margin-bottom:8px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;}
-    .input-wrapper{position:relative;}
-    .input-wrapper i{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:#64748b;font-size:15px;z-index:2;}
-    .input-wrapper input{width:100%;padding:14px 16px 14px 44px;background:rgba(7,8,15,0.8);border:1.5px solid rgba(255,255,255,0.1);color:#fff;border-radius:14px;font-size:15px;font-weight:600;outline:none;transition:all 0.3s;font-family:'Inter',sans-serif;}
-    .input-wrapper input:focus{border-color:#ea580c;box-shadow:0 0 0 3px rgba(234,88,12,0.15);}
-    .input-wrapper input::placeholder{color:#4a5568;font-weight:400;}
+    .qr-section{text-align:center}
+    .qr-container{background:#FFFFFF;border-radius:var(--r-lg);padding:14px;display:inline-block;margin:12px 0;position:relative}
+    .qr-container img{width:210px;height:210px;display:block;border-radius:8px}
+    .qr-amount-badge{
+        position:absolute;bottom:-12px;left:50%;transform:translateX(-50%);
+        background:var(--gold);color:#080A0F;padding:5px 16px;border-radius:var(--r-pill);
+        font-weight:800;font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums;
+    }
+    .qr-timer{margin-top:18px;font-size:13px;color:var(--ink-muted)}
+    .qr-timer span{color:var(--gold);font-weight:800;font-family:'JetBrains Mono',monospace}
+    .upi-apps{display:flex;justify-content:center;gap:10px;margin-top:14px}
+    .upi-app{
+        width:44px;height:44px;background:var(--bg-elevated);border:1px solid var(--hairline);
+        border-radius:var(--r-md);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:var(--tr);
+    }
+    .upi-app:hover{border-color:var(--gold-border);transform:translateY(-2px)}
 
-    /* AMOUNT GRID */
-    .amount-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px;}
-    .amt-btn{padding:14px 8px;background:rgba(255,255,255,0.03);border:1.5px solid rgba(255,255,255,0.08);color:#cbd5e1;border-radius:14px;font-size:15px;font-weight:700;cursor:pointer;transition:all 0.3s;text-align:center;position:relative;overflow:hidden;}
-    .amt-btn::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(234,88,12,0.15),rgba(234,88,12,0.05));opacity:0;transition:opacity 0.3s;}
-    .amt-btn:hover::before,.amt-btn.selected::before{opacity:1;}
-    .amt-btn:hover,.amt-btn.selected{border-color:#ea580c;color:#fff;transform:scale(1.03);}
-    .amt-btn.selected{box-shadow:0 0 20px rgba(234,88,12,0.2);}
-    .amt-btn .amt-label{font-size:10px;color:#64748b;display:block;margin-top:2px;font-weight:500;}
-    .amt-btn.selected .amt-label{color:#fb923c;}
-    .amt-popular{position:absolute;top:-1px;right:-1px;background:linear-gradient(135deg,#ea580c,#dc2626);font-size:7px;padding:2px 6px;border-radius:0 12px 0 8px;font-weight:800;color:#fff;letter-spacing:0.5px;}
+    .manual-upi{
+        display:flex;align-items:center;justify-content:space-between;gap:10px;
+        background:var(--bg-inset);border:1px dashed var(--gold-border);border-radius:var(--r-md);padding:12px 14px;
+    }
+    .manual-upi .upi-text{font-family:'JetBrains Mono',monospace;font-size:14px;font-weight:700;color:var(--gold);word-break:break-all}
+    .copy-btn-sm{
+        background:var(--gold);border:none;color:#080A0F;padding:8px 14px;border-radius:8px;
+        font-weight:800;font-size:12px;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;
+    }
 
-    /* QR SECTION */
-    .qr-section{text-align:center;padding:10px 0;}
-    .qr-container{background:#fff;border-radius:20px;padding:16px;display:inline-block;margin:16px 0;box-shadow:0 0 40px rgba(234,88,12,0.15);position:relative;}
-    .qr-container img{width:220px;height:220px;display:block;border-radius:8px;}
-    .qr-amount-badge{position:absolute;bottom:-12px;left:50%;transform:translateX(-50%);background:linear-gradient(135deg,#ea580c,#dc2626);padding:6px 20px;border-radius:20px;font-weight:800;font-size:14px;white-space:nowrap;box-shadow:0 4px 15px rgba(234,88,12,0.4);}
-    .qr-timer{margin-top:20px;font-size:13px;color:#94a3b8;}
-    .qr-timer span{color:#ea580c;font-weight:800;font-size:18px;}
-    .upi-apps{display:flex;justify-content:center;gap:12px;margin-top:16px;}
-    .upi-app{width:48px;height:48px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:20px;cursor:pointer;transition:all 0.3s;}
-    .upi-app:hover{background:rgba(234,88,12,0.1);border-color:#ea580c;transform:scale(1.1);}
-    .upi-divider{display:flex;align-items:center;gap:12px;margin:20px 0;}
-    .upi-divider span{font-size:12px;color:#64748b;font-weight:600;white-space:nowrap;}
-    .upi-divider::before,.upi-divider::after{content:'';flex:1;height:1px;background:rgba(255,255,255,0.1);}
-    .manual-upi{display:flex;align-items:center;gap:10px;background:rgba(234,88,12,0.06);border:1px dashed rgba(234,88,12,0.3);border-radius:14px;padding:14px 16px;}
-    .manual-upi .upi-text{flex:1;font-family:'Courier New',monospace;font-size:15px;font-weight:700;color:#ea580c;letter-spacing:0.5px;}
-    .copy-btn-sm{background:linear-gradient(135deg,#ea580c,#dc2626);border:none;color:#fff;padding:8px 16px;border-radius:10px;font-weight:700;font-size:12px;cursor:pointer;display:flex;align-items:center;gap:5px;transition:all 0.3s;white-space:nowrap;}
-    .copy-btn-sm:hover{transform:scale(1.05);box-shadow:0 4px 15px rgba(234,88,12,0.3);}
+    .info-note{
+        background:var(--sky-soft);border:1px solid rgba(56,189,248,0.25);border-radius:var(--r-md);
+        padding:12px 14px;font-size:12px;color:#BAE6FD;display:flex;gap:10px;align-items:flex-start;line-height:1.5;
+    }
+    .warn-note{background:var(--amber-soft);border-color:rgba(245,158,11,0.28);color:#FDE68A}
 
-    /* BUTTONS */
-    .btn-primary{width:100%;padding:16px;background:linear-gradient(135deg,#ea580c,#dc2626);border:none;color:#fff;border-radius:16px;font-size:15px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;transition:all 0.3s;position:relative;overflow:hidden;}
-    .btn-primary::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,0.1),transparent);opacity:0;transition:opacity 0.3s;}
-    .btn-primary:hover::before{opacity:1;}
-    .btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 30px rgba(234,88,12,0.4);}
-    .btn-primary:disabled{opacity:0.5;cursor:not-allowed;transform:none!important;box-shadow:none!important;}
-    .btn-secondary{width:100%;padding:14px;background:rgba(255,255,255,0.05);border:1.5px solid rgba(255,255,255,0.1);color:#fff;border-radius:14px;font-size:14px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:all 0.3s;margin-top:10px;}
-    .btn-secondary:hover{background:rgba(255,255,255,0.1);border-color:rgba(255,255,255,0.2);}
+    .btn-primary{width:100%;min-height:46px;padding:13px 18px;background:var(--gold);border:none;color:#080A0F;border-radius:var(--r-md);font-size:14px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:var(--tr)}
+    .btn-primary:hover:not(:disabled){filter:brightness(1.06);transform:translateY(-1px)}
+    .btn-green{background:var(--mint);color:#04120C}
+    .btn-secondary{width:100%;min-height:42px;margin-top:8px;padding:10px 16px;background:var(--bg-elevated);border:1px solid var(--hairline);color:var(--ink-muted);border-radius:var(--r-md);font-size:13px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:var(--tr)}
+    .btn-secondary:hover{color:var(--ink);border-color:var(--hairline-strong)}
 
-    .btn-green{background:linear-gradient(135deg,#10b981,#059669);}
-    .btn-green:hover{box-shadow:0 8px 30px rgba(16,185,129,0.4);}
+    .form-section{display:none}
+    .form-section.active{display:block}
 
-    /* INFO NOTE */
-    .info-note{background:rgba(59,130,246,0.06);border:1px solid rgba(59,130,246,0.2);border-radius:14px;padding:14px 16px;font-size:12px;color:#93c5fd;display:flex;gap:12px;align-items:flex-start;line-height:1.6;}
-    .info-note i{font-size:16px;margin-top:2px;flex-shrink:0;}
-    .warn-note{background:rgba(245,158,11,0.06);border-color:rgba(245,158,11,0.2);color:#fbbf24;}
+    .history-card{background:var(--bg-surface);border:1px solid var(--hairline);border-radius:var(--r-lg);overflow:hidden}
+    .hc-header{padding:16px 18px;border-bottom:1px solid var(--hairline)}
+    .hc-header h3{font-size:15px;font-weight:800;display:flex;align-items:center;gap:8px}
+    .hc-header h3 i{color:var(--gold)}
+    .dep-item{padding:14px 18px;border-bottom:1px solid var(--hairline);display:flex;justify-content:space-between;align-items:center;gap:12px}
+    .dep-item:last-child{border-bottom:none}
+    .di-left{display:flex;align-items:center;gap:12px;min-width:0}
+    .di-icon{width:38px;height:38px;border-radius:var(--r-sm);display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
+    .di-icon.pending{background:var(--amber-soft);color:var(--amber)}
+    .di-icon.approved{background:var(--mint-soft);color:var(--mint)}
+    .di-icon.rejected{background:var(--crimson-soft);color:var(--crimson)}
+    .di-info strong{display:block;font-size:13px;font-family:'JetBrains Mono',monospace}
+    .di-info small{font-size:11px;color:var(--ink-muted)}
+    .di-right{text-align:right;flex-shrink:0}
+    .di-amount{font-size:15px;font-weight:800;font-variant-numeric:tabular-nums}
+    .di-amount.pending{color:var(--amber)}
+    .di-amount.approved{color:var(--mint)}
+    .di-amount.rejected{color:var(--crimson)}
+    .di-status{font-size:11px;font-weight:700;padding:2px 8px;border-radius:var(--r-pill);text-transform:uppercase}
+    .di-status.pending{background:var(--amber-soft);color:var(--amber)}
+    .di-status.approved{background:var(--mint-soft);color:var(--mint)}
+    .di-status.rejected{background:var(--crimson-soft);color:#FCA5A5}
+    .empty-history{padding:36px 20px;text-align:center;color:var(--ink-muted);font-size:13px}
+    .empty-history i{font-size:32px;margin-bottom:8px;display:block;color:var(--ink-subtle)}
 
-    /* HISTORY */
-    .history-card{background:rgba(20,29,46,0.6);border:1px solid rgba(255,255,255,0.07);border-radius:20px;overflow:hidden;}
-    .hc-header{padding:18px 20px;border-bottom:1px solid rgba(255,255,255,0.07);display:flex;justify-content:space-between;align-items:center;}
-    .hc-header h3{font-size:15px;font-weight:800;display:flex;align-items:center;gap:8px;}
-    .hc-header h3 i{color:#ea580c;}
-    .dep-item{padding:16px 20px;border-bottom:1px solid rgba(255,255,255,0.04);display:flex;justify-content:space-between;align-items:center;transition:background 0.2s;}
-    .dep-item:hover{background:rgba(255,255,255,0.02);}
-    .dep-item:last-child{border-bottom:none;}
-    .di-left{display:flex;align-items:center;gap:12px;}
-    .di-icon{width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:16px;}
-    .di-icon.pending{background:rgba(245,158,11,0.1);color:#f59e0b;}
-    .di-icon.approved{background:rgba(16,185,129,0.1);color:#10b981;}
-    .di-icon.rejected{background:rgba(239,68,68,0.1);color:#ef4444;}
-    .di-info strong{display:block;font-size:13px;font-weight:700;}
-    .di-info small{font-size:11px;color:#64748b;}
-    .di-right{text-align:right;}
-    .di-amount{font-size:16px;font-weight:800;}
-    .di-amount.pending{color:#f59e0b;}
-    .di-amount.approved{color:#10b981;}
-    .di-amount.rejected{color:#ef4444;}
-    .di-status{font-size:10px;font-weight:700;padding:3px 10px;border-radius:20px;text-transform:uppercase;letter-spacing:0.5px;}
-    .di-status.pending{background:rgba(245,158,11,0.1);color:#f59e0b;}
-    .di-status.approved{background:rgba(16,185,129,0.1);color:#10b981;}
-    .di-status.rejected{background:rgba(239,68,68,0.1);color:#ef4444;}
+    .overlay{position:fixed;inset:0;background:rgba(4,6,10,0.86);backdrop-filter:blur(8px);z-index:9999;display:none;align-items:center;justify-content:center;padding:20px}
+    .overlay.show{display:flex}
+    .popup-box{background:var(--bg-surface);border:1px solid rgba(16,185,129,0.4);border-radius:var(--r-xl);padding:32px 24px;text-align:center;max-width:380px;width:100%;box-shadow:var(--shadow-float)}
+    .popup-detail{background:var(--bg-inset);border:1px solid var(--hairline);border-radius:var(--r-md);padding:12px 14px;margin:14px 0;font-size:13px;text-align:left;color:var(--ink-muted);line-height:1.7}
+    .popup-detail strong{color:var(--ink)}
 
-    /* SECTION TRANSITIONS */
-    .form-section{display:none;animation:fadeSlideIn 0.4s ease;}
-    .form-section.active{display:block;}
-    @keyframes fadeSlideIn{from{opacity:0;transform:translateY(20px);}to{opacity:1;transform:translateY(0);}}
+    #aToast{position:fixed;bottom:calc(24px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);min-width:280px;max-width:92vw;z-index:99999;display:none}
+    .at-inner{padding:12px 18px;border-radius:var(--r-md);display:flex;align-items:center;gap:9px;font-size:13px;font-weight:700;background:var(--bg-elevated);border:1px solid var(--hairline-strong);box-shadow:var(--shadow-float)}
+    .at-s{border-color:rgba(16,185,129,0.4);color:var(--mint)}
+    .at-e{border-color:rgba(239,68,68,0.4);color:#FCA5A5}
+    .at-w{border-color:rgba(245,158,11,0.4);color:var(--amber)}
+    .qr-placeholder{width:210px;height:210px;display:flex;align-items:center;justify-content:center;color:#334155;font-size:12px;font-weight:700;background:#F1F5F9;border-radius:8px}
+    @media(max-width:480px){
+        .dep-wrap{padding:14px 12px calc(48px + env(safe-area-inset-bottom,0px))}
+        .amount-grid{gap:7px}
+        .amt-btn{padding:12px 4px;font-size:14px}
+        .card{padding:18px 16px}
+        .manual-upi{flex-direction:column;align-items:stretch}
+        .copy-btn-sm{justify-content:center;min-height:42px}
+    }
+</style>
+{% endblock %}
 
-    /* SUCCESS POPUP */
-    .overlay{position:fixed;inset:0;background:rgba(0,0,0,0.9);backdrop-filter:blur(10px);z-index:9999;display:none;align-items:center;justify-content:center;padding:20px;}
-    .overlay.show{display:flex;}
-    .popup-box{background:linear-gradient(145deg,#141d2e,#0a0f1e);border:2px solid #10b981;border-radius:28px;padding:40px 28px;text-align:center;max-width:380px;width:100%;box-shadow:0 0 60px rgba(16,185,129,0.15);animation:popIn 0.4s ease;}
-    @keyframes popIn{from{opacity:0;transform:scale(0.8);}to{opacity:1;transform:scale(1);}}
-    .popup-icon{font-size:60px;margin-bottom:12px;}
-    .popup-title{font-size:24px;font-weight:900;color:#10b981;margin-bottom:8px;}
-    .popup-msg{font-size:14px;color:#94a3b8;margin-bottom:8px;line-height:1.6;}
-    .popup-detail{background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.2);border-radius:12px;padding:14px;margin:16px 0;font-size:13px;text-align:left;color:#94a3b8;line-height:1.8;}
-    .popup-detail strong{color:#10b981;}
+{% block content %}
+<header class="dep-header">
+    <button type="button" class="dep-back" onclick="window.location.href='/'" aria-label="Back to dashboard"><i class="fas fa-arrow-left"></i></button>
+    <div class="dep-title"><i class="fas fa-wallet"></i> Add Money</div>
+    <div class="dep-bal"><i class="fas fa-coins"></i> ₹{{ "%.0f"|format(user.balance) }}</div>
+</header>
 
-    /* TOAST */
-    #aToast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);min-width:300px;z-index:99999;display:none;border-radius:14px;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,0.4);}
-    .at-inner{padding:14px 20px;display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600;}
-    .at-s{background:linear-gradient(135deg,#065f46,#064e3b);color:#34d399;border:1px solid rgba(16,185,129,0.3);}
-    .at-e{background:linear-gradient(135deg,#7f1d1d,#691a1a);color:#fca5a5;border:1px solid rgba(239,68,68,0.3);}
-    .at-w{background:linear-gradient(135deg,#78350f,#713f12);color:#fbbf24;border:1px solid rgba(245,158,11,0.3);}
+<div class="dep-wrap">
 
-    /* PULSE ANIMATION */
-    .pulse{animation:pulse 2s infinite;}
-    @keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.5;}}
-
-    /* SHIMMER */
-    .shimmer{position:relative;overflow:hidden;}
-    .shimmer::after{content:'';position:absolute;top:0;left:-100%;width:50%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,0.05),transparent);animation:shimmer 2s infinite;}
-    @keyframes shimmer{100%{left:150%;}}
-
-    .empty-history{padding:40px 20px;text-align:center;color:#64748b;}
-    .empty-history i{font-size:40px;margin-bottom:12px;display:block;opacity:0.3;}
-
-    /* FLOATING PARTICLES */
-    .particles{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden;}
-    .particle{position:absolute;width:3px;height:3px;background:#ea580c;border-radius:50%;opacity:0.2;animation:float linear infinite;}
-    @keyframes float{0%{transform:translateY(100vh) scale(0);}50%{opacity:0.4;}100%{transform:translateY(-100px) scale(1);opacity:0;}}
-    </style>
-</head>
-<body>
-
-<!-- FLOATING PARTICLES -->
-<div class="particles" id="particles"></div>
-
-<!-- HEADER -->
-<div class="header">
-    <button class="back-btn" onclick="window.location.href='/'"><i class="fas fa-arrow-left"></i></button>
-    <div class="header-title"><i class="fas fa-wallet"></i> Deposit</div>
-    <div class="balance-pill"><i class="fas fa-coins"></i> ₹{{ "%.0f"|format(user.balance) }}</div>
-</div>
-
-<div class="container">
-
-    <!-- HERO -->
-    <div class="hero-banner shimmer">
-        <div class="hero-icon">💳</div>
-        <div class="hero-title">Add Money Instantly</div>
-        <div class="hero-sub">Scan QR or pay via UPI • Auto verified in 30 mins</div>
+    <div class="hero-banner epk-stagger">
+        <div class="hero-icon"><i class="fas fa-qrcode"></i></div>
+        <div class="hero-title">Instant UPI Deposit</div>
+        <div class="hero-sub">Scan UPI QR and submit your 12-digit UTR for fast review</div>
     </div>
 
-    <!-- STEPPER -->
     <div class="stepper">
         <div class="step-dot active" id="sd1">1</div>
         <div class="step-line" id="sl1"></div>
@@ -211,175 +201,127 @@
         <div class="step-label" id="slb4">Confirm</div>
     </div>
 
-    <!-- ========== STEP 1: USER DETAILS ========== -->
+    <!-- STEP 1 -->
     <div class="form-section active" id="section1">
         <div class="card glow-orange">
-            <div class="card-title"><i class="fas fa-user-circle"></i> Your Details</div>
-            
-            <div class="input-group">
-                <label>Full Name</label>
-                <div class="input-wrapper">
-                    <i class="fas fa-user"></i>
-                    <input type="text" id="fullName" placeholder="Enter your full name" autocomplete="name">
+            <div class="card-title"><i class="fas fa-user-circle"></i> Depositor Details</div>
+            <div class="field-group">
+                <label class="field-label" for="fullName">Full Name</label>
+                <div class="field-wrap">
+                    <i class="fas fa-user field-icon"></i>
+                    <input type="text" id="fullName" class="field-input" placeholder="Enter your full name" autocomplete="name">
                 </div>
             </div>
-
-            <div class="input-group">
-                <label>Mobile Number</label>
-                <div class="input-wrapper">
-                    <i class="fas fa-phone"></i>
-                    <input type="tel" id="mobileNumber" placeholder="10 digit mobile number" maxlength="10" autocomplete="tel">
+            <div class="field-group">
+                <label class="field-label" for="mobileNumber">Mobile Number</label>
+                <div class="field-wrap">
+                    <i class="fas fa-phone field-icon"></i>
+                    <input type="tel" id="mobileNumber" class="field-input mono" placeholder="10-digit mobile number" maxlength="10" autocomplete="tel">
                 </div>
             </div>
-
             <div class="info-note" style="margin-bottom:16px;">
                 <i class="fas fa-shield-alt"></i>
-                <div>Your details are securely stored and used only for payment verification.</div>
+                <div>Used solely to match your UPI transfer against your wallet ledger.</div>
             </div>
-
-            <button class="btn-primary" onclick="goToStep(2)">
-                Continue <i class="fas fa-arrow-right"></i>
-            </button>
+            <button type="button" class="btn-primary" onclick="goToStep(2)">Continue <i class="fas fa-arrow-right"></i></button>
         </div>
     </div>
 
-    <!-- ========== STEP 2: AMOUNT SELECTION ========== -->
+    <!-- STEP 2 -->
     <div class="form-section" id="section2">
         <div class="card glow-orange">
-            <div class="card-title"><i class="fas fa-coins"></i> Select Amount <span class="badge">INR ₹</span></div>
-
+            <div class="card-title"><i class="fas fa-coins"></i> Select Amount <span class="badge">INR</span></div>
             <div class="amount-grid">
-                <button class="amt-btn" onclick="selectAmount(100,this)">₹100<span class="amt-label">Starter</span></button>
-                <button class="amt-btn" onclick="selectAmount(200,this)">₹200<span class="amt-label">Basic</span></button>
-                <button class="amt-btn" onclick="selectAmount(500,this)">₹500<span class="amt-label">Popular</span><span class="amt-popular">🔥 HOT</span></button>
-                <button class="amt-btn" onclick="selectAmount(1000,this)">₹1,000<span class="amt-label">Pro</span></button>
-                <button class="amt-btn" onclick="selectAmount(2000,this)">₹2,000<span class="amt-label">Premium</span></button>
-                <button class="amt-btn" onclick="selectAmount(5000,this)">₹5,000<span class="amt-label">Elite</span><span class="amt-popular">⭐ BEST</span></button>
-                <button class="amt-btn" onclick="selectAmount(10000,this)">₹10,000<span class="amt-label">VIP</span></button>
-                <button class="amt-btn" onclick="selectAmount(25000,this)">₹25,000<span class="amt-label">Ultra</span></button>
-                <button class="amt-btn" onclick="selectAmount(50000,this)">₹50,000<span class="amt-label">Max</span></button>
+                <button type="button" class="amt-btn" onclick="selectAmount(100,this)">₹100<span class="amt-label">Starter</span></button>
+                <button type="button" class="amt-btn" onclick="selectAmount(200,this)">₹200<span class="amt-label">Basic</span></button>
+                <button type="button" class="amt-btn" onclick="selectAmount(500,this)">₹500<span class="amt-label">Popular</span><span class="amt-popular">HOT</span></button>
+                <button type="button" class="amt-btn" onclick="selectAmount(1000,this)">₹1,000<span class="amt-label">Pro</span></button>
+                <button type="button" class="amt-btn" onclick="selectAmount(2000,this)">₹2,000<span class="amt-label">Plus</span></button>
+                <button type="button" class="amt-btn" onclick="selectAmount(5000,this)">₹5,000<span class="amt-label">Elite</span><span class="amt-popular">BEST</span></button>
+                <button type="button" class="amt-btn" onclick="selectAmount(10000,this)">₹10,000<span class="amt-label">VIP</span></button>
+                <button type="button" class="amt-btn" onclick="selectAmount(25000,this)">₹25,000<span class="amt-label">High</span></button>
+                <button type="button" class="amt-btn" onclick="selectAmount(50000,this)">₹50,000<span class="amt-label">Max</span></button>
             </div>
-
-            <div class="upi-divider"><span>OR ENTER CUSTOM</span></div>
-
-            <div class="input-group">
-                <div class="input-wrapper">
-                    <i class="fas fa-rupee-sign"></i>
-                    <input type="number" id="customAmount" placeholder="Enter custom amount" min="{{ min_amount }}" max="{{ max_amount }}">
+            <div class="upi-divider"><span>OR CUSTOM AMOUNT</span></div>
+            <div class="field-group">
+                <div class="field-wrap">
+                    <i class="fas fa-rupee-sign field-icon"></i>
+                    <input type="number" id="customAmount" class="field-input" placeholder="Enter custom amount" min="{{ min_amount }}" max="{{ max_amount }}">
                 </div>
             </div>
-
             <div class="info-note warn-note" style="margin-bottom:16px;">
                 <i class="fas fa-exclamation-triangle"></i>
-                <div>Min: ₹{{ min_amount }} • Max: ₹{{ "%.0f"|format(max_amount) }} per transaction</div>
+                <div>Limits: Min ₹{{ min_amount }} — Max ₹{{ "%.0f"|format(max_amount) }}</div>
             </div>
-
-            <button class="btn-primary" onclick="goToStep(3)">
-                Generate QR Code <i class="fas fa-qrcode"></i>
-            </button>
-            <button class="btn-secondary" onclick="goToStep(1)">
-                <i class="fas fa-arrow-left"></i> Back
-            </button>
+            <button type="button" class="btn-primary" onclick="goToStep(3)">Generate QR Code <i class="fas fa-qrcode"></i></button>
+            <button type="button" class="btn-secondary" onclick="goToStep(1)"><i class="fas fa-arrow-left"></i> Back</button>
         </div>
     </div>
 
-    <!-- ========== STEP 3: QR & PAY ========== -->
+    <!-- STEP 3 -->
     <div class="form-section" id="section3">
         <div class="card glow-orange">
-            <div class="card-title"><i class="fas fa-qrcode"></i> Scan & Pay</div>
-
+            <div class="card-title"><i class="fas fa-qrcode"></i> Scan &amp; Pay</div>
             <div class="qr-section">
-                <p style="font-size:13px;color:#94a3b8;margin-bottom:6px;">Scan this QR from any UPI app</p>
+                <p style="font-size:13px;color:var(--ink-muted);margin-bottom:4px;">Scan using any UPI application</p>
                 <div class="qr-container" id="qrContainer">
-                    <img id="qrImage" src="" alt="UPI QR Code">
+                    <img id="qrImage" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='210' height='210' viewBox='0 0 210 210'%3E%3Crect width='210' height='210' rx='8' fill='%23F1F5F9'/%3E%3Ctext x='105' y='110' font-family='sans-serif' font-size='13' font-weight='700' text-anchor='middle' fill='%23475569'%3EQR loading...%3C/text%3E%3C/svg%3E" alt="UPI QR Code">
                     <div class="qr-amount-badge" id="qrBadge">₹0</div>
                 </div>
-
-                <div class="qr-timer">
-                    QR expires in <span id="qrTimer">10:00</span>
-                </div>
-
+                <div class="qr-timer">Session expires in <span id="qrTimer">10:00</span></div>
                 <div class="upi-apps">
-                    <div class="upi-app" title="Google Pay" onclick="openUpiApp('gpay')">
-                        <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/f/f2/Google_Pay_Logo.svg/512px-Google_Pay_Logo.svg.png" width="24" alt="GPay">
-                    </div>
-                    <div class="upi-app" title="PhonePe" onclick="openUpiApp('phonepe')">
-                        <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/7/71/PhonePe_Logo.svg/1024px-PhonePe_Logo.svg.png" width="24" alt="PhonePe">
-                    </div>
-                    <div class="upi-app" title="Paytm" onclick="openUpiApp('paytm')">
-                        <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/2/24/Paytm_Logo_%28standalone%29.svg/1200px-Paytm_Logo_%28standalone%29.svg.png" width="24" alt="Paytm">
-                    </div>
-                    <div class="upi-app" title="BHIM" onclick="openUpiApp('bhim')">
-                        <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/e/e1/UPI-Logo-vector.svg/1200px-UPI-Logo-vector.svg.png" width="24" alt="BHIM">
-                    </div>
+                    <div class="upi-app" title="Google Pay" onclick="openUpiApp('gpay')"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/f/f2/Google_Pay_Logo.svg/512px-Google_Pay_Logo.svg.png" width="22" alt="GPay"></div>
+                    <div class="upi-app" title="PhonePe" onclick="openUpiApp('phonepe')"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/7/71/PhonePe_Logo.svg/1024px-PhonePe_Logo.svg.png" width="22" alt="PhonePe"></div>
+                    <div class="upi-app" title="Paytm" onclick="openUpiApp('paytm')"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/2/24/Paytm_Logo_%28standalone%29.svg/1200px-Paytm_Logo_%28standalone%29.svg.png" width="22" alt="Paytm"></div>
+                    <div class="upi-app" title="BHIM UPI" onclick="openUpiApp('bhim')"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/e/e1/UPI-Logo-vector.svg/1200px-UPI-Logo-vector.svg.png" width="22" alt="BHIM"></div>
                 </div>
             </div>
-
-            <div class="upi-divider"><span>OR PAY MANUALLY</span></div>
-
+            <div class="upi-divider"><span>OR COPY UPI ID</span></div>
             <div class="manual-upi">
                 <div>
-                    <div style="font-size:10px;color:#64748b;font-weight:600;margin-bottom:4px;">UPI ID</div>
+                    <div style="font-size:11px;color:var(--ink-subtle);font-weight:700;margin-bottom:2px;">BENEFICIARY UPI ID</div>
                     <div class="upi-text" id="upiIdDisplay">{{ deposit_upi }}</div>
                 </div>
-                <button class="copy-btn-sm" onclick="copyUpi()"><i class="fas fa-copy"></i> Copy</button>
+                <button type="button" class="copy-btn-sm" onclick="copyUpi()"><i class="fas fa-copy"></i> Copy</button>
             </div>
-
-            <div class="info-note" style="margin-top:16px;margin-bottom:16px;">
+            <div class="info-note" style="margin:14px 0 16px;">
                 <i class="fas fa-info-circle"></i>
-                <div>Pay exactly <strong id="exactAmt" style="color:#ea580c;">₹0</strong> to avoid rejection. After payment, click below.</div>
+                <div>Send exact <strong id="exactAmt" style="color:var(--gold);">₹0</strong> before continuing.</div>
             </div>
-
-            <button class="btn-primary btn-green" onclick="goToStep(4)">
-                <i class="fas fa-check-circle"></i> I Have Paid — Continue
-            </button>
-            <button class="btn-secondary" onclick="goToStep(2)">
-                <i class="fas fa-arrow-left"></i> Change Amount
-            </button>
+            <button type="button" class="btn-primary btn-green" onclick="goToStep(4)"><i class="fas fa-check-circle"></i> I Have Paid — Continue</button>
+            <button type="button" class="btn-secondary" onclick="goToStep(2)"><i class="fas fa-arrow-left"></i> Change Amount</button>
         </div>
     </div>
 
-    <!-- ========== STEP 4: UTR SUBMISSION ========== -->
+    <!-- STEP 4 -->
     <div class="form-section" id="section4">
         <div class="card glow-green">
-            <div class="card-title"><i class="fas fa-check-double" style="color:#10b981;"></i> Confirm Payment</div>
-
-            <div style="background:rgba(16,185,129,0.06);border:1px solid rgba(16,185,129,0.2);border-radius:14px;padding:16px;margin-bottom:16px;text-align:center;">
-                <div style="font-size:12px;color:#94a3b8;margin-bottom:4px;">Amount Paid</div>
-                <div style="font-size:32px;font-weight:900;color:#10b981;" id="confirmAmt">₹0</div>
-                <div style="font-size:12px;color:#64748b;margin-top:4px;" id="confirmName">—</div>
+            <div class="card-title"><i class="fas fa-check-double" style="color:var(--mint);"></i> Confirm Payment</div>
+            <div style="background:var(--mint-soft);border:1px solid rgba(16,185,129,0.28);border-radius:var(--r-md);padding:14px;margin-bottom:16px;text-align:center;">
+                <div style="font-size:11px;color:var(--ink-muted);text-transform:uppercase;font-weight:700;">Amount Paid</div>
+                <div style="font-size:30px;font-weight:800;color:var(--mint);" id="confirmAmt">₹0</div>
+                <div style="font-size:12px;color:var(--ink-muted);margin-top:2px;" id="confirmName">—</div>
             </div>
-
-            <div class="input-group">
-                <label>UTR / Transaction Reference Number</label>
-                <div class="input-wrapper">
-                    <i class="fas fa-hashtag"></i>
-                    <input type="text" id="utrInput" placeholder="Enter 12 digit UTR number" maxlength="30">
+            <div class="field-group">
+                <label class="field-label" for="utrInput">UTR / Reference Number</label>
+                <div class="field-wrap">
+                    <i class="fas fa-hashtag field-icon"></i>
+                    <input type="text" id="utrInput" class="field-input mono" placeholder="Enter 12-digit UTR number" maxlength="30">
                 </div>
-                <div style="font-size:11px;color:#64748b;margin-top:6px;line-height:1.5;">
-                    📌 Find UTR in your UPI app → Transaction History → Payment Details
-                </div>
+                <div style="font-size:11px;color:var(--ink-subtle);margin-top:4px;">Found in your UPI app transaction receipt.</div>
             </div>
-
             <div class="info-note warn-note" style="margin-bottom:16px;">
                 <i class="fas fa-exclamation-triangle"></i>
-                <div>Wrong UTR will lead to deposit rejection. Double check before submitting.</div>
+                <div>Verify your UTR digits carefully before submitting.</div>
             </div>
-
-            <button class="btn-primary btn-green" onclick="submitDeposit()" id="submitBtn">
-                <i class="fas fa-paper-plane"></i> Submit Deposit Request
-            </button>
-            <button class="btn-secondary" onclick="goToStep(3)">
-                <i class="fas fa-arrow-left"></i> Back
-            </button>
+            <button type="button" class="btn-primary btn-green" onclick="submitDeposit()" id="submitBtn"><i class="fas fa-paper-plane"></i> Submit Deposit Request</button>
+            <button type="button" class="btn-secondary" onclick="goToStep(3)"><i class="fas fa-arrow-left"></i> Back</button>
         </div>
     </div>
 
-    <!-- ========== DEPOSIT HISTORY ========== -->
-    <div class="history-card" style="margin-top:8px;">
-        <div class="hc-header">
-            <h3><i class="fas fa-history"></i> Recent Deposits</h3>
-        </div>
+    <!-- DEPOSIT HISTORY -->
+    <div class="history-card">
+        <div class="hc-header"><h3><i class="fas fa-history"></i> Recent Deposits</h3></div>
         {% if deposits %}
             {% for d in deposits %}
             <div class="dep-item">
@@ -391,7 +333,7 @@
                     </div>
                     <div class="di-info">
                         <strong>UTR: {{ d.utr_number }}</strong>
-                        <small>{{ d.created_at.strftime('%d %b %Y, %I:%M %p') if d.created_at else 'N/A' }}</small>
+                        <small>{{ d.created_at | ist if d.created_at else 'N/A' }}</small>
                     </div>
                 </div>
                 <div class="di-right">
@@ -401,38 +343,29 @@
             </div>
             {% endfor %}
         {% else %}
-            <div class="empty-history">
-                <i class="fas fa-inbox"></i>
-                <div>No deposits yet. Make your first deposit above!</div>
-            </div>
+            <div class="empty-history"><i class="fas fa-inbox"></i><div>No deposits recorded yet</div></div>
         {% endif %}
     </div>
 
 </div>
 
-<!-- SUCCESS POPUP -->
 <div class="overlay" id="successPopup">
     <div class="popup-box">
-        <div class="popup-icon">🎉</div>
-        <div class="popup-title">Request Submitted!</div>
-        <div class="popup-msg">Your deposit is being verified</div>
-        <div class="popup-detail" id="popupDetail">
-            <strong>Amount:</strong> ₹0<br>
-            <strong>UTR:</strong> —<br>
-            <strong>Status:</strong> Under Review<br>
-            <strong>ETA:</strong> ~30 minutes
+        <div style="width:60px;height:60px;margin:0 auto 12px;border-radius:50%;background:var(--mint-soft);color:var(--mint);display:flex;align-items:center;justify-content:center;font-size:26px;">
+            <i class="fas fa-check-circle"></i>
         </div>
-        <button class="btn-primary btn-green" onclick="location.reload()" style="margin-top:8px;">
-            <i class="fas fa-check"></i> Done
-        </button>
+        <div style="font-size:22px;font-weight:800;color:var(--mint);margin-bottom:4px;">Request Submitted</div>
+        <div style="font-size:13px;color:var(--ink-muted);">Your deposit request is queued for verification</div>
+        <div class="popup-detail" id="popupDetail"></div>
+        <button type="button" class="btn-primary btn-green" onclick="location.reload()" style="margin-top:8px;"><i class="fas fa-check"></i> Done</button>
     </div>
 </div>
 
-<!-- TOAST -->
 <div id="aToast"><div class="at-inner" id="aToastInner"></div></div>
+{% endblock %}
 
+{% block scripts %}
 <script>
-// ============= STATE =============
 let currentStep = 1;
 let selectedAmount = 0;
 let qrTimerInterval = null;
@@ -441,21 +374,6 @@ const UPI_NAME = '{{ deposit_upi_name }}';
 const MIN_AMT = {{ min_amount }};
 const MAX_AMT = {{ max_amount }};
 
-// ============= PARTICLES =============
-(function(){
-    const c = document.getElementById('particles');
-    for(let i=0;i<15;i++){
-        const p = document.createElement('div');
-        p.className='particle';
-        p.style.left = Math.random()*100+'%';
-        p.style.animationDuration = (4+Math.random()*8)+'s';
-        p.style.animationDelay = Math.random()*5+'s';
-        p.style.width = p.style.height = (2+Math.random()*3)+'px';
-        c.appendChild(p);
-    }
-})();
-
-// ============= TOAST =============
 function aToast(msg, type='success'){
     const t = document.getElementById('aToast');
     const i = document.getElementById('aToastInner');
@@ -467,9 +385,7 @@ function aToast(msg, type='success'){
     setTimeout(()=>t.style.display='none',3500);
 }
 
-// ============= STEP NAVIGATION =============
 function goToStep(step){
-    // Validations
     if(step===2){
         const name=document.getElementById('fullName').value.trim();
         const mobile=document.getElementById('mobileNumber').value.trim();
@@ -489,10 +405,11 @@ function goToStep(step){
     }
 
     currentStep=step;
-    // Update sections
     document.querySelectorAll('.form-section').forEach(s=>s.classList.remove('active'));
-    document.getElementById('section'+step).classList.add('active');
-    // Update stepper
+    const nextSec = document.getElementById('section'+step);
+    nextSec.classList.add('active');
+    if (window.EarnPKMotion) window.EarnPKMotion.animateSection(nextSec);
+
     for(let i=1;i<=4;i++){
         const dot=document.getElementById('sd'+i);
         const lbl=document.getElementById('slb'+i);
@@ -511,7 +428,6 @@ function goToStep(step){
     window.scrollTo({top:0,behavior:'smooth'});
 }
 
-// ============= AMOUNT SELECTION =============
 function selectAmount(amt, btn){
     selectedAmount=amt;
     document.getElementById('customAmount').value='';
@@ -519,7 +435,6 @@ function selectAmount(amt, btn){
     btn.classList.add('selected');
 }
 
-// ============= QR GENERATION =============
 function generateQR(){
     const upiString=`upi://pay?pa=${UPI_ID}&pn=${encodeURIComponent(UPI_NAME)}&am=${selectedAmount}&cu=INR&tn=Deposit`;
     const qrApiUrl=`https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(upiString)}&bgcolor=ffffff&color=000000&margin=10`;
@@ -529,10 +444,9 @@ function generateQR(){
     startQRTimer();
 }
 
-// ============= QR TIMER =============
 function startQRTimer(){
     if(qrTimerInterval)clearInterval(qrTimerInterval);
-    let secs=600; // 10 min
+    let secs=600;
     const el=document.getElementById('qrTimer');
     qrTimerInterval=setInterval(()=>{
         secs--;
@@ -543,29 +457,24 @@ function startQRTimer(){
     },1000);
 }
 
-// ============= OPEN UPI APP =============
-function openUpiApp(app){
+function openUpiApp(){
     const upiString=`upi://pay?pa=${UPI_ID}&pn=${encodeURIComponent(UPI_NAME)}&am=${selectedAmount}&cu=INR&tn=Deposit`;
-    const schemes={gpay:'gpay://upi/',phonepe:'phonepe://pay?',paytm:'paytmmp://pay?',bhim:'upi://'};
-    try{window.location.href=upiString;}catch(e){aToast('Could not open app. Please scan QR.','warning');}
+    try{window.location.href=upiString;}catch(e){aToast('Could not launch UPI app. Scan QR instead.','warning');}
 }
 
-// ============= COPY UPI =============
 function copyUpi(){
     navigator.clipboard.writeText(UPI_ID).then(()=>{
-        aToast('✅ UPI ID copied!','success');
+        aToast('UPI ID copied!','success');
     }).catch(()=>{
         const inp=document.createElement('input');inp.value=UPI_ID;document.body.appendChild(inp);inp.select();document.execCommand('copy');document.body.removeChild(inp);
         aToast('Copied!','success');
     });
 }
 
-// ============= SUBMIT DEPOSIT =============
 async function submitDeposit(){
     const utr=document.getElementById('utrInput').value.trim();
     const name=document.getElementById('fullName').value.trim();
     const mobile=document.getElementById('mobileNumber').value.trim();
-
     if(!utr||utr.length<6){aToast('Enter valid UTR/Transaction ID','error');return;}
 
     const btn=document.getElementById('submitBtn');
@@ -589,6 +498,7 @@ async function submitDeposit(){
                 '<strong>Status:</strong> Under Review<br>'+
                 '<strong>ETA:</strong> ~30 minutes';
             document.getElementById('successPopup').classList.add('show');
+            if (window.EarnPKMotion) window.EarnPKMotion.burstConfetti();
         } else {
             aToast(data.message||'Failed!','error');
             btn.innerHTML='<i class="fas fa-paper-plane"></i> Submit Deposit Request';
@@ -601,12 +511,9 @@ async function submitDeposit(){
     }
 }
 
-// ============= CUSTOM AMOUNT SYNC =============
 document.getElementById('customAmount').addEventListener('input',function(){
     const val=parseFloat(this.value);
     if(val){selectedAmount=val;document.querySelectorAll('.amt-btn').forEach(b=>b.classList.remove('selected'));}
 });
 </script>
-
-</body>
-</html>
+{% endblock %}

@@ -1,65 +1,38 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Cricket Bets — Admin</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+{% extends 'base.html' %}
+{% block title %}Cricket Bets — Admin{% endblock %}
+{% block head_extra %}
 <style>
-*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-body{font-family:'Inter',sans-serif;background:#0a0f1e;color:#f1f5f9;min-height:100vh;}
-.hidden{display:none!important;}
-
-.ac-topbar{background:rgba(10,15,30,0.95);padding:14px 24px;border-bottom:1px solid rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;}
-.ac-back{background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);border-radius:10px;color:#fff;padding:9px 16px;text-decoration:none;font-weight:600;display:flex;align-items:center;gap:8px;font-size:13px;}
-.ac-title{display:flex;align-items:center;gap:12px;}
-.ac-title h1{font-size:20px;font-weight:800;color:#f1f5f9;}
-.ac-title-icon{font-size:28px;}
-
-.ac-content{padding:24px;max-width:1400px;margin:0 auto;}
-
-.filter-bar{background:#141d2e;border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:16px 20px;margin-bottom:20px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;}
-.filter-bar select,.filter-bar input{background:#0a0f1e;border:1px solid rgba(255,255,255,0.15);border-radius:8px;padding:9px 14px;color:#fff;font-size:13px;outline:none;font-family:inherit;}
-.filter-bar select:focus,.filter-bar input:focus{border-color:#10b981;}
-.filter-bar button{background:linear-gradient(135deg,#10b981,#059669);border:none;color:#fff;padding:9px 18px;border-radius:8px;font-weight:700;font-size:13px;cursor:pointer;}
-
-.tbl-card{background:#141d2e;border:1px solid rgba(255,255,255,0.08);border-radius:12px;overflow:hidden;}
-.tbl-head{padding:16px 20px;border-bottom:1px solid rgba(255,255,255,0.08);display:flex;justify-content:space-between;align-items:center;}
-.tbl-head h3{font-size:16px;font-weight:800;}
-
-table{width:100%;border-collapse:collapse;font-size:13px;}
-thead th{background:rgba(255,255,255,0.03);padding:12px 14px;text-align:left;font-size:11px;font-weight:800;text-transform:uppercase;color:#94a3b8;letter-spacing:0.5px;}
-tbody td{padding:12px 14px;border-bottom:1px solid rgba(255,255,255,0.05);}
-tbody tr:hover{background:rgba(255,255,255,0.02);}
-
-.badge{font-size:11px;font-weight:700;padding:4px 10px;border-radius:12px;}
-.badge-won{background:linear-gradient(135deg,#10b981,#059669);color:#fff;}
-.badge-lost{background:rgba(239,68,68,0.15);color:#ef4444;}
-.badge-pending{background:rgba(251,191,36,0.15);color:#fbbf24;}
-.badge-refunded{background:rgba(148,163,184,0.15);color:#94a3b8;}
-
-.act-btn{padding:5px 10px;border-radius:6px;border:none;font-size:11px;font-weight:700;cursor:pointer;}
-.abtn-refund{background:rgba(239,68,68,0.15);color:#ef4444;}
-.abtn-view{background:rgba(59,130,246,0.15);color:#60a5fa;text-decoration:none;display:inline-flex;align-items:center;gap:4px;}
-
-.pagination{padding:16px 20px;border-top:1px solid rgba(255,255,255,0.08);display:flex;justify-content:center;gap:10px;flex-wrap:wrap;}
-.pg-btn{background:#0a0f1e;border:1px solid rgba(255,255,255,0.15);color:#e2e8f0;padding:8px 14px;border-radius:6px;font-size:13px;font-weight:700;text-decoration:none;}
-.pg-btn.current{background:#10b981;border-color:#10b981;color:#fff;}
-
-#toast{position:fixed;bottom:24px;right:24px;background:#1a2540;border:1px solid rgba(16,185,129,0.4);padding:14px 20px;border-radius:10px;color:#fff;font-weight:600;z-index:9999;display:none;}
+.ac-topbar{position:sticky;top:0;z-index:100;background:rgba(8,10,15,0.9);backdrop-filter:blur(16px);padding:12px 18px;border-bottom:1px solid var(--hairline);display:flex;align-items:center;justify-content:space-between;gap:12px}
+.ac-title{display:flex;align-items:center;gap:10px}.ac-title h1{font-size:17px;font-weight:800}
+.ac-title-icon{width:36px;height:36px;border-radius:9px;background:var(--sky-soft);color:var(--sky);display:flex;align-items:center;justify-content:center}
+.ac-back{background:var(--bg-elevated);border:1px solid var(--hairline);border-radius:8px;color:var(--ink);padding:8px 13px;font-weight:700;display:inline-flex;align-items:center;gap:6px;font-size:12px}
+.ac-content{padding:18px 16px 48px;max-width:1360px;margin:0 auto;position:relative;z-index:1}
+.filter-bar{background:var(--bg-surface);border:1px solid var(--hairline);border-radius:var(--r-lg);padding:14px;margin-bottom:16px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.filter-bar select,.filter-bar input{background:var(--bg-inset);border:1px solid var(--hairline);border-radius:8px;padding:8px 12px;color:var(--ink);font-size:13px;outline:none}
+.filter-bar button{background:var(--gold);border:none;color:#080A0F;padding:8px 16px;border-radius:8px;font-weight:800;font-size:13px}
+.filter-bar button.clear-btn{background:var(--bg-elevated);border:1px solid var(--hairline);color:var(--ink-muted)}
+.tbl-card{background:var(--bg-surface);border:1px solid var(--hairline);border-radius:var(--r-lg);overflow:hidden}
+.tbl-head{padding:14px 18px;border-bottom:1px solid var(--hairline)}.tbl-head h3{font-size:15px;font-weight:800}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead th{background:var(--bg-elevated);padding:11px 13px;text-align:left;font-size:11px;font-weight:800;text-transform:uppercase;color:var(--ink-subtle);white-space:nowrap}
+tbody td{padding:11px 13px;border-bottom:1px solid var(--hairline);white-space:nowrap}
+code{background:var(--bg-inset);border:1px solid var(--hairline);border-radius:5px;padding:2px 6px;font-size:12px;color:var(--ink-muted)}
+.badge{font-size:11px;font-weight:800;padding:3px 9px;border-radius:var(--r-pill)}
+.badge-won{background:var(--mint-soft);color:var(--mint)}.badge-lost{background:var(--crimson-soft);color:#FCA5A5}.badge-pending{background:var(--amber-soft);color:var(--amber)}.badge-refunded{background:rgba(255,255,255,0.08);color:var(--ink-muted)}
+.act-btn{padding:5px 9px;border-radius:6px;border:none;font-size:11px;font-weight:700;display:inline-flex;align-items:center}
+.abtn-refund{background:var(--crimson-soft);color:#FCA5A5}.abtn-view{background:var(--sky-soft);color:var(--sky)}
+.pagination{padding:14px 18px;border-top:1px solid var(--hairline);display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+.pg-btn{background:var(--bg-inset);border:1px solid var(--hairline);color:var(--ink-muted);padding:7px 12px;border-radius:6px;font-size:12px;font-weight:700}
+.pg-btn.current{background:var(--gold);border-color:var(--gold);color:#080A0F}
+#toast{position:fixed;bottom:22px;right:22px;background:var(--bg-elevated);border:1px solid rgba(16,185,129,0.4);padding:12px 18px;border-radius:var(--r-md);color:var(--ink);font-weight:700;font-size:13px;z-index:9999;display:none}
 </style>
-</head>
-<body>
+{% endblock %}
 
+{% block content %}
 <header class="ac-topbar">
-    <div class="ac-title">
-        <span class="ac-title-icon">📋</span>
-        <h1>All Cricket Bets</h1>
-    </div>
+    <div class="ac-title"><span class="ac-title-icon"><i class="fas fa-receipt"></i></span><h1>All Cricket Bets</h1></div>
     <a href="/admin/cricket" class="ac-back"><i class="fas fa-arrow-left"></i> Back</a>
 </header>
-
 <div class="ac-content">
     <div class="filter-bar">
         <select id="filterStatus" onchange="applyFilters()">
@@ -70,123 +43,55 @@ tbody tr:hover{background:rgba(255,255,255,0.02);}
             <option value="refunded" {% if filter_status == 'refunded' %}selected{% endif %}>Refunded</option>
         </select>
         <input type="text" id="filterUser" value="{{ filter_user }}" placeholder="Search username..." onkeypress="if(event.key==='Enter')applyFilters()">
-        <button onclick="applyFilters()"><i class="fas fa-filter"></i> Apply</button>
-        <button onclick="clearFilters()" style="background:rgba(255,255,255,0.06);">Clear</button>
+        <button type="button" onclick="applyFilters()"><i class="fas fa-filter"></i> Apply</button>
+        <button type="button" class="clear-btn" onclick="clearFilters()">Clear</button>
     </div>
-
     <div class="tbl-card">
-        <div class="tbl-head">
-            <h3><i class="fas fa-list"></i> Bets ({{ total }})</h3>
-        </div>
+        <div class="tbl-head"><h3>Bets ({{ total }})</h3></div>
         <div style="overflow-x:auto;">
             <table>
-                <thead>
-                    <tr>
-                        <th>ID</th>
-                        <th>User</th>
-                        <th>Match</th>
-                        <th>Market</th>
-                        <th>Selection</th>
-                        <th>Stake</th>
-                        <th>Odds</th>
-                        <th>Potential</th>
-                        <th>Won</th>
-                        <th>Status</th>
-                        <th>Placed</th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
+                <thead><tr><th>ID</th><th>User</th><th>Match</th><th>Market</th><th>Selection</th><th>Stake</th><th>Odds</th><th>Potential</th><th>Won</th><th>Status</th><th>Placed</th><th>Actions</th></tr></thead>
                 <tbody>
-                    {% for b in bets %}
-                    <tr>
-                        <td><code>#{{ b.id }}</code></td>
-                        <td>
-                            <strong>{{ b.username }}</strong><br>
-                            <small style="color:#94a3b8;">{{ b.email }}</small>
-                        </td>
-                        <td>
-                            <strong>{{ b.team1 }} vs {{ b.team2 }}</strong><br>
-                            <small style="color:#94a3b8;">{{ b.match_desc }}</small>
-                        </td>
-                        <td><small>{{ b.market_type }}</small></td>
-                        <td><strong>{{ b.selection_label or b.selection }}</strong></td>
-                        <td><strong style="color:#3b82f6;">₹{{ "%.0f"|format(b.amount) }}</strong></td>
-                        <td>{{ "%.2f"|format(b.odds) }}</td>
-                        <td>₹{{ "%.0f"|format(b.potential_win) }}</td>
-                        <td>
-                            {% if b.status == 'won' %}
-                            <strong style="color:#10b981;">+₹{{ "%.0f"|format(b.actual_win) }}</strong>
-                            {% else %}—{% endif %}
-                        </td>
-                        <td>
-                            {% if b.status == 'won' %}<span class="badge badge-won">WON</span>
-                            {% elif b.status == 'lost' %}<span class="badge badge-lost">LOST</span>
-                            {% elif b.status == 'pending' %}<span class="badge badge-pending">PENDING</span>
-                            {% elif b.status == 'refunded' %}<span class="badge badge-refunded">REFUND</span>
-                            {% else %}<span class="badge">{{ b.status }}</span>{% endif %}
-                        </td>
-                        <td><small style="color:#94a3b8;">{{ b.placed_at | ist if b.placed_at else 'N/A' }}</small></td>
-                        <td>
-                            <a href="/admin/cricket/user/{{ b.user_id }}" class="act-btn abtn-view"><i class="fas fa-eye"></i></a>
-                            {% if b.status == 'pending' %}
-                            <button class="act-btn abtn-refund" onclick="refundBet({{ b.id }})"><i class="fas fa-undo"></i></button>
-                            {% endif %}
-                        </td>
-                    </tr>
-                    {% endfor %}
-                    {% if not bets %}
-                    <tr><td colspan="12" style="text-align:center;padding:40px;color:#64748b;">No bets found</td></tr>
-                    {% endif %}
+                {% for b in bets %}
+                <tr>
+                    <td><code>#{{ b.id }}</code></td>
+                    <td><strong>{{ b.username }}</strong><br><small style="color:var(--ink-subtle);">{{ b.email }}</small></td>
+                    <td><strong>{{ b.team1 }} vs {{ b.team2 }}</strong><br><small style="color:var(--ink-subtle);">{{ b.match_desc }}</small></td>
+                    <td><small>{{ b.market_type }}</small></td>
+                    <td><strong>{{ b.selection_label or b.selection }}</strong></td>
+                    <td><strong style="color:var(--sky);">₹{{ "%.0f"|format(b.amount) }}</strong></td>
+                    <td>{{ "%.2f"|format(b.odds) }}</td>
+                    <td>₹{{ "%.0f"|format(b.potential_win) }}</td>
+                    <td>{% if b.status == 'won' %}<strong style="color:var(--mint);">+₹{{ "%.0f"|format(b.actual_win) }}</strong>{% else %}—{% endif %}</td>
+                    <td>{% if b.status == 'won' %}<span class="badge badge-won">WON</span>{% elif b.status == 'lost' %}<span class="badge badge-lost">LOST</span>{% elif b.status == 'pending' %}<span class="badge badge-pending">PENDING</span>{% elif b.status == 'refunded' %}<span class="badge badge-refunded">REFUND</span>{% else %}<span class="badge">{{ b.status }}</span>{% endif %}</td>
+                    <td><small style="color:var(--ink-subtle);">{{ b.placed_at | ist if b.placed_at else 'N/A' }}</small></td>
+                    <td><a href="/admin/cricket/user/{{ b.user_id }}" class="act-btn abtn-view"><i class="fas fa-eye"></i></a>{% if b.status == 'pending' %} <button type="button" class="act-btn abtn-refund" onclick="refundBet({{ b.id }})"><i class="fas fa-undo"></i></button>{% endif %}</td>
+                </tr>
+                {% endfor %}
+                {% if not bets %}<tr><td colspan="12" style="text-align:center;padding:36px;color:var(--ink-subtle);">No bets found</td></tr>{% endif %}
                 </tbody>
             </table>
         </div>
-
         {% if total_pages > 1 %}
         <div class="pagination">
-            {% if current_page > 1 %}
-            <a href="?status={{ filter_status }}&user={{ filter_user }}&page={{ current_page - 1 }}" class="pg-btn">← Prev</a>
-            {% endif %}
-            {% for p in range([1, current_page - 2]|max, [total_pages, current_page + 2]|min + 1) %}
-            <a href="?status={{ filter_status }}&user={{ filter_user }}&page={{ p }}" class="pg-btn {% if p == current_page %}current{% endif %}">{{ p }}</a>
-            {% endfor %}
-            {% if current_page < total_pages %}
-            <a href="?status={{ filter_status }}&user={{ filter_user }}&page={{ current_page + 1 }}" class="pg-btn">Next →</a>
-            {% endif %}
+            {% if current_page > 1 %}<a href="?status={{ filter_status }}&user={{ filter_user }}&page={{ current_page - 1 }}" class="pg-btn">Prev</a>{% endif %}
+            {% for p in range([1, current_page - 2]|max, [total_pages, current_page + 2]|min + 1) %}<a href="?status={{ filter_status }}&user={{ filter_user }}&page={{ p }}" class="pg-btn {% if p == current_page %}current{% endif %}">{{ p }}</a>{% endfor %}
+            {% if current_page < total_pages %}<a href="?status={{ filter_status }}&user={{ filter_user }}&page={{ current_page + 1 }}" class="pg-btn">Next</a>{% endif %}
         </div>
         {% endif %}
     </div>
 </div>
-
 <div id="toast"></div>
+{% endblock %}
 
+{% block scripts %}
 <script>
-function toast(msg) {
-    var t = document.getElementById('toast');
-    t.textContent = msg;
-    t.style.display = 'block';
-    setTimeout(() => t.style.display = 'none', 3000);
-}
-
-function applyFilters() {
-    var status = document.getElementById('filterStatus').value;
-    var user = document.getElementById('filterUser').value;
-    window.location.href = '?status=' + status + '&user=' + encodeURIComponent(user);
-}
-
-function clearFilters() {
-    window.location.href = '/admin/cricket/bets';
-}
-
+function toast(msg) { var t = document.getElementById('toast'); t.textContent = msg; t.style.display = 'block'; setTimeout(() => t.style.display = 'none', 3000); }
+function applyFilters() { window.location.href = '?status=' + document.getElementById('filterStatus').value + '&user=' + encodeURIComponent(document.getElementById('filterUser').value); }
+function clearFilters() { window.location.href = '/admin/cricket/bets'; }
 async function refundBet(id) {
-    if (!confirm('Refund this bet? Amount will be returned to user.')) return;
-    try {
-        var res = await fetch('/admin/api/cricket/refund_bet/' + id, {method: 'POST'});
-        var data = await res.json();
-        toast(data.message || 'Done');
-        setTimeout(() => location.reload(), 1000);
-    } catch(e) { toast('Failed'); }
+    if (!confirm('Refund this bet to user balance?')) return;
+    try { var data = await (await fetch('/admin/api/cricket/refund_bet/' + id, {method: 'POST'})).json(); toast(data.message || 'Done'); setTimeout(() => location.reload(), 900); } catch(e) { toast('Failed'); }
 }
 </script>
-
-</body>
-</html>
+{% endblock %}

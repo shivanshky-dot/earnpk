@@ -5,45 +5,44 @@
 <div class="auth-page">
 
     <div class="auth-left">
-        <div class="auth-left-inner">
+        <div class="auth-left-inner epk-stagger">
             <div class="auth-logo">
                 <div class="logo-icon"><img src="{{ url_for('static', filename='logo.png') }}" alt="EarnPK Pro"></div>
                 <span class="logo-text">EarnPK<span class="logo-pro">Pro</span></span>
             </div>
             <div class="auth-hero">
-                <h1>Welcome Back!<br>
-                    <span class="gradient-text">Ready to Earn?</span>
+                <h1>Welcome Back.<br>
+                    <span class="auth-highlight">Ready to Earn?</span>
                 </h1>
-                <p>Login to your account and continue
-                   earning money daily.</p>
+                <p>Sign in to track verified task rewards, claim daily yield, and jump straight into live rounds.</p>
             </div>
             <div class="auth-features-list">
                 <div class="af-item">
                     <div class="af-icon green"><i class="fas fa-rupee-sign"></i></div>
                     <div class="af-text">
-                        <strong>₹20 Per Task</strong>
-                        <span>Instant reward on every task</span>
+                        <strong>₹20 Per Verified Task</strong>
+                        <span>Instant wallet credit on completion</span>
                     </div>
                 </div>
                 <div class="af-item">
                     <div class="af-icon blue"><i class="fas fa-coins"></i></div>
                     <div class="af-text">
-                        <strong>Daily Passive Income</strong>
-                        <span>Earn ₹1 per number every day</span>
+                        <strong>Daily Passive Yield</strong>
+                        <span>Compounds ₹1 per verified number daily</span>
                     </div>
                 </div>
                 <div class="af-item">
                     <div class="af-icon purple"><i class="fas fa-users"></i></div>
                     <div class="af-text">
                         <strong>Refer & Earn</strong>
-                        <span>Get bonus on every referral</span>
+                        <span>Signup bonus plus lifetime task commission</span>
                     </div>
                 </div>
                 <div class="af-item">
-                    <div class="af-icon orange"><i class="fas fa-wallet"></i></div>
+                    <div class="af-icon orange"><i class="fas fa-university"></i></div>
                     <div class="af-text">
-                        <strong>Instant Withdrawal</strong>
-                        <span>UPI & Bank transfer in 24hrs</span>
+                        <strong>Direct Bank Withdrawal</strong>
+                        <span>Clean IFSC & UPI settlement flow</span>
                     </div>
                 </div>
             </div>
@@ -52,14 +51,18 @@
 
     <div class="auth-right">
         <div class="auth-form-wrap">
+            <div class="auth-mobile-brand">
+                <div class="logo-icon sm"><img src="{{ url_for('static', filename='logo.png') }}" alt="EarnPK Pro"></div>
+                <span class="logo-text">EarnPK<span class="logo-pro">Pro</span></span>
+            </div>
             <div class="auth-form-header">
-                <h2>Login to Your Account 👋</h2>
-                <p>Enter your details to continue</p>
+                <h2>Login to Your Account</h2>
+                <p>Enter your credentials to open your wallet</p>
             </div>
 
             <form id="loginForm" autocomplete="off">
                 <div class="field-group">
-                    <label class="field-label">Email Address</label>
+                    <label class="field-label" for="loginEmail">Email Address</label>
                     <div class="field-wrap">
                         <i class="fas fa-envelope field-icon"></i>
                         <input type="email" id="loginEmail"
@@ -70,15 +73,16 @@
                 </div>
 
                 <div class="field-group">
-                    <label class="field-label">Password</label>
+                    <label class="field-label" for="loginPassword">Password</label>
                     <div class="field-wrap">
                         <i class="fas fa-lock field-icon"></i>
                         <input type="password" id="loginPassword"
                                class="field-input"
-                               placeholder="Your password"
+                               placeholder="Enter password"
                                required>
                         <button type="button" class="field-eye"
-                                onclick="toggleEye('loginPassword', this)">
+                                onclick="toggleEye('loginPassword', this)"
+                                aria-label="Toggle password visibility">
                             <i class="fas fa-eye"></i>
                         </button>
                     </div>
@@ -96,7 +100,7 @@
             </div>
             <div class="auth-trust">
                 <i class="fas fa-shield-alt"></i>
-                <span>100% secure login</span>
+                <span>Protected session & ledger verification</span>
             </div>
         </div>
     </div>
@@ -109,8 +113,8 @@
 function toggleEye(id, btn) {
     var inp = document.getElementById(id);
     var ic  = btn.querySelector('i');
-    inp.type    = inp.type === 'password' ? 'text' : 'password';
-    ic.className= inp.type === 'password' ? 'fas fa-eye' : 'fas fa-eye-slash';
+    inp.type     = inp.type === 'password' ? 'text' : 'password';
+    ic.className = inp.type === 'password' ? 'fas fa-eye' : 'fas fa-eye-slash';
 }
 
 document.getElementById('loginForm').addEventListener('submit', async function(e) {
@@ -123,7 +127,7 @@ document.getElementById('loginForm').addEventListener('submit', async function(e
         return;
     }
 
-    setBtn('loginBtn', true, 'Logging in...');
+    setBtn('loginBtn', true, 'Signing in...');
     try {
         var res  = await fetch('/login', {
             method:  'POST',
@@ -133,8 +137,8 @@ document.getElementById('loginForm').addEventListener('submit', async function(e
         var data = await res.json();
 
         if (data.success) {
-            showToast('Login successful! Redirecting...', 'success', '✅ Welcome!');
-            setTimeout(function() { window.location.href = '/'; }, 1000);
+            showToast('Login successful! Opening dashboard...', 'success', 'Welcome Back');
+            setTimeout(function() { window.location.href = '/'; }, 650);
         } else {
             showToast(data.message || 'Login failed', 'error');
             setBtn('loginBtn', false);

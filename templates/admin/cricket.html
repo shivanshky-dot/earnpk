@@ -1,528 +1,261 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Cricket Admin — EarnPK Pro</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+{% extends 'base.html' %}
+{% block title %}Cricket Admin — EarnPK Pro{% endblock %}
+{% block head_extra %}
 <style>
-*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-body{font-family:'Inter',sans-serif;background:#0a0f1e;color:#f1f5f9;min-height:100vh;}
-.hidden{display:none!important;}
+.ac-topbar{position:sticky;top:0;z-index:120;background:rgba(8,10,15,0.9);backdrop-filter:blur(16px);border-bottom:1px solid var(--hairline);padding:12px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.ac-title{display:flex;align-items:center;gap:10px}
+.ac-title-icon{width:36px;height:36px;border-radius:9px;background:var(--mint-soft);color:var(--mint);display:flex;align-items:center;justify-content:center;font-size:16px}
+.ac-title h1{font-size:18px;font-weight:800;color:var(--ink)}
+.ac-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ac-btn,.ac-back{background:var(--bg-elevated);border:1px solid var(--hairline);color:var(--ink-muted);padding:8px 13px;border-radius:8px;font-weight:700;font-size:12px;display:inline-flex;align-items:center;gap:6px;transition:var(--tr)}
+.ac-btn:hover,.ac-back:hover{color:var(--ink);border-color:var(--hairline-strong)}
+.ac-btn.primary{background:var(--mint);border-color:var(--mint);color:#04120C}
+.ac-btn.warn{background:var(--amber-soft);border-color:rgba(245,158,11,0.34);color:var(--amber)}
+.ac-btn.purple{background:var(--violet-soft);border-color:rgba(139,92,246,0.34);color:#C4B5FD}
 
-.ac-topbar{background:rgba(10,15,30,0.95);backdrop-filter:blur(20px);padding:14px 24px;border-bottom:1px solid rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;}
-.ac-back{background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);border-radius:10px;color:#fff;padding:9px 16px;text-decoration:none;font-weight:600;display:flex;align-items:center;gap:8px;font-size:13px;}
-.ac-back:hover{background:rgba(255,255,255,0.12);}
-.ac-title{display:flex;align-items:center;gap:12px;}
-.ac-title h1{font-size:20px;font-weight:800;background:linear-gradient(135deg,#10b981,#3b82f6);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
-.ac-title-icon{font-size:32px;}
-.ac-actions{display:flex;gap:10px;flex-wrap:wrap;}
-.ac-btn{background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);color:#fff;padding:9px 16px;border-radius:10px;font-weight:600;cursor:pointer;font-size:13px;display:flex;align-items:center;gap:6px;text-decoration:none;}
-.ac-btn:hover{background:rgba(255,255,255,0.12);}
-.ac-btn.primary{background:linear-gradient(135deg,#10b981,#059669);border-color:#10b981;}
-.ac-btn.warn{background:linear-gradient(135deg,#f59e0b,#d97706);border-color:#f59e0b;}
-.ac-btn.purple{background:linear-gradient(135deg,#8b5cf6,#7c3aed);border-color:#8b5cf6;}
-
-.ac-content{padding:24px;max-width:1400px;margin:0 auto;}
-
-.ac-profit-hero{background:linear-gradient(135deg,#0d2818,#0a4632);border:2px solid rgba(16,185,129,0.4);border-radius:20px;padding:32px;margin-bottom:24px;text-align:center;position:relative;overflow:hidden;}
-.ac-profit-hero::before{content:'';position:absolute;top:-50%;right:-20%;width:400px;height:400px;background:radial-gradient(circle,rgba(16,185,129,0.15),transparent 70%);}
-.ac-profit-label{font-size:14px;color:#94a3b8;font-weight:700;text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;position:relative;z-index:1;}
-.ac-profit-amount{font-size:60px;font-weight:900;color:#10b981;line-height:1;margin-bottom:12px;text-shadow:0 4px 20px rgba(16,185,129,0.4);position:relative;z-index:1;}
-.ac-profit-margin{display:inline-block;background:rgba(16,185,129,0.15);color:#10b981;font-size:14px;font-weight:800;padding:6px 16px;border-radius:20px;border:1px solid rgba(16,185,129,0.3);position:relative;z-index:1;}
-
-.ac-stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px;}
-.ac-stat-card{background:linear-gradient(145deg,#141d2e,#1a2540);border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:20px;}
-.ac-stat-icon{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;margin-bottom:12px;}
-.ac-icon-blue{background:rgba(59,130,246,0.15);color:#3b82f6;}
-.ac-icon-green{background:rgba(16,185,129,0.15);color:#10b981;}
-.ac-icon-orange{background:rgba(245,158,11,0.15);color:#f59e0b;}
-.ac-icon-red{background:rgba(239,68,68,0.15);color:#ef4444;}
-.ac-icon-purple{background:rgba(139,92,246,0.15);color:#8b5cf6;}
-.ac-icon-teal{background:rgba(20,184,166,0.15);color:#14b8a6;}
-.ac-stat-value{font-size:26px;font-weight:900;margin-bottom:4px;}
-.ac-stat-label{font-size:12px;color:#94a3b8;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;}
-
-.ac-section{background:#141d2e;border:1px solid rgba(255,255,255,0.08);border-radius:14px;margin-bottom:20px;overflow:hidden;}
-.ac-section-head{padding:16px 20px;border-bottom:1px solid rgba(255,255,255,0.08);display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,0.02);flex-wrap:wrap;gap:10px;}
-.ac-section-head h3{font-size:16px;font-weight:800;display:flex;align-items:center;gap:10px;}
-
-.ac-settings-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:20px;padding:20px;}
-.ac-fg{display:flex;flex-direction:column;gap:6px;}
-.ac-fg label{font-size:11px;color:#94a3b8;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;}
-.ac-fg input,.ac-fg select{background:#0a0f1e;border:1.5px solid rgba(255,255,255,0.12);border-radius:8px;padding:11px 14px;color:#f1f5f9;font-size:14px;font-family:inherit;outline:none;}
-.ac-fg input:focus,.ac-fg select:focus{border-color:#10b981;}
-.ac-fg .help{font-size:11px;color:#64748b;margin-top:2px;}
-
-.ac-toggle-row{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;background:rgba(255,255,255,0.03);border-radius:10px;margin-bottom:8px;gap:14px;}
-.ac-toggle-info{flex:1;}
-.ac-toggle-title{font-size:14px;font-weight:700;color:#f1f5f9;margin-bottom:3px;}
-.ac-toggle-desc{font-size:11px;color:#94a3b8;line-height:1.4;}
-.ac-switch{position:relative;width:52px;height:28px;flex-shrink:0;}
-.ac-switch input{display:none;}
-.ac-switch-slider{position:absolute;inset:0;background:#0a0f1e;border:1px solid rgba(255,255,255,0.15);border-radius:14px;cursor:pointer;transition:0.3s;}
-.ac-switch-slider::before{content:'';position:absolute;width:22px;height:22px;background:#64748b;border-radius:50%;top:2px;left:2px;transition:0.3s;}
-.ac-switch input:checked+.ac-switch-slider{background:#10b981;border-color:#10b981;}
-.ac-switch input:checked+.ac-switch-slider::before{transform:translateX(24px);background:#fff;}
-
-.ac-save-bar{padding:16px 20px;border-top:1px solid rgba(255,255,255,0.08);display:flex;justify-content:flex-end;gap:10px;background:rgba(0,0,0,0.2);}
-.ac-save-btn{background:linear-gradient(135deg,#10b981,#059669);border:none;color:#fff;padding:12px 24px;border-radius:10px;font-weight:800;font-size:14px;cursor:pointer;display:flex;align-items:center;gap:8px;}
-
-table{width:100%;border-collapse:collapse;font-size:13px;}
-thead th{background:rgba(255,255,255,0.03);padding:12px 14px;text-align:left;font-size:11px;font-weight:800;text-transform:uppercase;color:#94a3b8;letter-spacing:0.5px;border-bottom:1px solid rgba(255,255,255,0.08);}
-tbody td{padding:12px 14px;border-bottom:1px solid rgba(255,255,255,0.05);}
-tbody tr:hover{background:rgba(255,255,255,0.02);}
-
-.badge{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;padding:4px 10px;border-radius:12px;}
-.badge-live{background:linear-gradient(135deg,#ef4444,#dc2626);color:#fff;}
-.badge-upcoming{background:rgba(59,130,246,0.2);color:#60a5fa;}
-.badge-completed{background:rgba(148,163,184,0.15);color:#94a3b8;}
-.badge-won{background:linear-gradient(135deg,#10b981,#059669);color:#fff;}
-.badge-lost{background:rgba(239,68,68,0.15);color:#ef4444;}
-.badge-pending{background:rgba(251,191,36,0.15);color:#fbbf24;}
-.badge-suspended{background:rgba(245,158,11,0.15);color:#f59e0b;}
-
-.ac-act-btn{padding:5px 10px;border-radius:6px;border:none;font-size:11px;font-weight:700;cursor:pointer;margin:2px;}
-.abtn-view{background:rgba(59,130,246,0.15);color:#60a5fa;}
-.abtn-suspend{background:rgba(245,158,11,0.15);color:#f59e0b;}
-.abtn-resume{background:rgba(16,185,129,0.15);color:#10b981;}
-.abtn-settle{background:rgba(139,92,246,0.15);color:#a78bfa;}
-.abtn-refund{background:rgba(239,68,68,0.15);color:#ef4444;}
-
-.exposure-bar{width:100%;height:6px;background:rgba(255,255,255,0.08);border-radius:3px;overflow:hidden;margin-top:4px;}
-.exposure-fill{height:100%;background:linear-gradient(90deg,#10b981,#f59e0b,#ef4444);}
-
-#toast{position:fixed;bottom:24px;right:24px;background:#1a2540;border:1px solid rgba(16,185,129,0.4);padding:14px 20px;border-radius:10px;color:#fff;font-weight:600;z-index:9999;display:none;box-shadow:0 8px 24px rgba(0,0,0,0.5);}
-#toast.error{border-color:rgba(239,68,68,0.4);}
-
-.modal-ov{position:fixed;inset:0;background:rgba(0,0,0,0.8);z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(6px);}
-.modal-box{background:#141d2e;border:1px solid rgba(255,255,255,0.12);border-radius:14px;width:100%;max-width:500px;}
-.modal-hd{padding:18px 22px;border-bottom:1px solid rgba(255,255,255,0.08);display:flex;justify-content:space-between;align-items:center;}
-.modal-hd h3{font-size:17px;font-weight:800;}
-.modal-close{background:rgba(255,255,255,0.08);border:none;color:#fff;padding:6px 10px;border-radius:6px;cursor:pointer;}
-.modal-bd{padding:22px;}
-.modal-ft{padding:14px 22px;border-top:1px solid rgba(255,255,255,0.08);display:flex;justify-content:flex-end;gap:10px;}
-.btn-cancel{background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);color:#e2e8f0;padding:10px 20px;border-radius:8px;font-weight:700;cursor:pointer;}
-.btn-confirm{background:linear-gradient(135deg,#10b981,#059669);border:none;color:#fff;padding:10px 20px;border-radius:8px;font-weight:700;cursor:pointer;}
-
-.info-banner{background:linear-gradient(135deg,rgba(139,92,246,0.1),rgba(139,92,246,0.05));border:1px solid rgba(139,92,246,0.3);border-radius:12px;padding:16px 20px;margin-bottom:20px;display:flex;align-items:center;gap:14px;}
-.info-banner-icon{font-size:28px;}
-.info-banner-content{flex:1;}
-.info-banner-title{font-size:14px;font-weight:800;color:#a78bfa;margin-bottom:4px;}
-.info-banner-text{font-size:12px;color:#c4b5fd;line-height:1.5;}
-
-@media(max-width:900px){
-.ac-stats-grid{grid-template-columns:repeat(2,1fr);}
-.ac-settings-grid{grid-template-columns:1fr;}
-.ac-content{padding:16px;}
+.ac-content{padding:20px 16px 48px;max-width:1360px;margin:0 auto;position:relative;z-index:1}
+.ac-profit-hero{
+    --mx:50%;--my:25%;
+    background:radial-gradient(500px circle at var(--mx) var(--my),rgba(16,185,129,0.14),transparent 52%),linear-gradient(145deg,#0F1C1A,#0B1018);
+    border:1px solid rgba(16,185,129,0.36);border-radius:var(--r-xl);padding:26px 20px;margin-bottom:18px;text-align:center;box-shadow:var(--shadow-card);
 }
-</style>
-</head>
-<body>
+.ac-profit-label{font-size:11px;color:var(--ink-muted);font-weight:800;text-transform:uppercase;letter-spacing:0.1em;margin-bottom:6px}
+.ac-profit-amount{font-size:clamp(2.25rem,5vw,3.5rem);font-weight:800;color:var(--mint);line-height:1.05;margin-bottom:10px}
+.ac-profit-margin{display:inline-block;background:var(--mint-soft);color:var(--mint);font-size:12px;font-weight:800;padding:4px 12px;border-radius:var(--r-pill);border:1px solid rgba(16,185,129,0.3)}
 
+.info-banner{background:var(--violet-soft);border:1px solid rgba(139,92,246,0.3);border-radius:var(--r-lg);padding:14px 16px;margin-bottom:18px;display:flex;align-items:flex-start;gap:12px}
+.info-banner-icon{font-size:18px;color:#C4B5FD;margin-top:2px}
+.info-banner-title{font-size:13px;font-weight:800;color:#E9D5FF;margin-bottom:3px}
+.info-banner-text{font-size:12px;color:var(--ink-muted);line-height:1.5}
+
+.ac-stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
+.ac-stat-card{background:var(--bg-surface);border:1px solid var(--hairline);border-radius:var(--r-lg);padding:16px}
+.ac-stat-icon{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;margin-bottom:10px}
+.ac-icon-blue{background:var(--sky-soft);color:var(--sky)}.ac-icon-green{background:var(--mint-soft);color:var(--mint)}.ac-icon-orange{background:var(--amber-soft);color:var(--amber)}.ac-icon-red{background:var(--crimson-soft);color:#FCA5A5}.ac-icon-purple{background:var(--violet-soft);color:#C4B5FD}.ac-icon-teal{background:var(--mint-soft);color:var(--mint)}
+.ac-stat-value{font-size:22px;font-weight:800;margin-bottom:2px}
+.ac-stat-label{font-size:11px;color:var(--ink-subtle);font-weight:700;text-transform:uppercase;letter-spacing:0.05em}
+
+.ac-section{background:var(--bg-surface);border:1px solid var(--hairline);border-radius:var(--r-lg);margin-bottom:18px;overflow:hidden}
+.ac-section-head{padding:15px 18px;border-bottom:1px solid var(--hairline);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+.ac-section-head h3{font-size:15px;font-weight:800;display:flex;align-items:center;gap:8px}
+.ac-section-head h3 i{color:var(--gold)}
+
+.ac-toggle-list{padding:16px 18px 8px}
+.ac-toggle-row{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;background:var(--bg-inset);border:1px solid var(--hairline);border-radius:var(--r-md);margin-bottom:8px;gap:12px}
+.ac-toggle-row.sim{background:var(--violet-soft);border-color:rgba(139,92,246,0.34)}
+.ac-toggle-info{flex:1;min-width:0}
+.ac-toggle-title{font-size:13px;font-weight:700;color:var(--ink);margin-bottom:2px}
+.ac-toggle-desc{font-size:11px;color:var(--ink-muted);line-height:1.4}
+.ac-switch{position:relative;width:46px;height:24px;flex-shrink:0}
+.ac-switch input{display:none}
+.ac-switch-slider{position:absolute;inset:0;background:var(--bg-elevated);border:1px solid var(--hairline-strong);border-radius:var(--r-pill);cursor:pointer;transition:var(--tr)}
+.ac-switch-slider::before{content:'';position:absolute;width:18px;height:18px;background:var(--ink-muted);border-radius:50%;top:2px;left:2px;transition:var(--tr)}
+.ac-switch input:checked+.ac-switch-slider{background:var(--mint);border-color:var(--mint)}
+.ac-switch input:checked+.ac-switch-slider::before{transform:translateX(22px);background:#04120C}
+
+.ac-settings-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;padding:10px 18px 18px}
+.ac-fg{display:flex;flex-direction:column;gap:5px}
+.ac-fg label{font-size:11px;color:var(--ink-muted);font-weight:700;text-transform:uppercase;letter-spacing:0.05em}
+.ac-fg input,.ac-fg select{background:var(--bg-inset);border:1.5px solid var(--hairline);border-radius:8px;padding:10px 12px;color:var(--ink);font-size:13px;outline:none;width:100%}
+.ac-fg input:focus,.ac-fg select:focus{border-color:var(--mint)}
+.ac-fg .help{font-size:11px;color:var(--ink-subtle)}
+.ac-save-bar{padding:14px 18px;border-top:1px solid var(--hairline);display:flex;justify-content:flex-end}
+.ac-save-btn{background:var(--mint);border:none;color:#04120C;padding:10px 20px;border-radius:8px;font-weight:800;font-size:13px;display:inline-flex;align-items:center;gap:7px}
+
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead th{background:var(--bg-elevated);padding:11px 13px;text-align:left;font-size:11px;font-weight:800;text-transform:uppercase;color:var(--ink-subtle);border-bottom:1px solid var(--hairline);white-space:nowrap}
+tbody td{padding:11px 13px;border-bottom:1px solid var(--hairline);white-space:nowrap}
+tbody tr:hover{background:rgba(255,255,255,0.02)}
+code{background:var(--bg-inset);border:1px solid var(--hairline);border-radius:5px;padding:2px 6px;font-size:12px;color:var(--ink-muted)}
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:800;padding:3px 9px;border-radius:var(--r-pill)}
+.badge-live{background:var(--crimson-soft);color:#FCA5A5}.badge-upcoming{background:var(--sky-soft);color:var(--sky)}.badge-completed{background:rgba(255,255,255,0.06);color:var(--ink-muted)}.badge-won{background:var(--mint-soft);color:var(--mint)}.badge-lost{background:var(--crimson-soft);color:#FCA5A5}.badge-pending{background:var(--amber-soft);color:var(--amber)}.badge-suspended{background:var(--amber-soft);color:var(--amber)}
+
+.ac-act-btn{padding:6px 9px;border-radius:6px;border:none;font-size:11px;font-weight:700;margin-right:3px;display:inline-flex;align-items:center}
+.abtn-view{background:var(--sky-soft);color:var(--sky)}.abtn-suspend{background:var(--amber-soft);color:var(--amber)}.abtn-resume{background:var(--mint-soft);color:var(--mint)}.abtn-settle{background:var(--violet-soft);color:#C4B5FD}.abtn-refund{background:var(--crimson-soft);color:#FCA5A5}
+.exposure-bar{width:96px;height:6px;background:var(--bg-inset);border-radius:var(--r-pill);overflow:hidden;margin-top:4px}
+.exposure-fill{height:100%;background:linear-gradient(90deg,var(--mint),var(--amber),var(--crimson))}
+
+#toast{position:fixed;bottom:22px;right:22px;background:var(--bg-elevated);border:1px solid rgba(16,185,129,0.4);padding:12px 18px;border-radius:var(--r-md);color:var(--ink);font-weight:700;font-size:13px;z-index:9999;display:none;box-shadow:var(--shadow-float)}
+#toast.error{border-color:rgba(239,68,68,0.45);color:#FCA5A5}
+
+.modal-ov{position:fixed;inset:0;background:rgba(4,6,10,0.82);z-index:1000;display:flex;align-items:center;justify-content:center;padding:18px;backdrop-filter:blur(6px)}
+.modal-box{background:var(--bg-surface);border:1px solid var(--hairline-strong);border-radius:var(--r-lg);width:100%;max-width:480px;box-shadow:var(--shadow-float)}
+.modal-hd{padding:16px 20px;border-bottom:1px solid var(--hairline);display:flex;justify-content:space-between;align-items:center}
+.modal-hd h3{font-size:16px;font-weight:800}.modal-close{background:var(--bg-elevated);border:1px solid var(--hairline);color:var(--ink-muted);width:30px;height:30px;border-radius:8px}
+.modal-bd{padding:18px 20px}.modal-ft{padding:14px 20px;border-top:1px solid var(--hairline);display:flex;justify-content:flex-end;gap:10px}
+.btn-cancel{background:var(--bg-elevated);border:1px solid var(--hairline-strong);color:var(--ink-muted);padding:9px 16px;border-radius:8px;font-weight:700}
+.btn-confirm{background:var(--mint);border:none;color:#04120C;padding:9px 18px;border-radius:8px;font-weight:800}
+
+@media(max-width:900px){.ac-stats-grid{grid-template-columns:repeat(2,1fr)}.ac-settings-grid{grid-template-columns:1fr}}
+</style>
+{% endblock %}
+
+{% block content %}
 <header class="ac-topbar">
     <div class="ac-title">
-        <span class="ac-title-icon">🏏</span>
-        <h1>Cricket Admin</h1>
+        <span class="ac-title-icon"><i class="fas fa-trophy"></i></span>
+        <h1>Cricket Operations</h1>
     </div>
     <div class="ac-actions">
         <a href="/admin/cricket/bets" class="ac-btn"><i class="fas fa-list"></i> All Bets</a>
         <a href="/admin/cricket/matches" class="ac-btn"><i class="fas fa-trophy"></i> Matches</a>
         <a href="/admin/cricket/debug" class="ac-btn purple"><i class="fas fa-bug"></i> Debug</a>
-        <a href="/admin/cricket/reset" class="ac-btn warn"><i class="fas fa-broom"></i> Reset Data</a>
-        <button class="ac-btn primary" onclick="forceRefresh()"><i class="fas fa-sync-alt"></i> Refresh API</button>
-        <a href="/admin" class="ac-back"><i class="fas fa-arrow-left"></i> Dashboard</a>
+        <a href="/admin/cricket/reset" class="ac-btn warn"><i class="fas fa-broom"></i> Reset</a>
+        <button type="button" class="ac-btn primary" onclick="forceRefresh()"><i class="fas fa-sync-alt"></i> Refresh API</button>
+        <a href="/admin" class="ac-back"><i class="fas fa-arrow-left"></i> Admin</a>
     </div>
 </header>
 
 <div class="ac-content">
-
-    <!-- PROFIT HERO -->
-    <div class="ac-profit-hero">
-        <div class="ac-profit-label">💰 Total House Profit</div>
+    <div class="ac-profit-hero epk-stagger">
+        <div class="ac-profit-label">Total Cricket House Profit</div>
         <div class="ac-profit-amount">₹{{ "%.0f"|format(house_profit) }}</div>
         <div class="ac-profit-margin">{{ "%.1f"|format(profit_margin) }}% Margin</div>
     </div>
 
-    <!-- INFO BANNER FOR SIMULATION -->
     {% if settings.get('cricket_use_simulation', 'true') == 'true' %}
     <div class="info-banner">
-        <div class="info-banner-icon">🎬</div>
+        <div class="info-banner-icon"><i class="fas fa-info-circle"></i></div>
         <div class="info-banner-content">
             <div class="info-banner-title">Auto-Generated Matches Active</div>
-            <div class="info-banner-text">
-                System automatically adds realistic simulated matches when real API data is limited. 
-                Users see full match lists always. YOU manually settle matches to control profit.
-                <strong>Recommended for maximum revenue!</strong>
-            </div>
+            <div class="info-banner-text">Fallback fixtures stay populated when upstream API quota is limited. Manual settlement keeps full operator control over outcomes.</div>
         </div>
     </div>
     {% endif %}
 
-    <!-- STATS -->
     <div class="ac-stats-grid">
-        <div class="ac-stat-card">
-            <div class="ac-stat-icon ac-icon-blue"><i class="fas fa-receipt"></i></div>
-            <div class="ac-stat-value">{{ total_bets }}</div>
-            <div class="ac-stat-label">Total Bets</div>
-        </div>
-        <div class="ac-stat-card">
-            <div class="ac-stat-icon ac-icon-green"><i class="fas fa-rupee-sign"></i></div>
-            <div class="ac-stat-value">₹{{ "%.0f"|format(total_wagered) }}</div>
-            <div class="ac-stat-label">Total Wagered</div>
-        </div>
-        <div class="ac-stat-card">
-            <div class="ac-stat-icon ac-icon-orange"><i class="fas fa-hand-holding-usd"></i></div>
-            <div class="ac-stat-value">₹{{ "%.0f"|format(total_paid) }}</div>
-            <div class="ac-stat-label">Paid to Winners</div>
-        </div>
-        <div class="ac-stat-card">
-            <div class="ac-stat-icon ac-icon-red"><i class="fas fa-exclamation-triangle"></i></div>
-            <div class="ac-stat-value">₹{{ "%.0f"|format(exposure) }}</div>
-            <div class="ac-stat-label">Current Exposure</div>
-        </div>
-        <div class="ac-stat-card">
-            <div class="ac-stat-icon ac-icon-purple"><i class="fas fa-clock"></i></div>
-            <div class="ac-stat-value">{{ pending_bets }}</div>
-            <div class="ac-stat-label">Pending Bets</div>
-        </div>
-        <div class="ac-stat-card">
-            <div class="ac-stat-icon ac-icon-green"><i class="fas fa-trophy"></i></div>
-            <div class="ac-stat-value">{{ wins_count }}</div>
-            <div class="ac-stat-label">Total Wins</div>
-        </div>
-        <div class="ac-stat-card">
-            <div class="ac-stat-icon ac-icon-red"><i class="fas fa-times-circle"></i></div>
-            <div class="ac-stat-value">{{ losses_count }}</div>
-            <div class="ac-stat-label">Total Losses</div>
-        </div>
-        <div class="ac-stat-card">
-            <div class="ac-stat-icon ac-icon-teal"><i class="fas fa-broadcast-tower"></i></div>
-            <div class="ac-stat-value">{{ live_matches }}</div>
-            <div class="ac-stat-label">Live Matches</div>
-        </div>
+        <div class="ac-stat-card"><div class="ac-stat-icon ac-icon-blue"><i class="fas fa-receipt"></i></div><div class="ac-stat-value">{{ total_bets }}</div><div class="ac-stat-label">Total Bets</div></div>
+        <div class="ac-stat-card"><div class="ac-stat-icon ac-icon-green"><i class="fas fa-rupee-sign"></i></div><div class="ac-stat-value">₹{{ "%.0f"|format(total_wagered) }}</div><div class="ac-stat-label">Wagered</div></div>
+        <div class="ac-stat-card"><div class="ac-stat-icon ac-icon-orange"><i class="fas fa-hand-holding-usd"></i></div><div class="ac-stat-value">₹{{ "%.0f"|format(total_paid) }}</div><div class="ac-stat-label">Paid Out</div></div>
+        <div class="ac-stat-card"><div class="ac-stat-icon ac-icon-red"><i class="fas fa-exclamation-triangle"></i></div><div class="ac-stat-value">₹{{ "%.0f"|format(exposure) }}</div><div class="ac-stat-label">Exposure</div></div>
+        <div class="ac-stat-card"><div class="ac-stat-icon ac-icon-purple"><i class="fas fa-clock"></i></div><div class="ac-stat-value">{{ pending_bets }}</div><div class="ac-stat-label">Pending</div></div>
+        <div class="ac-stat-card"><div class="ac-stat-icon ac-icon-green"><i class="fas fa-trophy"></i></div><div class="ac-stat-value">{{ wins_count }}</div><div class="ac-stat-label">Wins</div></div>
+        <div class="ac-stat-card"><div class="ac-stat-icon ac-icon-red"><i class="fas fa-times-circle"></i></div><div class="ac-stat-value">{{ losses_count }}</div><div class="ac-stat-label">Losses</div></div>
+        <div class="ac-stat-card"><div class="ac-stat-icon ac-icon-teal"><i class="fas fa-broadcast-tower"></i></div><div class="ac-stat-value">{{ live_matches }}</div><div class="ac-stat-label">Live Matches</div></div>
     </div>
 
-    <!-- SETTINGS -->
     <div class="ac-section">
-        <div class="ac-section-head">
-            <h3><i class="fas fa-cog"></i> Cricket Settings</h3>
+        <div class="ac-section-head"><h3><i class="fas fa-cog"></i> Cricket Settings</h3></div>
+        <div class="ac-toggle-list">
+            <div class="ac-toggle-row"><div class="ac-toggle-info"><div class="ac-toggle-title">Cricket Betting Enabled</div><div class="ac-toggle-desc">Master switch for cricket markets</div></div><label class="ac-switch"><input type="checkbox" id="s_enabled" {% if settings.cricket_enabled == 'true' %}checked{% endif %}><span class="ac-switch-slider"></span></label></div>
+            <div class="ac-toggle-row"><div class="ac-toggle-info"><div class="ac-toggle-title">Match Winner Market</div><div class="ac-toggle-desc">Enable head-to-head winner bets</div></div><label class="ac-switch"><input type="checkbox" id="s_mw" {% if settings.cricket_match_winner_enabled == 'true' %}checked{% endif %}><span class="ac-switch-slider"></span></label></div>
+            <div class="ac-toggle-row"><div class="ac-toggle-info"><div class="ac-toggle-title">Toss Winner Market</div><div class="ac-toggle-desc">Enable pre-match toss winner bets</div></div><label class="ac-switch"><input type="checkbox" id="s_toss" {% if settings.cricket_toss_winner_enabled == 'true' %}checked{% endif %}><span class="ac-switch-slider"></span></label></div>
+            <div class="ac-toggle-row"><div class="ac-toggle-info"><div class="ac-toggle-title">New User Boost</div><div class="ac-toggle-desc">Improved odds for first 3 bets</div></div><label class="ac-switch"><input type="checkbox" id="s_boost" {% if settings.cricket_new_user_boost == 'true' %}checked{% endif %}><span class="ac-switch-slider"></span></label></div>
+            <div class="ac-toggle-row"><div class="ac-toggle-info"><div class="ac-toggle-title">VIP Penalty</div><div class="ac-toggle-desc">Risk protection for high win-rate accounts</div></div><label class="ac-switch"><input type="checkbox" id="s_vip" {% if settings.cricket_vip_penalty == 'true' %}checked{% endif %}><span class="ac-switch-slider"></span></label></div>
+            <div class="ac-toggle-row sim"><div class="ac-toggle-info"><div class="ac-toggle-title" style="color:#E9D5FF;">Auto-Generated Matches</div><div class="ac-toggle-desc">Keeps match schedule populated when live feed is unavailable</div></div><label class="ac-switch"><input type="checkbox" id="s_sim" {% if settings.get('cricket_use_simulation', 'true') == 'true' %}checked{% endif %}><span class="ac-switch-slider"></span></label></div>
         </div>
-
-        <div style="padding:20px;">
-            <div class="ac-toggle-row">
-                <div class="ac-toggle-info">
-                    <div class="ac-toggle-title">🏏 Cricket Betting Enabled</div>
-                    <div class="ac-toggle-desc">Master switch — enable cricket for all users</div>
-                </div>
-                <label class="ac-switch">
-                    <input type="checkbox" id="s_enabled" {% if settings.cricket_enabled == 'true' %}checked{% endif %}>
-                    <span class="ac-switch-slider"></span>
-                </label>
-            </div>
-            <div class="ac-toggle-row">
-                <div class="ac-toggle-info">
-                    <div class="ac-toggle-title">🎯 Match Winner Market</div>
-                    <div class="ac-toggle-desc">Allow betting on match winner</div>
-                </div>
-                <label class="ac-switch">
-                    <input type="checkbox" id="s_mw" {% if settings.cricket_match_winner_enabled == 'true' %}checked{% endif %}>
-                    <span class="ac-switch-slider"></span>
-                </label>
-            </div>
-            <div class="ac-toggle-row">
-                <div class="ac-toggle-info">
-                    <div class="ac-toggle-title">🎲 Toss Winner Market</div>
-                    <div class="ac-toggle-desc">Allow betting on toss winner</div>
-                </div>
-                <label class="ac-switch">
-                    <input type="checkbox" id="s_toss" {% if settings.cricket_toss_winner_enabled == 'true' %}checked{% endif %}>
-                    <span class="ac-switch-slider"></span>
-                </label>
-            </div>
-            <div class="ac-toggle-row">
-                <div class="ac-toggle-info">
-                    <div class="ac-toggle-title">🎁 New User Boost</div>
-                    <div class="ac-toggle-desc">Better odds for first 3 bets (attracts new users)</div>
-                </div>
-                <label class="ac-switch">
-                    <input type="checkbox" id="s_boost" {% if settings.cricket_new_user_boost == 'true' %}checked{% endif %}>
-                    <span class="ac-switch-slider"></span>
-                </label>
-            </div>
-            <div class="ac-toggle-row">
-                <div class="ac-toggle-info">
-                    <div class="ac-toggle-title">🛡️ VIP Penalty</div>
-                    <div class="ac-toggle-desc">Worse odds for consistent winners (protects house)</div>
-                </div>
-                <label class="ac-switch">
-                    <input type="checkbox" id="s_vip" {% if settings.cricket_vip_penalty == 'true' %}checked{% endif %}>
-                    <span class="ac-switch-slider"></span>
-                </label>
-            </div>
-            <div class="ac-toggle-row" style="background:linear-gradient(135deg,rgba(139,92,246,0.15),rgba(139,92,246,0.05));border:1px solid rgba(139,92,246,0.3);">
-                <div class="ac-toggle-info">
-                    <div class="ac-toggle-title" style="color:#a78bfa;">🎬 Auto-Generated Matches</div>
-                    <div class="ac-toggle-desc">
-                        Shows realistic simulated matches when real API data is limited.<br>
-                        <strong style="color:#c4b5fd;">✅ Users always see matches | ✅ YOU control outcomes | ✅ Guaranteed profit</strong>
-                    </div>
-                </div>
-                <label class="ac-switch">
-                    <input type="checkbox" id="s_sim" {% if settings.get('cricket_use_simulation', 'true') == 'true' %}checked{% endif %}>
-                    <span class="ac-switch-slider"></span>
-                </label>
-            </div>
-        </div>
-
         <div class="ac-settings-grid">
-            <div class="ac-fg">
-                <label>💰 House Margin %</label>
-                <input type="number" id="s_margin" value="{{ settings.cricket_house_margin }}" step="0.5">
-                <div class="help">Recommended: 10-15% (higher = more profit, less user interest)</div>
-            </div>
-            <div class="ac-fg">
-                <label>🎯 Min Bet Amount (₹)</label>
-                <input type="number" id="s_min_bet" value="{{ settings.cricket_min_bet }}">
-                <div class="help">Minimum users can bet</div>
-            </div>
-            <div class="ac-fg">
-                <label>🎯 Max Bet Amount (₹)</label>
-                <input type="number" id="s_max_bet" value="{{ settings.cricket_max_bet }}">
-                <div class="help">Maximum per single bet</div>
-            </div>
-            <div class="ac-fg">
-                <label>📊 Max Per Match Per User (₹)</label>
-                <input type="number" id="s_max_match" value="{{ settings.cricket_max_bet_per_match }}">
-                <div class="help">Total user can bet on one match</div>
-            </div>
-            <div class="ac-fg">
-                <label>⚠️ Max Exposure Per Market (₹)</label>
-                <input type="number" id="s_max_exp" value="{{ settings.cricket_max_exposure_per_market }}">
-                <div class="help">Auto-suspends market if crossed</div>
-            </div>
-            <div class="ac-fg">
-                <label>🏆 Max Daily Win Per User (₹)</label>
-                <input type="number" id="s_max_win" value="{{ settings.cricket_max_daily_win_user }}">
-                <div class="help">Protects against big daily wins</div>
-            </div>
-            <div class="ac-fg">
-                <label>⚡ Refresh Interval (seconds)</label>
-                <input type="number" id="s_refresh" value="{{ settings.cricket_refresh_seconds }}">
-                <div class="help">Recommended: 300-600 (5-10 min) to save API quota</div>
-            </div>
-            <div class="ac-fg">
-                <label>🔑 CricAPI Key</label>
-                <input type="text" id="s_api_key" value="{{ settings.cricket_api_key }}">
-                <div class="help">Your cricapi.com API key</div>
-            </div>
+            <div class="ac-fg"><label>House Margin %</label><input type="number" id="s_margin" value="{{ settings.cricket_house_margin }}" step="0.5"><div class="help">Recommended: 10–15%</div></div>
+            <div class="ac-fg"><label>Min Bet (₹)</label><input type="number" id="s_min_bet" value="{{ settings.cricket_min_bet }}"></div>
+            <div class="ac-fg"><label>Max Bet (₹)</label><input type="number" id="s_max_bet" value="{{ settings.cricket_max_bet }}"></div>
+            <div class="ac-fg"><label>Max Per Match / User (₹)</label><input type="number" id="s_max_match" value="{{ settings.cricket_max_bet_per_match }}"></div>
+            <div class="ac-fg"><label>Max Market Exposure (₹)</label><input type="number" id="s_max_exp" value="{{ settings.cricket_max_exposure_per_market }}"></div>
+            <div class="ac-fg"><label>Max Daily Win / User (₹)</label><input type="number" id="s_max_win" value="{{ settings.cricket_max_daily_win_user }}"></div>
+            <div class="ac-fg"><label>Refresh Interval (sec)</label><input type="number" id="s_refresh" value="{{ settings.cricket_refresh_seconds }}"></div>
+            <div class="ac-fg"><label>CricAPI Key</label><input type="text" id="s_api_key" value="{{ settings.cricket_api_key }}"></div>
         </div>
-
         <div class="ac-save-bar">
-            <button class="ac-save-btn" onclick="saveSettings()"><i class="fas fa-save"></i> Save All Settings</button>
+            <button type="button" class="ac-save-btn" onclick="saveSettings()"><i class="fas fa-save"></i> Save All Settings</button>
         </div>
     </div>
 
-    <!-- ACTIVE MATCHES WITH EXPOSURE -->
     <div class="ac-section">
-        <div class="ac-section-head">
-            <h3><i class="fas fa-broadcast-tower"></i> Active Matches ({{ active_matches|length }})</h3>
-            <a href="/admin/cricket/matches" class="ac-btn">View All Matches</a>
-        </div>
+        <div class="ac-section-head"><h3><i class="fas fa-broadcast-tower"></i> Active Matches ({{ active_matches|length }})</h3><a href="/admin/cricket/matches" class="ac-btn">View All Matches</a></div>
         <div style="overflow-x:auto;">
             <table>
-                <thead>
-                    <tr>
-                        <th>Match</th>
-                        <th>Status</th>
-                        <th>Bets</th>
-                        <th>Volume</th>
-                        <th>Exposure</th>
-                        <th>Bettable</th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
+                <thead><tr><th>Match</th><th>Status</th><th>Bets</th><th>Volume</th><th>Exposure</th><th>Bettable</th><th>Actions</th></tr></thead>
                 <tbody>
-                    {% for m in active_matches %}
-                    <tr>
-                        <td>
-                            <strong>{{ m.team1_short }} vs {{ m.team2_short }}</strong><br>
-                            <small style="color:#94a3b8;">{{ m.match_desc }}</small>
-                        </td>
-                        <td>
-                            {% if m.status == 'live' %}<span class="badge badge-live"><i class="fas fa-circle"></i> LIVE</span>
-                            {% elif m.status == 'upcoming' %}<span class="badge badge-upcoming">UPCOMING</span>
-                            {% else %}<span class="badge badge-completed">COMPLETED</span>{% endif %}
-                        </td>
-                        <td>{{ m.bet_count or 0 }}</td>
-                        <td><strong style="color:#10b981;">₹{{ "%.0f"|format(m.total_bet_amount or 0) }}</strong></td>
-                        <td>
-                            <div>₹{{ "%.0f"|format(m.market_exposure or 0) }}</div>
-                            {% set exp_pct = ((m.market_exposure or 0) / (settings.cricket_max_exposure_per_market|float) * 100) %}
-                            <div class="exposure-bar">
-                                <div class="exposure-fill" style="width:{{ [exp_pct, 100]|min }}%"></div>
-                            </div>
-                        </td>
-                        <td>
-                            {% if m.is_bettable %}<span class="badge badge-won">✓ Active</span>
-                            {% else %}<span class="badge badge-suspended">⏸ Suspended</span>{% endif %}
-                        </td>
-                        <td>
-                            {% if m.is_bettable %}
-                            <button class="ac-act-btn abtn-suspend" onclick="suspendMatch('{{ m.match_id }}')" title="Suspend"><i class="fas fa-pause"></i></button>
-                            {% else %}
-                            <button class="ac-act-btn abtn-resume" onclick="resumeMatch('{{ m.match_id }}')" title="Resume"><i class="fas fa-play"></i></button>
-                            {% endif %}
-                            <button class="ac-act-btn abtn-settle" onclick="openSettleModal('{{ m.match_id }}','{{ m.team1_short }}','{{ m.team2_short }}')"><i class="fas fa-check"></i></button>
-                            <button class="ac-act-btn abtn-refund" onclick="refundMatch('{{ m.match_id }}')"><i class="fas fa-undo"></i></button>
-                        </td>
-                    </tr>
-                    {% endfor %}
-                    {% if not active_matches %}
-                    <tr><td colspan="7" style="text-align:center;padding:40px;color:#64748b;">No active matches. Click "Refresh API" to fetch.</td></tr>
-                    {% endif %}
+                {% for m in active_matches %}
+                <tr>
+                    <td><strong>{{ m.team1_short }} vs {{ m.team2_short }}</strong><br><small style="color:var(--ink-subtle);">{{ m.match_desc }}</small></td>
+                    <td>{% if m.status == 'live' %}<span class="badge badge-live">LIVE</span>{% elif m.status == 'upcoming' %}<span class="badge badge-upcoming">UPCOMING</span>{% else %}<span class="badge badge-completed">COMPLETED</span>{% endif %}</td>
+                    <td>{{ m.bet_count or 0 }}</td>
+                    <td><strong style="color:var(--mint);">₹{{ "%.0f"|format(m.total_bet_amount or 0) }}</strong></td>
+                    <td><div>₹{{ "%.0f"|format(m.market_exposure or 0) }}</div>{% set exp_pct = ((m.market_exposure or 0) / (settings.cricket_max_exposure_per_market|float) * 100) %}<div class="exposure-bar"><div class="exposure-fill" style="width:{{ [exp_pct, 100]|min }}%"></div></div></td>
+                    <td>{% if m.is_bettable %}<span class="badge badge-won">Active</span>{% else %}<span class="badge badge-suspended">Suspended</span>{% endif %}</td>
+                    <td>
+                        {% if m.is_bettable %}<button type="button" class="ac-act-btn abtn-suspend" onclick="suspendMatch('{{ m.match_id }}')" title="Suspend"><i class="fas fa-pause"></i></button>{% else %}<button type="button" class="ac-act-btn abtn-resume" onclick="resumeMatch('{{ m.match_id }}')" title="Resume"><i class="fas fa-play"></i></button>{% endif %}
+                        <button type="button" class="ac-act-btn abtn-settle" onclick="openSettleModal('{{ m.match_id }}','{{ m.team1_short }}','{{ m.team2_short }}')" title="Settle"><i class="fas fa-check"></i></button>
+                        <button type="button" class="ac-act-btn abtn-refund" onclick="refundMatch('{{ m.match_id }}')" title="Refund"><i class="fas fa-undo"></i></button>
+                    </td>
+                </tr>
+                {% endfor %}
+                {% if not active_matches %}<tr><td colspan="7" style="text-align:center;padding:34px;color:var(--ink-subtle);">No active matches. Tap Refresh API above.</td></tr>{% endif %}
                 </tbody>
             </table>
         </div>
     </div>
 
-    <!-- TOP BETTORS -->
     <div class="ac-section">
-        <div class="ac-section-head">
-            <h3><i class="fas fa-crown"></i> Top Cricket Bettors</h3>
-        </div>
+        <div class="ac-section-head"><h3><i class="fas fa-crown"></i> Top Cricket Bettors</h3></div>
         <div style="overflow-x:auto;">
             <table>
-                <thead>
-                    <tr>
-                        <th>Rank</th>
-                        <th>User</th>
-                        <th>Bets</th>
-                        <th>Wagered</th>
-                        <th>Won</th>
-                        <th>Win Rate</th>
-                        <th>Net</th>
-                        <th></th>
-                    </tr>
-                </thead>
+                <thead><tr><th>Rank</th><th>User</th><th>Bets</th><th>Wagered</th><th>Won</th><th>Win Rate</th><th>Net</th><th></th></tr></thead>
                 <tbody>
-                    {% for b in top_bettors %}
-                    <tr>
-                        <td><strong>#{{ loop.index }}</strong></td>
-                        <td><strong>{{ b.username }}</strong></td>
-                        <td>{{ b.bet_count }}</td>
-                        <td>₹{{ "%.0f"|format(b.total_wagered) }}</td>
-                        <td>₹{{ "%.0f"|format(b.total_won) }}</td>
-                        <td>{{ "%.1f"|format((b.wins / b.bet_count * 100) if b.bet_count else 0) }}%</td>
-                        <td>
-                            {% set net = b.total_won - b.total_wagered %}
-                            <strong style="color:{{ '#10b981' if net >= 0 else '#ef4444' }}">₹{{ "%.0f"|format(net) }}</strong>
-                        </td>
-                        <td><a href="/admin/cricket/user/{{ b.id }}" class="ac-act-btn abtn-view"><i class="fas fa-eye"></i></a></td>
-                    </tr>
-                    {% endfor %}
-                    {% if not top_bettors %}
-                    <tr><td colspan="8" style="text-align:center;padding:40px;color:#64748b;">No bets yet</td></tr>
-                    {% endif %}
+                {% for b in top_bettors %}
+                <tr>
+                    <td>#{{ loop.index }}</td><td><strong>{{ b.username }}</strong></td><td>{{ b.bet_count }}</td>
+                    <td>₹{{ "%.0f"|format(b.total_wagered) }}</td><td>₹{{ "%.0f"|format(b.total_won) }}</td>
+                    <td>{{ "%.1f"|format((b.wins / b.bet_count * 100) if b.bet_count else 0) }}%</td>
+                    {% set net = b.total_won - b.total_wagered %}
+                    <td><strong style="color:{{ 'var(--mint)' if net >= 0 else '#FCA5A5' }}">₹{{ "%.0f"|format(net) }}</strong></td>
+                    <td><a href="/admin/cricket/user/{{ b.id }}" class="ac-act-btn abtn-view"><i class="fas fa-eye"></i></a></td>
+                </tr>
+                {% endfor %}
+                {% if not top_bettors %}<tr><td colspan="8" style="text-align:center;padding:34px;color:var(--ink-subtle);">No bets yet</td></tr>{% endif %}
                 </tbody>
             </table>
         </div>
     </div>
 
-    <!-- RECENT BETS -->
     <div class="ac-section">
-        <div class="ac-section-head">
-            <h3><i class="fas fa-history"></i> Recent Bets</h3>
-            <a href="/admin/cricket/bets" class="ac-btn">View All Bets</a>
-        </div>
+        <div class="ac-section-head"><h3><i class="fas fa-history"></i> Recent Bets</h3><a href="/admin/cricket/bets" class="ac-btn">View All Bets</a></div>
         <div style="overflow-x:auto;">
             <table>
-                <thead>
-                    <tr>
-                        <th>ID</th>
-                        <th>User</th>
-                        <th>Match</th>
-                        <th>Market</th>
-                        <th>Selection</th>
-                        <th>Stake</th>
-                        <th>Odds</th>
-                        <th>Status</th>
-                        <th>Placed</th>
-                    </tr>
-                </thead>
+                <thead><tr><th>ID</th><th>User</th><th>Match</th><th>Market</th><th>Selection</th><th>Stake</th><th>Odds</th><th>Status</th><th>Placed</th></tr></thead>
                 <tbody>
-                    {% for b in recent_bets[:20] %}
-                    <tr>
-                        <td><code>#{{ b.id }}</code></td>
-                        <td><strong>{{ b.username }}</strong></td>
-                        <td><small>{{ b.team1 }} vs {{ b.team2 }}</small></td>
-                        <td><small>{{ b.market_type }}</small></td>
-                        <td>{{ b.selection_label or b.selection }}</td>
-                        <td><strong>₹{{ "%.0f"|format(b.amount) }}</strong></td>
-                        <td>{{ "%.2f"|format(b.odds) }}</td>
-                        <td>
-                            {% if b.status == 'won' %}<span class="badge badge-won">WON +₹{{ "%.0f"|format(b.actual_win) }}</span>
-                            {% elif b.status == 'lost' %}<span class="badge badge-lost">LOST</span>
-                            {% elif b.status == 'pending' %}<span class="badge badge-pending">PENDING</span>
-                            {% else %}<span class="badge badge-completed">{{ b.status }}</span>{% endif %}
-                        </td>
-                        <td><small style="color:#94a3b8;">{{ b.placed_at | ist if b.placed_at else 'N/A' }}</small></td>
-                    </tr>
-                    {% endfor %}
-                    {% if not recent_bets %}
-                    <tr><td colspan="9" style="text-align:center;padding:40px;color:#64748b;">No bets yet</td></tr>
-                    {% endif %}
+                {% for b in recent_bets[:20] %}
+                <tr>
+                    <td><code>#{{ b.id }}</code></td><td><strong>{{ b.username }}</strong></td><td><small>{{ b.team1 }} vs {{ b.team2 }}</small></td>
+                    <td><small>{{ b.market_type }}</small></td><td>{{ b.selection_label or b.selection }}</td>
+                    <td><strong>₹{{ "%.0f"|format(b.amount) }}</strong></td><td>{{ "%.2f"|format(b.odds) }}</td>
+                    <td>{% if b.status == 'won' %}<span class="badge badge-won">WON +₹{{ "%.0f"|format(b.actual_win) }}</span>{% elif b.status == 'lost' %}<span class="badge badge-lost">LOST</span>{% elif b.status == 'pending' %}<span class="badge badge-pending">PENDING</span>{% else %}<span class="badge badge-completed">{{ b.status }}</span>{% endif %}</td>
+                    <td><small style="color:var(--ink-subtle);">{{ b.placed_at | ist if b.placed_at else 'N/A' }}</small></td>
+                </tr>
+                {% endfor %}
+                {% if not recent_bets %}<tr><td colspan="9" style="text-align:center;padding:34px;color:var(--ink-subtle);">No bets yet</td></tr>{% endif %}
                 </tbody>
             </table>
         </div>
     </div>
-
 </div>
 
-<!-- SETTLE MODAL -->
 <div id="settleModal" class="modal-ov hidden">
     <div class="modal-box">
-        <div class="modal-hd">
-            <h3><i class="fas fa-check-circle"></i> Manual Settle Match</h3>
-            <button class="modal-close" onclick="closeModal('settleModal')"><i class="fas fa-times"></i></button>
-        </div>
+        <div class="modal-hd"><h3>Manual Settle Match</h3><button type="button" class="modal-close" onclick="closeModal('settleModal')"><i class="fas fa-times"></i></button></div>
         <div class="modal-bd">
             <input type="hidden" id="settleMatchId">
-            <p style="margin-bottom:14px;color:#94a3b8;">Select the winning team to settle all pending bets:</p>
-            <div class="ac-fg">
-                <label>Winner Team (short name)</label>
-                <select id="settleWinner">
-                    <option value="">Select winner...</option>
-                </select>
-            </div>
-            <div style="background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.3);padding:12px;border-radius:8px;margin-top:14px;font-size:12px;color:#fbbf24;">
-                ⚠️ This will settle ALL pending match-winner bets. Winners get paid, losers lose their stake. Cannot be undone!
-            </div>
-            <div style="background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.3);padding:12px;border-radius:8px;margin-top:10px;font-size:12px;color:#10b981;">
-                💡 <strong>Profit Tip:</strong> Choose the team with LESS money bet on it to maximize your profit!
-            </div>
+            <p style="margin-bottom:12px;color:var(--ink-muted);font-size:13px;">Select the winning team to settle pending bets:</p>
+            <div class="ac-fg"><label>Winner Team</label><select id="settleWinner"><option value="">Select winner...</option></select></div>
+            <div style="background:var(--amber-soft);border:1px solid rgba(245,158,11,0.3);padding:11px;border-radius:8px;margin-top:12px;font-size:12px;color:var(--amber);">This immediately settles pending bets and cannot be undone.</div>
         </div>
         <div class="modal-ft">
-            <button class="btn-cancel" onclick="closeModal('settleModal')">Cancel</button>
-            <button class="btn-confirm" onclick="confirmSettle()">Settle Bets</button>
+            <button type="button" class="btn-cancel" onclick="closeModal('settleModal')">Cancel</button>
+            <button type="button" class="btn-confirm" onclick="confirmSettle()">Settle Bets</button>
         </div>
     </div>
 </div>
-
 <div id="toast"></div>
+{% endblock %}
 
+{% block scripts %}
 <script>
 function toast(msg, type) {
     var t = document.getElementById('toast');
-    t.textContent = msg;
-    t.className = type === 'error' ? 'error' : '';
-    t.style.display = 'block';
-    setTimeout(() => t.style.display = 'none', 3500);
+    t.textContent = msg; t.className = type === 'error' ? 'error' : '';
+    t.style.display = 'block'; setTimeout(() => t.style.display = 'none', 3500);
 }
-
 function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
-
 async function saveSettings() {
     var settings = {
         cricket_enabled: document.getElementById('s_enabled').checked ? 'true' : 'false',
@@ -541,88 +274,45 @@ async function saveSettings() {
         cricket_api_key: document.getElementById('s_api_key').value,
     };
     try {
-        var res = await fetch('/admin/api/settings/update', {
-            method:'POST', headers:{'Content-Type':'application/json'},
-            body: JSON.stringify(settings)
-        });
-        var data = await res.json();
-        if (data.success) {
-            toast('✅ Settings saved!');
-            setTimeout(() => location.reload(), 1000);
-        } else {
-            toast(data.message || 'Failed', 'error');
-        }
+        var data = await (await fetch('/admin/api/settings/update', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(settings)})).json();
+        if (data.success) { toast('Settings saved!'); setTimeout(() => location.reload(), 900); }
+        else toast(data.message || 'Failed', 'error');
     } catch(e) { toast('Connection error', 'error'); }
 }
-
 async function forceRefresh() {
-    toast('🔄 Refreshing matches...');
+    toast('Refreshing matches...');
     try {
-        var res = await fetch('/admin/api/cricket/force_refresh', {method:'POST'});
-        var data = await res.json();
-        toast(data.message || 'Done');
-        setTimeout(() => location.reload(), 1500);
+        var data = await (await fetch('/admin/api/cricket/force_refresh', {method:'POST'})).json();
+        toast(data.message || 'Done'); setTimeout(() => location.reload(), 1200);
     } catch(e) { toast('Failed', 'error'); }
 }
-
 async function suspendMatch(id) {
     if (!confirm('Suspend betting on this match?')) return;
-    try {
-        var res = await fetch('/admin/api/cricket/suspend_match/' + id, {method:'POST'});
-        var data = await res.json();
-        toast(data.message || 'Done');
-        setTimeout(() => location.reload(), 800);
-    } catch(e) { toast('Failed', 'error'); }
+    try { var data = await (await fetch('/admin/api/cricket/suspend_match/' + id, {method:'POST'})).json(); toast(data.message || 'Done'); setTimeout(() => location.reload(), 700); } catch(e) { toast('Failed', 'error'); }
 }
-
 async function resumeMatch(id) {
-    try {
-        var res = await fetch('/admin/api/cricket/resume_match/' + id, {method:'POST'});
-        var data = await res.json();
-        toast(data.message || 'Done');
-        setTimeout(() => location.reload(), 800);
-    } catch(e) { toast('Failed', 'error'); }
+    try { var data = await (await fetch('/admin/api/cricket/resume_match/' + id, {method:'POST'})).json(); toast(data.message || 'Done'); setTimeout(() => location.reload(), 700); } catch(e) { toast('Failed', 'error'); }
 }
-
 function openSettleModal(matchId, t1, t2) {
     document.getElementById('settleMatchId').value = matchId;
-    var sel = document.getElementById('settleWinner');
-    sel.innerHTML = '<option value="">Select winner...</option>' +
-        '<option value="'+t1+'">'+t1+' Won</option>' +
-        '<option value="'+t2+'">'+t2+' Won</option>';
+    document.getElementById('settleWinner').innerHTML = '<option value="">Select winner...</option><option value="'+t1+'">'+t1+' Won</option><option value="'+t2+'">'+t2+' Won</option>';
     document.getElementById('settleModal').classList.remove('hidden');
 }
-
 async function confirmSettle() {
-    var matchId = document.getElementById('settleMatchId').value;
-    var winner = document.getElementById('settleWinner').value;
+    var matchId = document.getElementById('settleMatchId').value, winner = document.getElementById('settleWinner').value;
     if (!winner) { toast('Select winner', 'error'); return; }
     if (!confirm('Settle all bets? Winner: ' + winner)) return;
     try {
-        var res = await fetch('/admin/api/cricket/manual_settle/' + matchId, {
-            method:'POST', headers:{'Content-Type':'application/json'},
-            body: JSON.stringify({winner: winner})
-        });
-        var data = await res.json();
-        toast(data.message || 'Done');
-        closeModal('settleModal');
-        setTimeout(() => location.reload(), 1500);
+        var data = await (await fetch('/admin/api/cricket/manual_settle/' + matchId, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({winner: winner})})).json();
+        toast(data.message || 'Done'); closeModal('settleModal'); setTimeout(() => location.reload(), 1200);
     } catch(e) { toast('Failed', 'error'); }
 }
-
 async function refundMatch(id) {
     if (!confirm('Refund ALL pending bets on this match?')) return;
     try {
-        var res = await fetch('/admin/api/cricket/refund_match/' + id, {
-            method:'POST', headers:{'Content-Type':'application/json'},
-            body: JSON.stringify({reason: 'Admin manual refund'})
-        });
-        var data = await res.json();
-        toast(data.message || 'Done');
-        setTimeout(() => location.reload(), 1500);
+        var data = await (await fetch('/admin/api/cricket/refund_match/' + id, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({reason: 'Admin manual refund'})})).json();
+        toast(data.message || 'Done'); setTimeout(() => location.reload(), 1200);
     } catch(e) { toast('Failed', 'error'); }
 }
 </script>
-
-</body>
-</html>
+{% endblock %}

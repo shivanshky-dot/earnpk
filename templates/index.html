@@ -2,20 +2,12 @@
 {% block title %}Dashboard — EarnPK Pro{% endblock %}
 {% block content %}
 
-{% if settings.announcement %}
-<div class="announcement-bar" id="annBar">
-    <i class="fas fa-bullhorn"></i>
-    <span>{{ settings.announcement }}</span>
-    <button onclick="document.getElementById('annBar').remove()"><i class="fas fa-times"></i></button>
-</div>
-{% endif %}
-
 {% if user.bank_blocked %}
 <div class="bank-blocked-banner">
     <i class="fas fa-exclamation-triangle"></i>
     <div>
-        <strong>⚠️ Your Bank is Blocked</strong>
-        <p>Reason: {{ user.bank_block_reason or 'Please contact support' }}</p>
+        <strong>Your Bank Account is Blocked</strong>
+        <p>Reason: {{ user.bank_block_reason or 'Please contact customer support' }}</p>
     </div>
     <a href="{{ settings.support_telegram }}" target="_blank" class="banner-btn">
         <i class="fab fa-telegram"></i> Contact Support
@@ -27,83 +19,87 @@
 
     <aside class="sidebar" id="sidebar">
         <div class="sb-top">
-            <div class="logo-icon sm"><img src="{{ url_for('static', filename='logo.png') }}" alt="Logo"></div>
+            <div class="logo-icon sm"><img src="{{ url_for('static', filename='logo.png') }}" alt="EarnPK Pro"></div>
             <span class="logo-text">EarnPK<span class="logo-pro">Pro</span></span>
-            <button class="sb-close-btn" onclick="closeSidebar()"><i class="fas fa-times"></i></button>
+            <button type="button" class="sb-close-btn" onclick="closeSidebar()" aria-label="Close navigation"><i class="fas fa-times"></i></button>
         </div>
+
         <div class="sb-user-card">
             <div class="sb-avatar">{{ user.username[0].upper() }}</div>
             <div class="sb-user-info">
                 <span class="sb-username">{{ user.username }}</span>
-                <span class="sb-status"><i class="fas fa-circle"></i> Active</span>
+                <span class="sb-status"><i class="fas fa-circle"></i> Verified Active</span>
             </div>
         </div>
+
         <div class="sb-balance-card">
-            <div class="sb-bal-label"><i class="fas fa-wallet"></i> Balance</div>
+            <div class="sb-bal-label"><i class="fas fa-wallet"></i> Available Balance</div>
             <div class="sb-bal-amount">₹<span id="sbBalance">{{ "%.2f"|format(user.balance) }}</span></div>
-            <button class="sb-withdraw-btn" onclick="goToSection('withdraw')">
-                <i class="fas fa-paper-plane"></i> Withdraw
+            <button type="button" class="sb-withdraw-btn" onclick="goToSection('withdraw')">
+                <i class="fas fa-paper-plane"></i> Withdraw Funds
             </button>
         </div>
-        <nav class="sb-nav">
-            <button class="sb-nav-item active" id="nav-home" onclick="goToSection('home')">
-                <i class="fas fa-home"></i><span>Home</span>
+
+        <nav class="sb-nav" aria-label="Primary navigation">
+            <button type="button" class="sb-nav-item active" id="nav-home" onclick="goToSection('home')">
+                <i class="fas fa-home"></i><span>Dashboard</span>
             </button>
-            <button class="sb-nav-item" id="nav-earn" onclick="goToSection('earn')">
-                <i class="fas fa-tasks"></i><span>Earn</span>
+            <button type="button" class="sb-nav-item" id="nav-earn" onclick="goToSection('earn')">
+                <i class="fas fa-tasks"></i><span>Earn Tasks</span>
                 <span class="nav-badge">₹{{ settings.task_reward }}</span>
             </button>
-            
+
             {% if settings.deposit_enabled == 'true' %}
-            <a href="/deposit" class="sb-nav-item deposit-nav" style="text-decoration:none;">
-                <i class="fas fa-plus-circle"></i><span>Deposit</span>
-                <span class="nav-badge deposit-badge">💎 BONUS</span>
+            <a href="/deposit" class="sb-nav-item deposit-nav">
+                <i class="fas fa-plus-circle"></i><span>Add Money</span>
+                <span class="nav-badge deposit-badge">UPI</span>
             </a>
             {% else %}
-            <button class="sb-nav-item locked" onclick="showLockedFeature('Deposits')">
-                <i class="fas fa-plus-circle"></i><span>Deposit</span>
-                <span class="nav-badge locked-badge">🔒 Soon</span>
+            <button type="button" class="sb-nav-item locked" onclick="showLockedFeature('Deposits')">
+                <i class="fas fa-plus-circle"></i><span>Add Money</span>
+                <span class="nav-badge locked-badge">Soon</span>
             </button>
             {% endif %}
-            
+
             {% if settings.cricket_enabled == 'true' %}
-            <a href="/cricket" class="sb-nav-item cricket-nav" style="text-decoration:none;">
-                <span style="font-size:16px;margin-right:2px;">🏏</span><span>Cricket</span>
-                <span class="nav-badge cricket-badge">🔴 LIVE</span>
+            <a href="/cricket" class="sb-nav-item cricket-nav">
+                <i class="fas fa-trophy"></i><span>Live Cricket</span>
+                <span class="nav-badge cricket-badge">LIVE</span>
             </a>
             {% else %}
-            <button class="sb-nav-item locked" onclick="showLockedFeature('Cricket Betting')">
-                <span style="font-size:16px;margin-right:2px;opacity:0.6;">🏏</span><span>Cricket</span>
-                <span class="nav-badge locked-badge">🔒 Soon</span>
+            <button type="button" class="sb-nav-item locked" onclick="showLockedFeature('Cricket Betting')">
+                <i class="fas fa-trophy"></i><span>Live Cricket</span>
+                <span class="nav-badge locked-badge">Soon</span>
             </button>
             {% endif %}
-            
+
             {% if settings.color_game_enabled == 'true' %}
-            <a href="/color-game" class="sb-nav-item special" style="text-decoration:none;">
-                <i class="fas fa-gamepad"></i><span>Color Game</span>
-                <span class="nav-badge hot">🔥 HOT</span>
+            <a href="/color-game" class="sb-nav-item special">
+                <i class="fas fa-bullseye"></i><span>Win Go Color</span>
+                <span class="nav-badge hot">4.5x</span>
             </a>
             {% else %}
-            <button class="sb-nav-item locked" onclick="showLockedFeature('Color Game')">
-                <i class="fas fa-gamepad"></i><span>Color Game</span>
-                <span class="nav-badge locked-badge">🔒 Soon</span>
+            <button type="button" class="sb-nav-item locked" onclick="showLockedFeature('Color Game')">
+                <i class="fas fa-bullseye"></i><span>Win Go Color</span>
+                <span class="nav-badge locked-badge">Soon</span>
             </button>
             {% endif %}
-            
-            <button class="sb-nav-item" id="nav-withdraw" onclick="goToSection('withdraw')">
-                <i class="fas fa-wallet"></i><span>Withdraw</span>
+
+            <button type="button" class="sb-nav-item" id="nav-withdraw" onclick="goToSection('withdraw')">
+                <i class="fas fa-university"></i><span>Withdraw</span>
             </button>
-            <button class="sb-nav-item" id="nav-referral" onclick="goToSection('referral')">
-                <i class="fas fa-users"></i><span>Referral</span>
+            <button type="button" class="sb-nav-item" id="nav-referral" onclick="goToSection('referral')">
+                <i class="fas fa-users"></i><span>Referrals</span>
                 {% if user.total_referrals > 0 %}
                 <span class="nav-count">{{ user.total_referrals }}</span>
                 {% endif %}
             </button>
-            <button class="sb-nav-item" id="nav-history" onclick="goToSection('history')">
+            <button type="button" class="sb-nav-item" id="nav-history" onclick="goToSection('history')">
                 <i class="fas fa-history"></i><span>History</span>
                 <span class="nav-count" id="taskCount">{{ user.tasks_completed }}</span>
             </button>
         </nav>
+
         <div class="sb-footer">
             <a href="{{ settings.support_telegram }}" target="_blank" class="sb-support-btn">
                 <i class="fab fa-telegram"></i> Customer Support
@@ -118,20 +114,28 @@
 
     <div class="main-wrap">
 
-        <header class="topbar premium">
-            <button class="topbar-menu" onclick="openSidebar()"><i class="fas fa-bars"></i></button>
+        {% if settings.announcement %}
+        <div class="announcement-bar" id="annBar">
+            <i class="fas fa-bullhorn"></i>
+            <span>{{ settings.announcement }}</span>
+            <button type="button" onclick="document.getElementById('annBar').remove()" aria-label="Dismiss announcement"><i class="fas fa-times"></i></button>
+        </div>
+        {% endif %}
+
+        <header class="topbar">
+            <button type="button" class="topbar-menu" onclick="openSidebar()" aria-label="Open menu"><i class="fas fa-bars"></i></button>
             <div class="topbar-brand">
-                <div class="logo-icon xs"><img src="{{ url_for('static', filename='logo.png') }}" alt="Logo"></div>
+                <div class="logo-icon xs"><img src="{{ url_for('static', filename='logo.png') }}" alt="EarnPK Pro"></div>
                 <span id="topbarTitle">Dashboard</span>
             </div>
             <div class="topbar-right">
                 {% if settings.deposit_enabled == 'true' %}
-                <button class="topbar-deposit-btn" onclick="window.location.href='/deposit'">
+                <button type="button" class="topbar-deposit-btn" onclick="window.location.href='/deposit'">
                     <i class="fas fa-plus"></i>
-                    <span>Deposit</span>
+                    <span>Add Money</span>
                 </button>
                 {% endif %}
-                <button class="topbar-refresh" onclick="refreshAll()">
+                <button type="button" class="topbar-refresh" onclick="refreshAll()" aria-label="Refresh wallet telemetry">
                     <i class="fas fa-sync-alt" id="refreshIcon"></i>
                 </button>
                 <div class="topbar-balance-pill">
@@ -142,15 +146,15 @@
             </div>
         </header>
 
+        <!-- HOME SECTION -->
         <section class="page-section active" id="sec-home">
             <div class="page-content">
-                
-                <!-- ═══ PREMIUM GREETING ═══ -->
-                <div class="premium-greeting">
+
+                <div class="premium-greeting epk-stagger">
                     <div class="pg-content">
                         <div class="pg-badge">
                             <span class="pg-dot"></span>
-                            <span id="greetingText">Hello!</span>
+                            <span id="greetingText">Welcome back</span>
                         </div>
                         <h1 class="pg-name">{{ user.username }}</h1>
                         <p class="pg-date" id="currentDate"></p>
@@ -158,18 +162,14 @@
                     <div class="pg-avatar-big">{{ user.username[0].upper() }}</div>
                 </div>
 
-                <!-- ═══ ULTRA PREMIUM WALLET CARD ═══ -->
-                <div class="ultra-wallet-card">
-                    <div class="uwc-bg-blob-1"></div>
-                    <div class="uwc-bg-blob-2"></div>
-                    <div class="uwc-shine"></div>
-                    
+                <!-- SOVEREIGN WALLET CARD -->
+                <div class="ultra-wallet-card epk-stagger">
                     <div class="uwc-top">
                         <div class="uwc-label-wrap">
                             <span class="uwc-label">Total Balance</span>
                             <div class="uwc-live-badge">
                                 <span class="uwc-live-dot"></span>
-                                LIVE
+                                LIVE LEDGER
                             </div>
                         </div>
                         <div class="uwc-brand-mini">
@@ -177,15 +177,15 @@
                             <span>SECURED</span>
                         </div>
                     </div>
-                    
+
                     <div class="uwc-amount">
                         <span class="uwc-currency">₹</span>
                         <span class="uwc-value" id="heroBalance">{{ "%.2f"|format(user.balance) }}</span>
                     </div>
-                    
+
                     <div class="uwc-mini-stats">
                         <div class="uwc-mini-stat">
-                            <span class="uwc-mini-icon">💰</span>
+                            <div class="uwc-mini-icon"><i class="fas fa-coins"></i></div>
                             <div>
                                 <div class="uwc-mini-label">Earned</div>
                                 <div class="uwc-mini-val">₹{{ "%.0f"|format(user.total_earned) }}</div>
@@ -193,7 +193,7 @@
                         </div>
                         <div class="uwc-mini-divider"></div>
                         <div class="uwc-mini-stat">
-                            <span class="uwc-mini-icon">✅</span>
+                            <div class="uwc-mini-icon"><i class="fas fa-check-double"></i></div>
                             <div>
                                 <div class="uwc-mini-label">Tasks</div>
                                 <div class="uwc-mini-val">{{ user.tasks_completed }}</div>
@@ -201,141 +201,128 @@
                         </div>
                         <div class="uwc-mini-divider"></div>
                         <div class="uwc-mini-stat">
-                            <span class="uwc-mini-icon">📤</span>
+                            <div class="uwc-mini-icon"><i class="fas fa-arrow-up"></i></div>
                             <div>
                                 <div class="uwc-mini-label">Withdrawn</div>
                                 <div class="uwc-mini-val">₹{{ "%.0f"|format(user.total_withdrawn or 0) }}</div>
                             </div>
                         </div>
                     </div>
-                    
+
                     <div class="uwc-actions">
                         {% if settings.deposit_enabled == 'true' %}
-                        <button class="uwc-btn deposit-primary" onclick="window.location.href='/deposit'">
-                            <div class="uwc-btn-icon">
-                                <i class="fas fa-plus-circle"></i>
-                            </div>
+                        <button type="button" class="uwc-btn deposit-primary" onclick="window.location.href='/deposit'">
+                            <div class="uwc-btn-icon"><i class="fas fa-plus-circle"></i></div>
                             <div class="uwc-btn-content">
                                 <span class="uwc-btn-title">Add Money</span>
-                                <span class="uwc-btn-sub">Instant UPI</span>
+                                <span class="uwc-btn-sub">Instant UPI QR</span>
                             </div>
                             <div class="uwc-btn-arrow"><i class="fas fa-arrow-right"></i></div>
                         </button>
                         {% endif %}
-                        <button class="uwc-btn withdraw-primary" onclick="goToSection('withdraw')">
-                            <div class="uwc-btn-icon">
-                                <i class="fas fa-paper-plane"></i>
-                            </div>
+                        <button type="button" class="uwc-btn withdraw-primary" onclick="goToSection('withdraw')">
+                            <div class="uwc-btn-icon"><i class="fas fa-paper-plane"></i></div>
                             <div class="uwc-btn-content">
                                 <span class="uwc-btn-title">Withdraw</span>
-                                <span class="uwc-btn-sub">To Bank</span>
+                                <span class="uwc-btn-sub">Direct Bank</span>
                             </div>
                             <div class="uwc-btn-arrow"><i class="fas fa-arrow-right"></i></div>
                         </button>
                     </div>
                 </div>
 
-                <!-- ═══ MEGA DEPOSIT PROMOTION ═══ -->
                 {% if settings.deposit_enabled == 'true' %}
-                <div class="mega-deposit-card" onclick="window.location.href='/deposit'">
-                    <div class="mdc-glow"></div>
+                <div class="mega-deposit-card epk-stagger" onclick="window.location.href='/deposit'">
                     <div class="mdc-left">
                         <div class="mdc-header">
-                            <span class="mdc-emoji">💎</span>
+                            <div class="mdc-emoji"><i class="fas fa-bolt"></i></div>
                             <div>
-                                <div class="mdc-tag">EXCLUSIVE OFFER</div>
-                                <h3 class="mdc-title">Deposit & Play Now!</h3>
+                                <div class="mdc-tag">Instant UPI Gateway</div>
+                                <h3 class="mdc-title">Top Up Wallet Balance</h3>
                             </div>
                         </div>
-                        <p class="mdc-desc">Fast UPI deposit — Start winning big on Cricket & Color Game</p>
+                        <p class="mdc-desc">Add funds seamlessly via UPI QR or UTR reference for Cricket and Win Go markets.</p>
                         <div class="mdc-features">
-                            <span class="mdc-feat"><i class="fas fa-bolt"></i> Instant</span>
-                            <span class="mdc-feat"><i class="fas fa-shield-alt"></i> Secure</span>
-                            <span class="mdc-feat"><i class="fas fa-percentage"></i> Zero Fees</span>
+                            <span class="mdc-feat"><i class="fas fa-bolt"></i> Instant QR</span>
+                            <span class="mdc-feat"><i class="fas fa-shield-alt"></i> UTR Verified</span>
+                            <span class="mdc-feat"><i class="fas fa-check"></i> Zero Fees</span>
                         </div>
                     </div>
                     <div class="mdc-right">
                         <div class="mdc-cta">
-                            <span>DEPOSIT NOW</span>
+                            <span>DEPOSIT</span>
                             <i class="fas fa-arrow-right"></i>
                         </div>
                     </div>
                 </div>
                 {% endif %}
 
-                <!-- ═══ 🏏 MEGA CRICKET HERO BANNER ═══ -->
                 {% if settings.cricket_enabled == 'true' %}
-                <div class="mega-cricket-banner" onclick="window.location.href='/cricket'">
-                    <div class="mcb-bg-pattern"></div>
-                    <div class="mcb-glow-1"></div>
-                    <div class="mcb-glow-2"></div>
-                    <div class="mcb-shine"></div>
-                    
+                <div class="mega-cricket-banner epk-stagger" onclick="window.location.href='/cricket'">
                     <div class="mcb-content">
                         <div class="mcb-top-row">
                             <div class="mcb-live-badge">
                                 <span class="mcb-live-dot"></span>
-                                <span>LIVE NOW</span>
+                                <span>LIVE CRICKET DESK</span>
                             </div>
                             <div class="mcb-viewers">
-                                <i class="fas fa-eye"></i>
-                                <span>24.5K watching</span>
+                                <i class="fas fa-signal"></i>
+                                <span>Real-Time Odds</span>
                             </div>
                         </div>
-                        
+
                         <div class="mcb-main">
                             <div class="mcb-left">
-                                <div class="mcb-cricket-icon">🏏</div>
+                                <div class="mcb-cricket-icon"><i class="fas fa-trophy"></i></div>
                                 <div class="mcb-text">
-                                    <div class="mcb-tag">LIVE CRICKET BETTING</div>
+                                    <div class="mcb-tag">Match &amp; Toss Markets</div>
                                     <h2 class="mcb-title">Bet on Live Matches</h2>
-                                    <p class="mcb-desc">Real-time odds • Win up to <strong>15x</strong> your bet</p>
+                                    <p class="mcb-desc">Live score updates, crisp odds, and automated payouts.</p>
                                 </div>
                             </div>
-                            
+
                             <div class="mcb-right">
                                 <div class="mcb-stats-mini">
                                     <div class="mcb-stat">
-                                        <span class="mcb-stat-num">6</span>
+                                        <span class="mcb-stat-num">--</span>
                                         <span class="mcb-stat-lbl">Live</span>
                                     </div>
                                     <div class="mcb-stat">
-                                        <span class="mcb-stat-num">15</span>
+                                        <span class="mcb-stat-num">--</span>
                                         <span class="mcb-stat-lbl">Upcoming</span>
                                     </div>
                                 </div>
                             </div>
                         </div>
-                        
+
                         <div class="mcb-bottom">
                             <div class="mcb-features-row">
-                                <span class="mcb-feat">⚡ Live Scores</span>
-                                <span class="mcb-feat">🎯 Match Winner</span>
-                                <span class="mcb-feat">🏆 Toss Bet</span>
-                                <span class="mcb-feat">💰 Instant Payout</span>
+                                <span class="mcb-feat"><i class="fas fa-bolt"></i> Live Scores</span>
+                                <span class="mcb-feat"><i class="fas fa-crosshairs"></i> Match Winner</span>
+                                <span class="mcb-feat"><i class="fas fa-coins"></i> Toss Market</span>
                             </div>
-                            <button class="mcb-cta-btn">
-                                <span>🔥 BET NOW</span>
+                            <button type="button" class="mcb-cta-btn">
+                                <span>OPEN MARKETS</span>
                                 <i class="fas fa-arrow-right"></i>
                             </button>
                         </div>
                     </div>
                 </div>
                 {% else %}
-                <div class="mega-cricket-banner locked" onclick="showLockedFeature('Cricket Betting')">
+                <div class="mega-cricket-banner locked epk-stagger" onclick="showLockedFeature('Cricket Betting')">
                     <div class="mcb-content">
                         <div class="mcb-top-row">
                             <div class="mcb-live-badge locked-badge-cric">
-                                <span>🔒 COMING SOON</span>
+                                <span><i class="fas fa-lock"></i> COMING SOON</span>
                             </div>
                         </div>
                         <div class="mcb-main">
                             <div class="mcb-left">
-                                <div class="mcb-cricket-icon" style="opacity:0.6;">🏏</div>
+                                <div class="mcb-cricket-icon" style="opacity:0.55;"><i class="fas fa-trophy"></i></div>
                                 <div class="mcb-text">
-                                    <div class="mcb-tag">LIVE CRICKET BETTING</div>
-                                    <h2 class="mcb-title">Coming Very Soon</h2>
-                                    <p class="mcb-desc">Get ready to bet on live cricket matches!</p>
+                                    <div class="mcb-tag">Live Cricket Markets</div>
+                                    <h2 class="mcb-title">Matches Opening Soon</h2>
+                                    <p class="mcb-desc">Live cricket markets are currently paused by admin.</p>
                                 </div>
                             </div>
                         </div>
@@ -343,76 +330,68 @@
                 </div>
                 {% endif %}
 
-                <!-- ═══ QUICK ACTION GRID ═══ -->
+                <!-- QUICK ACTIONS -->
                 <div class="quick-actions-grid">
                     <div class="qa-card qa-tasks" onclick="goToSection('earn')">
                         <div class="qa-icon-wrap">
-                            <div class="qa-icon-bg"></div>
-                            <span class="qa-emoji">📱</span>
+                            <span class="qa-emoji"><i class="fas fa-mobile-alt"></i></span>
                         </div>
                         <div class="qa-info">
                             <div class="qa-title">Earn ₹{{ settings.task_reward }}</div>
-                            <div class="qa-sub">Per Task</div>
+                            <div class="qa-sub">Per verified task</div>
                         </div>
                         <i class="fas fa-chevron-right qa-arrow"></i>
                     </div>
-                    
+
                     {% if settings.cricket_enabled == 'true' %}
                     <div class="qa-card qa-cricket" onclick="window.location.href='/cricket'">
                         <div class="qa-icon-wrap">
-                            <div class="qa-icon-bg"></div>
-                            <span class="qa-emoji">🏏</span>
+                            <span class="qa-emoji"><i class="fas fa-trophy"></i></span>
                             <span class="qa-live-tag">LIVE</span>
                         </div>
                         <div class="qa-info">
                             <div class="qa-title">Live Cricket</div>
-                            <div class="qa-sub">Bet & Win 15x</div>
+                            <div class="qa-sub">Match &amp; toss odds</div>
                         </div>
                         <i class="fas fa-chevron-right qa-arrow"></i>
                     </div>
                     {% endif %}
-                    
+
                     {% if settings.color_game_enabled == 'true' %}
                     <div class="qa-card qa-color" onclick="window.location.href='/color-game'">
                         <div class="qa-icon-wrap">
-                            <div class="qa-icon-bg"></div>
-                            <span class="qa-emoji">🎮</span>
-                            <span class="qa-live-tag hot">HOT</span>
+                            <span class="qa-emoji"><i class="fas fa-bullseye"></i></span>
+                            <span class="qa-live-tag hot">4.5X</span>
                         </div>
                         <div class="qa-info">
-                            <div class="qa-title">Color Game</div>
-                            <div class="qa-sub">Win 4.5x</div>
+                            <div class="qa-title">Win Go Color</div>
+                            <div class="qa-sub">60s &amp; 3m rounds</div>
                         </div>
                         <i class="fas fa-chevron-right qa-arrow"></i>
                     </div>
                     {% endif %}
-                    
+
                     <div class="qa-card qa-refer" onclick="goToSection('referral')">
                         <div class="qa-icon-wrap">
-                            <div class="qa-icon-bg"></div>
-                            <span class="qa-emoji">🎁</span>
+                            <span class="qa-emoji"><i class="fas fa-gift"></i></span>
                         </div>
                         <div class="qa-info">
                             <div class="qa-title">Refer Friends</div>
-                            <div class="qa-sub">₹{{ settings.referral_signup_bonus }} bonus</div>
+                            <div class="qa-sub">₹{{ settings.referral_signup_bonus }} bonus each</div>
                         </div>
                         <i class="fas fa-chevron-right qa-arrow"></i>
                     </div>
                 </div>
 
-                <!-- ═══ DAILY CLAIM (PREMIUM) ═══ -->
+                <!-- DAILY PASSIVE CLAIM -->
                 {% if settings.daily_reward_enabled == 'true' and user.tasks_completed > 0 %}
                 <div class="premium-daily-card" id="dailyClaimCard">
-                    <div class="pdc-shine"></div>
                     <div class="pdc-left">
                         <div class="pdc-icon-container">
-                            <div class="pdc-icon-glow"></div>
-                            <div class="pdc-icon">
-                                <i class="fas fa-coins"></i>
-                            </div>
+                            <div class="pdc-icon"><i class="fas fa-coins"></i></div>
                         </div>
                         <div class="pdc-info">
-                            <div class="pdc-label">DAILY PASSIVE INCOME</div>
+                            <div class="pdc-label">Daily Passive Yield</div>
                             <div class="pdc-amount">₹<span id="dcAmount">{{ "%.2f"|format(user.tasks_completed * settings.daily_reward_rate|float) }}</span></div>
                             <div class="pdc-sub">
                                 <span id="dcNumbers">{{ user.tasks_completed }}</span> tasks × ₹<span id="dcRate">{{ settings.daily_reward_rate }}</span>/day
@@ -421,14 +400,13 @@
                     </div>
                     <div class="pdc-right">
                         {% if daily_info.can_claim %}
-                        <button class="pdc-claim-btn ready" id="claimDailyBtn" onclick="doClaimDaily()">
-                            <span class="pdc-claim-glow"></span>
+                        <button type="button" class="pdc-claim-btn ready" id="claimDailyBtn" onclick="doClaimDaily()">
                             <i class="fas fa-hand-holding-usd"></i>
-                            <span>CLAIM ₹{{ "%.0f"|format(daily_info.claimable) }}</span>
+                            <span>Claim ₹{{ "%.0f"|format(daily_info.claimable) }}</span>
                         </button>
                         {% else %}
                         <div class="pdc-timer">
-                            <div class="pdc-timer-label">Next in</div>
+                            <div class="pdc-timer-label">Next Claim In</div>
                             <div class="pdc-timer-value" id="dcTimer">--:--:--</div>
                         </div>
                         {% endif %}
@@ -436,18 +414,18 @@
                 </div>
                 {% endif %}
 
-                <!-- ═══ REFERRAL PREMIUM CARD ═══ -->
+                <!-- REFERRAL SUMMARY CARD -->
                 {% if settings.referral_enabled == 'true' %}
                 <div class="premium-referral-card">
                     <div class="prc-header">
-                        <div class="prc-icon"><i class="fas fa-gift"></i></div>
+                        <div class="prc-icon"><i class="fas fa-share-alt"></i></div>
                         <div>
-                            <div class="prc-title">Refer & Earn</div>
-                            <div class="prc-sub">Get ₹{{ settings.referral_signup_bonus }} per friend</div>
+                            <div class="prc-title">Refer &amp; Earn Program</div>
+                            <div class="prc-sub">Receive ₹{{ settings.referral_signup_bonus }} bonus plus {{ settings.referral_commission_pct }}% task commission</div>
                         </div>
                     </div>
                     <div class="prc-code-container">
-                        <div class="prc-code-label">Your Code</div>
+                        <div class="prc-code-label">Your Referral Code</div>
                         <div class="prc-code" id="homeRefCode">{{ user.referral_code or 'Loading...' }}</div>
                     </div>
                     <div class="prc-stats-row">
@@ -455,7 +433,7 @@
                             <i class="fas fa-user-friends"></i>
                             <div>
                                 <span class="prc-stat-num" id="homeRefCount">{{ user.total_referrals or 0 }}</span>
-                                <span class="prc-stat-lbl">Friends</span>
+                                <span class="prc-stat-lbl">Invited</span>
                             </div>
                         </div>
                         <div class="prc-stat">
@@ -467,17 +445,17 @@
                         </div>
                     </div>
                     <div class="prc-actions">
-                        <button class="prc-btn copy" onclick="copyRefCodeHome()">
-                            <i class="fas fa-copy"></i> Copy
+                        <button type="button" class="prc-btn copy" onclick="copyRefCodeHome()">
+                            <i class="fas fa-copy"></i> Copy Code
                         </button>
-                        <button class="prc-btn share" onclick="shareRefLink()">
-                            <i class="fas fa-share-alt"></i> Share
+                        <button type="button" class="prc-btn share" onclick="shareRefLink()">
+                            <i class="fas fa-share-alt"></i> Share Link
                         </button>
                     </div>
                 </div>
                 {% endif %}
 
-                <!-- ═══ STATS CARDS ═══ -->
+                <!-- SUMMARY TELEMETRY GRID -->
                 <div class="premium-stats-grid">
                     <div class="ps-card ps-emerald">
                         <div class="ps-icon"><i class="fas fa-rupee-sign"></i></div>
@@ -497,11 +475,11 @@
                     <div class="ps-card ps-amber">
                         <div class="ps-icon"><i class="fas fa-coins"></i></div>
                         <div class="ps-value">₹<span id="scDailyEarn">{{ "%.0f"|format(user.tasks_completed * settings.daily_reward_rate|float) }}</span></div>
-                        <div class="ps-label">Daily Income</div>
+                        <div class="ps-label">Daily Yield</div>
                     </div>
                 </div>
 
-                <!-- ═══ PROGRESS BAR ═══ -->
+                <!-- WITHDRAWAL THRESHOLD PROGRESS -->
                 <div class="premium-progress-card">
                     <div class="ppc-header">
                         <div>
@@ -509,7 +487,7 @@
                                 <i class="fas fa-bullseye"></i>
                                 Withdrawal Progress
                             </div>
-                            <div class="ppc-sub">Reach ₹{{ settings.min_withdrawal }} to withdraw</div>
+                            <div class="ppc-sub">Minimum threshold ₹{{ settings.min_withdrawal }}</div>
                         </div>
                         <div class="ppc-amount" id="pcAmount">
                             ₹{{ "%.0f"|format(user.balance) }} <span>/ ₹{{ settings.min_withdrawal }}</span>
@@ -518,49 +496,45 @@
                     <div class="ppc-bar">
                         {% set pct = (user.balance / settings.min_withdrawal|float * 100) %}
                         {% if pct > 100 %}{% set pct = 100 %}{% endif %}
-                        <div class="ppc-fill" style="width:{{ pct }}%">
-                            <div class="ppc-fill-shine"></div>
-                        </div>
+                        <div class="ppc-fill" style="width:{{ pct }}%"></div>
                     </div>
                     <div class="ppc-footer">
                         {% if user.balance >= settings.min_withdrawal|float %}
-                        <span class="ppc-msg success">🎉 You can withdraw now!</span>
-                        <button class="ppc-btn" onclick="goToSection('withdraw')">
+                        <span class="ppc-msg success">Threshold reached — ready to withdraw</span>
+                        <button type="button" class="ppc-btn" onclick="goToSection('withdraw')">
                             Withdraw <i class="fas fa-arrow-right"></i>
                         </button>
                         {% else %}
-                        <span class="ppc-msg">Complete more tasks to unlock withdrawal</span>
-                        <button class="ppc-btn" onclick="goToSection('earn')">
+                        <span class="ppc-msg">Complete tasks to unlock bank withdrawal</span>
+                        <button type="button" class="ppc-btn" onclick="goToSection('earn')">
                             Earn Now <i class="fas fa-arrow-right"></i>
                         </button>
                         {% endif %}
                     </div>
                 </div>
 
-                <!-- ═══ RECENT ACTIVITY ═══ -->
+                <!-- RECENT ACTIVITY -->
                 <div class="premium-section-title">
                     <div>
                         <h3><i class="fas fa-history"></i> Recent Activity</h3>
-                        <p>Your latest transactions</p>
+                        <p>Latest verified task completions</p>
                     </div>
-                    <button class="pst-btn" onclick="goToSection('history')">
+                    <button type="button" class="pst-btn" onclick="goToSection('history')">
                         View All <i class="fas fa-arrow-right"></i>
                     </button>
                 </div>
-                
+
                 <div class="premium-activity-list">
                     {% if tasks %}
                         {% for task in tasks[:5] %}
                         <div class="pal-item">
-                            <div class="pal-icon">
-                                <i class="fas fa-check"></i>
-                            </div>
+                            <div class="pal-icon"><i class="fas fa-check"></i></div>
                             <div class="pal-info">
-                                <div class="pal-title">Task Completed</div>
+                                <div class="pal-title">Task Verified</div>
                                 <div class="pal-meta">
-                                    <i class="fas fa-mobile-alt"></i> {{ task.mobile }}
+                                    <span class="mono"><i class="fas fa-mobile-alt"></i> {{ task.mobile }}</span>
                                     <span class="pal-dot">•</span>
-                                    <i class="fas fa-clock"></i> {% if task.created_at %}{{ task.created_at | ist }}{% else %}N/A{% endif %}
+                                    <span><i class="fas fa-clock"></i> {% if task.created_at %}{{ task.created_at | ist }}{% else %}N/A{% endif %}</span>
                                 </div>
                             </div>
                             <div class="pal-amount">+₹{{ "%.0f"|format(task.earned) }}</div>
@@ -568,17 +542,16 @@
                         {% endfor %}
                     {% else %}
                         <div class="premium-empty">
-                            <div class="pe-icon">
-                                <i class="fas fa-tasks"></i>
-                            </div>
+                            <div class="pe-icon"><i class="fas fa-tasks"></i></div>
                             <h4>No Activity Yet</h4>
-                            <p>Complete your first task and earn ₹{{ settings.task_reward }} instantly!</p>
-                            <button class="pe-btn" onclick="goToSection('earn')">
-                                <i class="fas fa-play"></i> Start Earning
+                            <p>Complete your first task and earn ₹{{ settings.task_reward }} instantly.</p>
+                            <button type="button" class="pe-btn" onclick="goToSection('earn')">
+                                <i class="fas fa-play"></i> Start First Task
                             </button>
                         </div>
                     {% endif %}
                 </div>
+
             </div>
         </section>
 
@@ -587,13 +560,13 @@
             <div class="page-content">
                 <div class="section-header">
                     <h2><i class="fas fa-tasks"></i> Earn Money</h2>
-                    <p>Complete all steps to earn ₹{{ settings.task_reward }}</p>
+                    <p>Follow the 4 verification stages sequentially to earn ₹{{ settings.task_reward }}</p>
                 </div>
 
                 <div class="earn-banner">
                     <div class="eb-left">
                         <div class="eb-reward">₹{{ settings.task_reward }}</div>
-                        <div class="eb-desc">Per task reward</div>
+                        <div class="eb-desc">Instant payout per verified mobile</div>
                     </div>
                     <div class="eb-steps">
                         <div class="eb-step"><span>1</span> Mobile</div>
@@ -602,25 +575,25 @@
                         <i class="fas fa-chevron-right"></i>
                         <div class="eb-step"><span>3</span> Secure</div>
                         <i class="fas fa-chevron-right"></i>
-                        <div class="eb-step"><span>4</span> Earn!</div>
+                        <div class="eb-step"><span>4</span> Claim</div>
                     </div>
                 </div>
 
                 <div class="task-card active" id="tc1">
                     <div class="tc-header">
                         <div class="tc-step-badge active" id="tcb1"><i class="fas fa-mobile-alt"></i></div>
-                        <div class="tc-title-wrap"><h3>Step 1: Enter Mobile</h3><p>We'll send OTP to verify</p></div>
+                        <div class="tc-title-wrap"><h3>Step 1: Enter Mobile Number</h3><p>Dispatch verification OTP</p></div>
                         <div class="tc-status" id="tc1Status"></div>
                     </div>
                     <div class="tc-body">
                         <div class="field-group">
-                            <label class="field-label">Mobile Number</label>
+                            <label class="field-label" for="mobileInput">Mobile Number</label>
                             <div class="mobile-input-wrap">
                                 <div class="mobile-prefix">+91</div>
-                                <input type="tel" id="mobileInput" class="field-input mobile" placeholder="10-digit number" maxlength="10" oninput="this.value=this.value.replace(/\D/g,'')">
+                                <input type="tel" id="mobileInput" class="field-input mobile" placeholder="10-digit mobile number" maxlength="10" oninput="this.value=this.value.replace(/\D/g,'')">
                             </div>
                         </div>
-                        <button class="btn-main" id="sendOTPBtn" onclick="doSendOTP()"><i class="fas fa-paper-plane"></i> Send OTP</button>
+                        <button type="button" class="btn-main" id="sendOTPBtn" onclick="doSendOTP()"><i class="fas fa-paper-plane"></i> Send OTP</button>
                         <div id="timer1Box" class="otp-timer-box hidden">
                             <i class="fas fa-clock"></i> <span>Resend OTP in <strong id="timer1">60</strong>s</span>
                         </div>
@@ -630,49 +603,49 @@
                 <div class="task-card locked" id="tc2">
                     <div class="tc-header">
                         <div class="tc-step-badge" id="tcb2"><i class="fas fa-shield-alt"></i></div>
-                        <div class="tc-title-wrap"><h3>Step 2: Verify Account</h3><p id="step2Desc">Enter OTP</p></div>
+                        <div class="tc-title-wrap"><h3>Step 2: Verify Account</h3><p id="step2Desc">Enter received OTP code</p></div>
                         <div class="tc-status" id="tc2Status"></div>
                     </div>
                     <div class="tc-body">
                         <div class="field-group">
-                            <label class="field-label">OTP Code</label>
+                            <label class="field-label" for="otpInput">OTP Code</label>
                             <div class="field-wrap">
                                 <i class="fas fa-key field-icon"></i>
-                                <input type="number" id="otpInput" class="field-input" placeholder="Enter OTP" maxlength="6">
+                                <input type="number" id="otpInput" class="field-input mono" placeholder="Enter OTP" maxlength="6">
                             </div>
                         </div>
                         <input type="hidden" id="taskPassword" value="">
                         <input type="hidden" id="isAlreadyReg" value="false">
-                        <button class="btn-main green" id="verifyOTPBtn" onclick="doVerifyOTP()"><i class="fas fa-check-circle"></i> Verify</button>
+                        <button type="button" class="btn-main green" id="verifyOTPBtn" onclick="doVerifyOTP()"><i class="fas fa-check-circle"></i> Verify OTP</button>
                     </div>
                 </div>
 
                 <div class="task-card locked" id="tc3">
                     <div class="tc-header">
                         <div class="tc-step-badge" id="tcb3"><i class="fas fa-lock"></i></div>
-                        <div class="tc-title-wrap"><h3>Step 3: Secure Account</h3><p>Get OTP for security</p></div>
+                        <div class="tc-title-wrap"><h3>Step 3: Secure Account</h3><p>Bind security verification OTP</p></div>
                         <div class="tc-status" id="tc3Status"></div>
                     </div>
                     <div class="tc-body">
                         <div id="step3Send">
                             <div class="earn-ready-card">
                                 <div class="erc-icon"><i class="fas fa-shield-alt"></i></div>
-                                <div class="erc-text"><strong>🔒 Account Security</strong><span>Get OTP to secure</span></div>
+                                <div class="erc-text"><strong>Account Security Check</strong><span>Request security OTP to proceed</span></div>
                             </div>
-                            <button class="btn-main" id="sendStep3OTPBtn" onclick="doSendStep3OTP()"><i class="fas fa-paper-plane"></i> Get OTP</button>
+                            <button type="button" class="btn-main" id="sendStep3OTPBtn" onclick="doSendStep3OTP()"><i class="fas fa-paper-plane"></i> Get OTP</button>
                             <div id="timer3Box" class="otp-timer-box hidden">
                                 <i class="fas fa-clock"></i> <span>Resend in <strong id="timer3">60</strong>s</span>
                             </div>
                         </div>
                         <div id="step3Verify" class="hidden">
                             <div class="field-group">
-                                <label class="field-label">Security OTP</label>
+                                <label class="field-label" for="step3OTPInput">Security OTP</label>
                                 <div class="field-wrap">
                                     <i class="fas fa-key field-icon"></i>
-                                    <input type="number" id="step3OTPInput" class="field-input" placeholder="Enter OTP" maxlength="6">
+                                    <input type="number" id="step3OTPInput" class="field-input mono" placeholder="Enter OTP" maxlength="6">
                                 </div>
                             </div>
-                            <button class="btn-main green" id="verifyStep3Btn" onclick="doVerifyStep3()"><i class="fas fa-check-circle"></i> Secure</button>
+                            <button type="button" class="btn-main green" id="verifyStep3Btn" onclick="doVerifyStep3()"><i class="fas fa-check-circle"></i> Verify &amp; Secure</button>
                         </div>
                     </div>
                 </div>
@@ -680,36 +653,36 @@
                 <div class="task-card locked" id="tc4">
                     <div class="tc-header">
                         <div class="tc-step-badge" id="tcb4"><i class="fas fa-rupee-sign"></i></div>
-                        <div class="tc-title-wrap"><h3>Step 4: Claim Reward</h3><p>Final OTP for ₹{{ settings.task_reward }}</p></div>
+                        <div class="tc-title-wrap"><h3>Step 4: Claim Reward</h3><p>Final confirmation for ₹{{ settings.task_reward }}</p></div>
                         <div class="tc-status" id="tc4Status"></div>
                     </div>
                     <div class="tc-body">
                         <div id="step4Send">
                             <div class="earn-ready-card">
                                 <div class="erc-icon"><i class="fas fa-gift"></i></div>
-                                <div class="erc-text"><strong>🎁 Almost There!</strong><span>Get final OTP</span></div>
+                                <div class="erc-text"><strong>Final Verification Ready</strong><span>Request your final claim OTP</span></div>
                             </div>
-                            <button class="btn-main" id="sendStep4OTPBtn" onclick="doSendStep4OTP()"><i class="fas fa-paper-plane"></i> Get Final OTP</button>
+                            <button type="button" class="btn-main" id="sendStep4OTPBtn" onclick="doSendStep4OTP()"><i class="fas fa-paper-plane"></i> Get Final OTP</button>
                             <div id="timer4Box" class="otp-timer-box hidden">
                                 <i class="fas fa-clock"></i> <span>Resend in <strong id="timer4">60</strong>s</span>
                             </div>
                         </div>
                         <div id="step4Verify" class="hidden">
                             <div class="field-group">
-                                <label class="field-label">Final OTP</label>
+                                <label class="field-label" for="step4OTPInput">Final OTP</label>
                                 <div class="field-wrap">
                                     <i class="fas fa-key field-icon"></i>
-                                    <input type="number" id="step4OTPInput" class="field-input" placeholder="Enter OTP" maxlength="6">
+                                    <input type="number" id="step4OTPInput" class="field-input mono" placeholder="Enter OTP" maxlength="6">
                                 </div>
                             </div>
-                            <button class="btn-main" id="claimBtn" onclick="doClaimReward()"><i class="fas fa-rupee-sign"></i> Claim ₹{{ settings.task_reward }}</button>
+                            <button type="button" class="btn-main" id="claimBtn" onclick="doClaimReward()"><i class="fas fa-rupee-sign"></i> Claim ₹{{ settings.task_reward }}</button>
                         </div>
                     </div>
                 </div>
 
                 <div id="newTaskBtn" class="hidden">
-                    <button class="btn-new-task" onclick="resetTaskFlow()">
-                        <i class="fas fa-plus-circle"></i> Start New Task — Earn Another ₹{{ settings.task_reward }}
+                    <button type="button" class="btn-new-task" onclick="resetTaskFlow()">
+                        <i class="fas fa-plus-circle"></i> Start Another Task — Earn ₹{{ settings.task_reward }}
                     </button>
                 </div>
             </div>
@@ -719,13 +692,13 @@
         <section class="page-section" id="sec-withdraw">
             <div class="page-content">
                 <div class="section-header">
-                    <h2><i class="fas fa-wallet"></i> Withdraw Funds</h2>
-                    <p>Transfer earnings to your Bank Account</p>
+                    <h2><i class="fas fa-university"></i> Withdraw Funds</h2>
+                    <p>Transfer wallet earnings directly to your bank account</p>
                 </div>
 
                 <div class="withdraw-balance-card">
                     <div class="wbc-top">
-                        <div class="wbc-label">💰 Available Balance</div>
+                        <div class="wbc-label">Available For Withdrawal</div>
                         <div class="wbc-amount">₹<span id="wBalance">{{ "%.2f"|format(user.balance) }}</span></div>
                     </div>
                     <div class="wbc-stats">
@@ -750,8 +723,8 @@
                 <div class="withdraw-notice danger">
                     <div class="wn-icon"><i class="fas fa-ban"></i></div>
                     <div class="wn-content">
-                        <strong>🚫 Bank Blocked</strong>
-                        <p>{{ user.bank_block_reason or 'Contact support to unblock' }}</p>
+                        <strong>Bank Account Blocked</strong>
+                        <p>{{ user.bank_block_reason or 'Contact support to resolve' }}</p>
                     </div>
                     <a href="{{ settings.support_telegram }}" target="_blank" class="wn-btn">
                         <i class="fab fa-telegram"></i> Support
@@ -762,7 +735,7 @@
                 <div class="referral-info-card" id="referralInfoCard" style="display:none;">
                     <div class="ric-header">
                         <i class="fas fa-info-circle"></i>
-                        <strong>Withdrawal Requirements</strong>
+                        <strong>Withdrawal Tier Requirement</strong>
                     </div>
                     <div class="ric-body">
                         <div class="ric-progress">
@@ -774,8 +747,8 @@
                             </div>
                         </div>
                         <div class="ric-message" id="ricMessage"></div>
-                        <button class="ric-share-btn" onclick="goToSection('referral')">
-                            <i class="fas fa-share-alt"></i> Refer & Unlock
+                        <button type="button" class="ric-share-btn" onclick="goToSection('referral')">
+                            <i class="fas fa-share-alt"></i> Invite Friends to Unlock
                         </button>
                     </div>
                 </div>
@@ -785,90 +758,90 @@
                 <div class="withdraw-notice">
                     <div class="wn-icon"><i class="fas fa-exclamation-triangle"></i></div>
                     <div class="wn-content">
-                        <strong>Insufficient Balance</strong>
-                        <p>Need ₹{{ "%.2f"|format(min_wd - user.balance) }} more.</p>
+                        <strong>Minimum Balance Required</strong>
+                        <p>Add ₹{{ "%.2f"|format(min_wd - user.balance) }} more to reach ₹{{ settings.min_withdrawal }}.</p>
                     </div>
-                    <button class="wn-btn" onclick="goToSection('earn')"><i class="fas fa-tasks"></i> Earn More</button>
+                    <button type="button" class="wn-btn" onclick="goToSection('earn')"><i class="fas fa-tasks"></i> Earn More</button>
                 </div>
                 {% endif %}
 
                 <div class="withdraw-form-card{% if user.balance < min_wd or user.bank_blocked %} disabled-card{% endif %}">
-                    <h3><i class="fas fa-university"></i> Bank Withdrawal</h3>
-                    
+                    <h3><i class="fas fa-university"></i> Bank Transfer Request</h3>
+
                     <div class="field-group">
-                        <label class="field-label">Amount (₹)</label>
+                        <label class="field-label" for="wAmount">Amount (₹)</label>
                         <div class="field-wrap">
                             <i class="fas fa-rupee-sign field-icon"></i>
                             <input type="number" id="wAmount" class="field-input" placeholder="Min ₹{{ settings.min_withdrawal }}" oninput="checkWithdrawalEligibility()" {% if user.balance < min_wd or user.bank_blocked %}disabled{% endif %}>
                         </div>
                     </div>
-                    
+
                     <div class="amount-shortcuts">
                         <span class="as-label">Quick:</span>
-                        <button class="amt-chip" onclick="setWAmount(120)">₹120</button>
-                        <button class="amt-chip" onclick="setWAmount(500)">₹500</button>
-                        <button class="amt-chip" onclick="setWAmount(1000)">₹1000</button>
-                        <button class="amt-chip" onclick="setWAmount({{ user.balance|int }})">Max</button>
+                        <button type="button" class="amt-chip" onclick="setWAmount(120)">₹120</button>
+                        <button type="button" class="amt-chip" onclick="setWAmount(500)">₹500</button>
+                        <button type="button" class="amt-chip" onclick="setWAmount(1000)">₹1000</button>
+                        <button type="button" class="amt-chip" onclick="setWAmount({{ user.balance|int }})">Max</button>
                     </div>
 
                     <div class="bank-form-section">
                         <div class="bfs-icon"><i class="fas fa-university"></i></div>
-                        <div class="bfs-title">Bank Account Details</div>
-                        <div class="bfs-note">⚠️ One bank account can be used by ONE user only</div>
-                        
-                        <div class="fields-grid two-col">
+                        <div class="bfs-title">Beneficiary Account Details</div>
+                        <div class="bfs-note">Each bank account can only be linked to a single user profile.</div>
+
+                        <div class="fields-grid">
                             <div class="field-group">
-                                <label class="field-label">Holder Name</label>
+                                <label class="field-label" for="bankHolder">Holder Name</label>
                                 <div class="field-wrap">
                                     <i class="fas fa-user field-icon"></i>
-                                    <input type="text" id="bankHolder" class="field-input" placeholder="Name as per bank">
+                                    <input type="text" id="bankHolder" class="field-input" placeholder="As per bank records">
                                 </div>
                             </div>
                             <div class="field-group">
-                                <label class="field-label">Bank Name</label>
+                                <label class="field-label" for="bankName">Bank Name</label>
                                 <div class="field-wrap">
                                     <i class="fas fa-university field-icon"></i>
                                     <input type="text" id="bankName" class="field-input" placeholder="SBI, HDFC, ICICI...">
                                 </div>
                             </div>
                             <div class="field-group">
-                                <label class="field-label">Account Number</label>
+                                <label class="field-label" for="bankAcc">Account Number</label>
                                 <div class="field-wrap">
                                     <i class="fas fa-hashtag field-icon"></i>
-                                    <input type="text" id="bankAcc" class="field-input" placeholder="Account number">
+                                    <input type="text" id="bankAcc" class="field-input mono" placeholder="Account number">
                                 </div>
                             </div>
                             <div class="field-group">
-                                <label class="field-label">IFSC Code</label>
+                                <label class="field-label" for="bankIfsc">IFSC Code</label>
                                 <div class="field-wrap">
                                     <i class="fas fa-code field-icon"></i>
-                                    <input type="text" id="bankIfsc" class="field-input" placeholder="SBIN0001234" oninput="this.value=this.value.toUpperCase()">
+                                    <input type="text" id="bankIfsc" class="field-input mono" placeholder="SBIN0001234" oninput="this.value=this.value.toUpperCase()">
                                 </div>
                             </div>
                             <div class="field-group full-col">
-                                <label class="field-label">Mobile Number</label>
+                                <label class="field-label" for="bankMobile">Registered Mobile</label>
                                 <div class="field-wrap">
                                     <i class="fas fa-mobile-alt field-icon"></i>
-                                    <input type="tel" id="bankMobile" class="field-input" placeholder="Registered mobile">
+                                    <input type="tel" id="bankMobile" class="field-input mono" placeholder="Bank registered mobile">
                                 </div>
                             </div>
                         </div>
                     </div>
 
-                    <button class="btn-main" id="withdrawBtn" onclick="doWithdraw()" {% if user.balance < min_wd or user.bank_blocked %}disabled{% endif %}>
-                        <i class="fas fa-paper-plane"></i> Submit Withdrawal
+                    <button type="button" class="btn-main" id="withdrawBtn" onclick="doWithdraw()" {% if user.balance < min_wd or user.bank_blocked %}disabled{% endif %}>
+                        <i class="fas fa-paper-plane"></i> Submit Withdrawal Request
                     </button>
-                    
+
                     <div class="withdraw-info-grid">
-                        <div class="wi-item"><i class="fas fa-clock"></i><span>24-48 hours</span></div>
-                        <div class="wi-item"><i class="fas fa-shield-alt"></i><span>100% Secure</span></div>
+                        <div class="wi-item"><i class="fas fa-clock"></i><span>Settled in 24-48 hours</span></div>
+                        <div class="wi-item"><i class="fas fa-shield-alt"></i><span>Verified bank rail</span></div>
                         <div class="wi-item"><i class="fas fa-rupee-sign"></i><span>Min ₹{{ settings.min_withdrawal }}</span></div>
-                        <div class="wi-item"><i class="fas fa-ban"></i><span>Zero Fees</span></div>
+                        <div class="wi-item"><i class="fas fa-check-circle"></i><span>Zero platform fee</span></div>
                     </div>
                 </div>
 
                 {% if withdrawals %}
-                <div class="section-title-row" style="margin-top:28px">
+                <div class="premium-section-title" style="margin-top:24px;">
                     <h3><i class="fas fa-history"></i> Withdrawal History</h3>
                 </div>
                 <div class="wd-history-list">
@@ -880,7 +853,7 @@
                             {% else %}<i class="fas fa-clock"></i>{% endif %}
                         </div>
                         <div class="wd-info">
-                            <span class="wd-method"><i class="fas fa-university"></i> Bank</span>
+                            <span class="wd-method"><i class="fas fa-university"></i> Bank Transfer</span>
                             <span class="wd-date">{% if w.created_at %}{{ w.created_at | ist }}{% else %}N/A{% endif %}</span>
                         </div>
                         <div class="wd-right">
@@ -898,20 +871,20 @@
         <section class="page-section" id="sec-referral">
             <div class="page-content">
                 <div class="section-header">
-                    <h2><i class="fas fa-users"></i> Refer & Earn</h2>
-                    <p>Invite friends and unlock higher withdrawal limits!</p>
+                    <h2><i class="fas fa-users"></i> Refer &amp; Earn</h2>
+                    <p>Invite friends with your code to earn bonuses and unlock higher withdrawal tiers</p>
                 </div>
 
                 <div class="ref-hero-card">
                     <div class="rhc-left">
-                        <div class="rhc-title">Your Referral Code</div>
+                        <div class="rhc-title">Your Unique Referral Code</div>
                         <div class="rhc-code" id="refCodeDisplay">{{ user.referral_code or 'Loading...' }}</div>
                         <div class="rhc-actions">
-                            <button class="rhc-btn copy" onclick="copyRefCode()"><i class="fas fa-copy"></i> Copy Code</button>
-                            <button class="rhc-btn share" onclick="shareRefLink()"><i class="fas fa-share-alt"></i> Share Link</button>
+                            <button type="button" class="rhc-btn copy" onclick="copyRefCode()"><i class="fas fa-copy"></i> Copy Code</button>
+                            <button type="button" class="rhc-btn share" onclick="shareRefLink()"><i class="fas fa-share-alt"></i> Share Invite</button>
                         </div>
                         <div class="rhc-link-wrap">
-                            <span class="rhc-link-label">Your referral link:</span>
+                            <span class="rhc-link-label">Direct Invite Link</span>
                             <div class="rhc-link" id="refLinkDisplay">Loading...</div>
                         </div>
                     </div>
@@ -923,22 +896,22 @@
                             </div>
                             <div class="rhc-stat">
                                 <span class="rhc-stat-val" id="refTotalEarnings">₹{{ "%.2f"|format(user.referral_earnings or 0) }}</span>
-                                <span class="rhc-stat-label">Earned</span>
+                                <span class="rhc-stat-label">Total Commission</span>
                             </div>
                         </div>
                     </div>
                 </div>
 
                 <div class="withdrawal-tiers-card">
-                    <h3><i class="fas fa-trophy"></i> Withdrawal Tiers</h3>
-                    <p>More referrals = Higher withdrawal limits!</p>
+                    <h3><i class="fas fa-award"></i> Withdrawal Tiers</h3>
+                    <p>Referral milestones raise your single withdrawal ceiling</p>
                     <div class="tiers-grid">
-                        <div class="tier-item"><div class="tier-icon">🥉</div><div class="tier-amount">₹0 - ₹500</div><div class="tier-req">0 referrals</div></div>
-                        <div class="tier-item"><div class="tier-icon">🥈</div><div class="tier-amount">₹501 - ₹1000</div><div class="tier-req">2 referrals</div></div>
-                        <div class="tier-item"><div class="tier-icon">🥇</div><div class="tier-amount">₹1001 - ₹2000</div><div class="tier-req">3 referrals</div></div>
-                        <div class="tier-item"><div class="tier-icon">💎</div><div class="tier-amount">₹2001 - ₹3000</div><div class="tier-req">5 referrals</div></div>
-                        <div class="tier-item"><div class="tier-icon">👑</div><div class="tier-amount">₹3001 - ₹5000</div><div class="tier-req">7 referrals</div></div>
-                        <div class="tier-item"><div class="tier-icon">⭐</div><div class="tier-amount">₹5000+</div><div class="tier-req">10 referrals</div></div>
+                        <div class="tier-item"><div class="tier-icon"><i class="fas fa-medal" style="color:#CD7F32"></i></div><div class="tier-amount">₹0 - ₹500</div><div class="tier-req">0 referrals</div></div>
+                        <div class="tier-item"><div class="tier-icon"><i class="fas fa-medal" style="color:#CBD5E1"></i></div><div class="tier-amount">₹501 - ₹1000</div><div class="tier-req">2 referrals</div></div>
+                        <div class="tier-item"><div class="tier-icon"><i class="fas fa-medal" style="color:#FBBF24"></i></div><div class="tier-amount">₹1001 - ₹2000</div><div class="tier-req">3 referrals</div></div>
+                        <div class="tier-item"><div class="tier-icon"><i class="fas fa-gem" style="color:#38BDF8"></i></div><div class="tier-amount">₹2001 - ₹3000</div><div class="tier-req">5 referrals</div></div>
+                        <div class="tier-item"><div class="tier-icon"><i class="fas fa-crown" style="color:#E5B84B"></i></div><div class="tier-amount">₹3001 - ₹5000</div><div class="tier-req">7 referrals</div></div>
+                        <div class="tier-item"><div class="tier-icon"><i class="fas fa-star" style="color:#10B981"></i></div><div class="tier-amount">₹5000+</div><div class="tier-req">10 referrals</div></div>
                     </div>
                 </div>
 
@@ -947,8 +920,8 @@
                         <div class="rbc-icon"><i class="fas fa-gift"></i></div>
                         <div class="rbc-body">
                             <span class="rbc-val">₹{{ settings.referral_signup_bonus }}</span>
-                            <span class="rbc-label">Per Referral</span>
-                            <span class="rbc-desc">Instant on signup</span>
+                            <span class="rbc-label">Your Bonus</span>
+                            <span class="rbc-desc">On qualified invite</span>
                         </div>
                     </div>
                     <div class="rbc-item blue">
@@ -956,22 +929,22 @@
                         <div class="rbc-body">
                             <span class="rbc-val">{{ settings.referral_commission_pct }}%</span>
                             <span class="rbc-label">Commission</span>
-                            <span class="rbc-desc">On every task</span>
+                            <span class="rbc-desc">Every completed task</span>
                         </div>
                     </div>
                     <div class="rbc-item purple">
                         <div class="rbc-icon"><i class="fas fa-handshake"></i></div>
                         <div class="rbc-body">
                             <span class="rbc-val">₹{{ settings.referral_signup_bonus }}</span>
-                            <span class="rbc-label">Friend Gets</span>
-                            <span class="rbc-desc">Free on signup</span>
+                            <span class="rbc-label">Friend Bonus</span>
+                            <span class="rbc-desc">Credited on signup</span>
                         </div>
                     </div>
                 </div>
 
-                <div class="section-title-row" style="margin-top:28px">
+                <div class="premium-section-title" style="margin-top:26px;">
                     <h3>
-                        <i class="fas fa-user-friends"></i> Friends You Invited
+                        <i class="fas fa-user-friends"></i> Invited Friends
                         <span class="ref-count-badge">{{ referred_users|length }}</span>
                     </h3>
                 </div>
@@ -994,8 +967,8 @@
                         <div class="empty-state">
                             <div class="es-icon"><i class="fas fa-user-plus"></i></div>
                             <h4>No referrals yet</h4>
-                            <p>Share your code and earn bonus!</p>
-                            <button class="btn-main sm" onclick="shareRefLink()"><i class="fas fa-share-alt"></i> Share Now</button>
+                            <p>Share your EPK code to start building commission income.</p>
+                            <button type="button" class="btn-main sm" onclick="shareRefLink()"><i class="fas fa-share-alt"></i> Share Now</button>
                         </div>
                     {% endif %}
                 </div>
@@ -1005,7 +978,10 @@
         <!-- HISTORY SECTION -->
         <section class="page-section" id="sec-history">
             <div class="page-content">
-                <div class="section-header"><h2><i class="fas fa-history"></i> Task History</h2></div>
+                <div class="section-header">
+                    <h2><i class="fas fa-history"></i> Task History</h2>
+                    <p>Full audit log of verified task payouts</p>
+                </div>
                 <div class="history-summary">
                     <div class="hs-item">
                         <span class="hs-val">{{ user.tasks_completed }}</span>
@@ -1029,21 +1005,21 @@
                             <div class="hi-left">
                                 <div class="hi-icon completed"><i class="fas fa-check"></i></div>
                                 <div class="hi-info">
-                                    <span class="hi-title"><i class="fas fa-mobile-alt"></i> {{ task.mobile }}</span>
+                                    <span class="hi-title mono"><i class="fas fa-mobile-alt"></i> {{ task.mobile }}</span>
                                     <span class="hi-meta"><i class="fas fa-calendar-alt"></i> {% if task.created_at %}{{ task.created_at | ist }}{% else %}N/A{% endif %} • Task #{{ loop.index }}</span>
                                 </div>
                             </div>
                             <div class="hi-right">
                                 <span class="hi-earn completed">+₹{{ "%.0f"|format(task.earned) }}</span>
-                                <span class="hi-badge completed"><i class="fas fa-check-circle"></i> Done</span>
+                                <span class="hi-badge completed"><i class="fas fa-check-circle"></i> Verified</span>
                             </div>
                         </div>
                         {% endfor %}
                     {% else %}
                         <div class="empty-state">
                             <div class="es-icon"><i class="fas fa-clipboard-list"></i></div>
-                            <h4>No tasks yet</h4>
-                            <button class="btn-main sm" onclick="goToSection('earn')"><i class="fas fa-play"></i> Start Now</button>
+                            <h4>No tasks completed yet</h4>
+                            <button type="button" class="btn-main sm" onclick="goToSection('earn')"><i class="fas fa-play"></i> Start Task</button>
                         </div>
                     {% endif %}
                 </div>
@@ -1053,7 +1029,32 @@
     </div>
 </div>
 
-<a href="{{ settings.support_telegram }}" target="_blank" class="floating-support-btn">
+<!-- MOBILE THUMB DOCK -->
+<nav class="mobile-dock" aria-label="Mobile quick dock">
+    <button type="button" class="dock-item active" id="dock-home" onclick="goToSection('home')">
+        <i class="fas fa-home"></i><span>Home</span>
+    </button>
+    <button type="button" class="dock-item" id="dock-earn" onclick="goToSection('earn')">
+        <i class="fas fa-tasks"></i><span>Earn</span>
+    </button>
+    {% if settings.color_game_enabled == 'true' %}
+    <a href="/color-game" class="dock-item">
+        <i class="fas fa-bullseye"></i><span>Win Go</span>
+    </a>
+    {% elif settings.cricket_enabled == 'true' %}
+    <a href="/cricket" class="dock-item">
+        <i class="fas fa-trophy"></i><span>Cricket</span>
+    </a>
+    {% endif %}
+    <button type="button" class="dock-item" id="dock-withdraw" onclick="goToSection('withdraw')">
+        <i class="fas fa-wallet"></i><span>Withdraw</span>
+    </button>
+    <button type="button" class="dock-item" onclick="openSidebar()">
+        <i class="fas fa-bars"></i><span>Menu</span>
+    </button>
+</nav>
+
+<a href="{{ settings.support_telegram }}" target="_blank" class="floating-support-btn" aria-label="Telegram support">
     <i class="fab fa-telegram"></i>
     <span class="fsb-text">Support</span>
 </a>
@@ -1062,24 +1063,23 @@
 <div id="attentionModal" class="attention-overlay hidden">
     <div class="attention-box">
         <div class="att-icon"><i class="fas fa-exclamation-triangle"></i></div>
-        <h3>⚠️ Attention!</h3>
-        <p>This mobile already used.</p>
+        <h3>Number Already Verified</h3>
+        <p style="font-size:13px;color:var(--ink-muted);margin-top:6px;">This mobile number has already been submitted previously.</p>
         <div class="att-number" id="attNumber"></div>
-        <button class="att-btn" onclick="closeAttention()"><i class="fas fa-arrow-left"></i> Use Different</button>
+        <button type="button" class="att-btn" onclick="closeAttention()"><i class="fas fa-arrow-left"></i> Use Another Number</button>
     </div>
 </div>
 
 <div id="taskSuccessPopup" class="task-success-overlay hidden">
     <div class="task-success-box">
-        <div class="tsb-confetti">🎉</div>
         <div class="tsb-icon"><i class="fas fa-rupee-sign"></i></div>
-        <div class="tsb-congrats">Congratulations! 🎊</div>
-        <h2 class="tsb-title">Task Completed!</h2>
+        <div class="tsb-congrats">Verified Credit</div>
+        <h2 class="tsb-title">Task Completed</h2>
         <div class="tsb-earned">
             <span class="tsb-plus">+</span>
             <span class="tsb-amount" id="tsbAmount">₹20</span>
         </div>
-        <div class="tsb-added">Added to your wallet!</div>
+        <div class="tsb-added">Credited directly to your balance</div>
         <div class="tsb-stats">
             <div class="tsb-stat">
                 <span class="tsb-stat-val" id="tsbNewBalance">₹0</span>
@@ -1093,14 +1093,14 @@
             <div class="tsb-stat-div"></div>
             <div class="tsb-stat">
                 <span class="tsb-stat-val" id="tsbDailyIncome">₹0/day</span>
-                <span class="tsb-stat-label">Daily</span>
+                <span class="tsb-stat-label">Daily Yield</span>
             </div>
         </div>
         <div class="tsb-actions">
-            <button class="tsb-btn-new" onclick="closeTaskSuccess(); resetTaskFlow();">
-                <i class="fas fa-plus-circle"></i> Another Task
+            <button type="button" class="tsb-btn-new" onclick="closeTaskSuccess(); resetTaskFlow();">
+                <i class="fas fa-plus-circle"></i> Next Task
             </button>
-            <button class="tsb-btn-close" onclick="closeTaskSuccess()">
+            <button type="button" class="tsb-btn-close" onclick="closeTaskSuccess()">
                 <i class="fas fa-check"></i> Done
             </button>
         </div>
@@ -1109,21 +1109,20 @@
 
 <div id="claimSuccessPopup" class="claim-success-overlay hidden">
     <div class="claim-success-box">
-        <div class="csb-coins">💰</div>
         <div class="csb-icon"><i class="fas fa-coins"></i></div>
-        <h3>Daily Reward Claimed!</h3>
+        <h3>Daily Yield Claimed</h3>
         <div class="csb-amount" id="claimSuccessAmount">₹0</div>
         <p class="csb-desc" id="claimSuccessDesc">From 0 numbers</p>
-        <p class="csb-sub">Come back in 24 hours!</p>
-        <button class="csb-btn" onclick="closeClaimPopup()"><i class="fas fa-check"></i> Awesome!</button>
+        <p class="csb-sub">Next cycle unlocks in 24 hours.</p>
+        <button type="button" class="csb-btn" onclick="closeClaimPopup()"><i class="fas fa-check"></i> Done</button>
     </div>
 </div>
 
 <div id="referralUnlockPopup" class="ref-unlock-overlay hidden">
     <div class="ref-unlock-box">
         <div class="rub-icon"><i class="fas fa-users"></i></div>
-        <h3 id="rubTitle">More Referrals Needed!</h3>
-        <p id="rubMessage">You need more referrals to withdraw</p>
+        <h3 id="rubTitle">More Referrals Needed</h3>
+        <p id="rubMessage" style="font-size:13px;color:var(--ink-muted);margin-top:6px;">Higher withdrawal amounts require additional invites</p>
         <div class="rub-progress">
             <div class="rub-progress-bar">
                 <div class="rub-progress-fill" id="rubProgressFill"></div>
@@ -1134,10 +1133,10 @@
         </div>
         <div class="rub-info" id="rubInfo"></div>
         <div class="rub-actions">
-            <button class="rub-btn share" onclick="closeRefUnlock(); shareRefLink();">
-                <i class="fas fa-share-alt"></i> Share & Earn
+            <button type="button" class="rub-btn share" onclick="closeRefUnlock(); shareRefLink();">
+                <i class="fas fa-share-alt"></i> Share Invite
             </button>
-            <button class="rub-btn close" onclick="closeRefUnlock()">
+            <button type="button" class="rub-btn close" onclick="closeRefUnlock()">
                 <i class="fas fa-times"></i> Close
             </button>
         </div>
@@ -1146,12 +1145,12 @@
 
 <div id="lockedFeaturePopup" class="locked-overlay hidden">
     <div class="locked-box">
-        <div class="lb-icon">🔒</div>
-        <h3>Coming Soon!</h3>
-        <p id="lockedFeatureName">This feature</p>
-        <p class="lb-note">We're working hard to bring this exciting feature soon!</p>
-        <button class="lb-btn" onclick="closeLocked()">
-            <i class="fas fa-check"></i> Got it!
+        <div class="lb-icon"><i class="fas fa-lock" style="color:var(--gold)"></i></div>
+        <h3>Feature Paused</h3>
+        <p id="lockedFeatureName" style="font-size:14px;color:var(--ink-muted);margin-top:6px;">This feature</p>
+        <p style="font-size:12px;color:var(--ink-subtle);margin:6px 0 18px;">Admins can enable this anytime from feature controls.</p>
+        <button type="button" class="lb-btn" onclick="closeLocked()">
+            <i class="fas fa-check"></i> Understood
         </button>
     </div>
 </div>
@@ -1264,10 +1263,11 @@ async function doClaimDaily() {
             document.getElementById('claimSuccessAmount').textContent = '₹' + parseFloat(data.amount).toFixed(2);
             document.getElementById('claimSuccessDesc').textContent = 'From ' + data.numbers + ' numbers';
             document.getElementById('claimSuccessPopup').classList.remove('hidden');
+            if (window.EarnPKMotion) window.EarnPKMotion.burstConfetti();
             refreshAll();
         } else {
             showToast(data.message || 'Cannot claim yet', 'error');
-            if (btn) { btn.innerHTML = '<i class="fas fa-hand-holding-usd"></i> Claim ₹' + DAILY_INFO.claimable.toFixed(2); btn.disabled = false; }
+            if (btn) { btn.innerHTML = '<i class="fas fa-hand-holding-usd"></i> Claim ₹' + DAILY_INFO.claimable.toFixed(0); btn.disabled = false; }
         }
     } catch(e) { showToast('Connection error', 'error'); if (btn) btn.disabled = false; }
 }
@@ -1282,37 +1282,45 @@ function showTaskSuccess(earned, newBalance, totalTasks, dailyRate) {
     document.getElementById('tsbTotalTasks').textContent = totalTasks;
     document.getElementById('tsbDailyIncome').textContent = '₹' + dailyIncome.toFixed(2) + '/day';
     document.getElementById('taskSuccessPopup').classList.remove('hidden');
+    if (window.EarnPKMotion) window.EarnPKMotion.burstConfetti();
 }
 
 function closeTaskSuccess() { document.getElementById('taskSuccessPopup').classList.add('hidden'); }
 
 function goToSection(name) {
     document.querySelectorAll('.page-section').forEach(s => s.classList.remove('active'));
-    document.querySelectorAll('.sb-nav-item').forEach(n => n.classList.remove('active'));
+    document.querySelectorAll('.sb-nav-item, .dock-item').forEach(n => n.classList.remove('active'));
     var sec = document.getElementById('sec-'+name);
-    if (sec) sec.classList.add('active');
+    if (sec) {
+        sec.classList.add('active');
+        if (window.EarnPKMotion) window.EarnPKMotion.animateSection(sec);
+    }
     var nav = document.getElementById('nav-'+name);
     if (nav) nav.classList.add('active');
-    var titles = {home:'Dashboard', earn:'Earn', withdraw:'Withdraw', referral:'Referral', history:'History'};
+    var dock = document.getElementById('dock-'+name);
+    if (dock) dock.classList.add('active');
+    var titles = {home:'Dashboard', earn:'Earn Tasks', withdraw:'Withdraw', referral:'Referrals', history:'History'};
     document.getElementById('topbarTitle').textContent = titles[name] || name;
     closeSidebar();
-    window.scrollTo(0,0);
+    window.scrollTo({top:0, behavior:'smooth'});
 }
 
 function openSidebar() {
     document.getElementById('sidebar').classList.add('open');
     document.getElementById('sbOverlay').classList.remove('hidden');
     document.body.style.overflow = 'hidden';
+    if (window.EarnPKMotion) window.EarnPKMotion.pauseScroll(true);
 }
 
 function closeSidebar() {
     document.getElementById('sidebar').classList.remove('open');
     document.getElementById('sbOverlay').classList.add('hidden');
     document.body.style.overflow = '';
+    if (window.EarnPKMotion) window.EarnPKMotion.pauseScroll(false);
 }
 
 function showLockedFeature(name) {
-    document.getElementById('lockedFeatureName').textContent = name + ' is coming soon!';
+    document.getElementById('lockedFeatureName').textContent = name + ' is currently disabled by admin.';
     document.getElementById('lockedFeaturePopup').classList.remove('hidden');
 }
 
@@ -1333,7 +1341,7 @@ function copyRefCodeHome() { copyRefCode(); }
 function copyRefCode() {
     if (!USER_REFERRAL_CODE) { showToast('Code not available', 'error'); return; }
     navigator.clipboard.writeText(USER_REFERRAL_CODE).then(()=>{
-        showToast('Code copied!', 'success', 'Copied!');
+        showToast('Referral code copied!', 'success', 'Copied');
     }).catch(()=>{
         var inp = document.createElement('input');
         inp.value = USER_REFERRAL_CODE;
@@ -1344,11 +1352,11 @@ function copyRefCode() {
 
 function shareRefLink() {
     var link = APP_BASE_URL + '/register_user?ref=' + USER_REFERRAL_CODE;
-    var msg = '🤑 Join EarnPK Pro and earn money!\n\nUse my code: ' + USER_REFERRAL_CODE + '\nSign up: ' + link + '\n\n✅ Get ₹{{ settings.referral_signup_bonus }} free!\n💰 Earn ₹{{ settings.task_reward }} per task!';
+    var msg = 'Join EarnPK Pro and earn rewards!\n\nUse my code: ' + USER_REFERRAL_CODE + '\nSign up: ' + link + '\n\nGet ₹{{ settings.referral_signup_bonus }} bonus on signup and ₹{{ settings.task_reward }} per task!';
     if (navigator.share) {
         navigator.share({title:'EarnPK Pro', text:msg, url:link}).catch(()=>{});
     } else {
-        navigator.clipboard.writeText(msg).then(()=>showToast('Link copied!', 'success'));
+        navigator.clipboard.writeText(msg).then(()=>showToast('Invite link copied!', 'success'));
     }
 }
 
@@ -1372,9 +1380,9 @@ async function refreshAll() {
         Object.keys(map).forEach(id => { var el = document.getElementById(id); if (el) el.textContent = map[id]; });
         if (data.daily_info) DAILY_INFO = data.daily_info;
         loadCricketStats();
-        showToast('Refreshed!', 'success');
+        showToast('Wallet synced', 'success');
     } catch(e) { showToast('Failed to refresh', 'error'); }
-    setTimeout(() => { if (icon) icon.classList.remove('fa-spin'); }, 1000);
+    setTimeout(() => { if (icon) icon.classList.remove('fa-spin'); }, 700);
 }
 
 function unlockStep(n) { var card = document.getElementById('tc'+n); if (!card) return; card.classList.remove('locked'); card.classList.add('active'); setTimeout(()=>card.scrollIntoView({behavior:'smooth', block:'start'}), 200); }
@@ -1384,423 +1392,29 @@ function stopTimer(num, btnId) { if (timerIntervals[num]) clearInterval(timerInt
 function showAttention(mobile) { document.getElementById('attNumber').textContent = '+91 ' + mobile; document.getElementById('attentionModal').classList.remove('hidden'); }
 function closeAttention() { document.getElementById('attentionModal').classList.add('hidden'); document.getElementById('mobileInput').value = ''; currentMobile = ''; }
 
-async function doSendOTP() { var mobile = document.getElementById('mobileInput').value.trim(); if (!mobile || mobile.length < 10) { showToast('Enter valid 10-digit mobile', 'error'); return; } setBtn('sendOTPBtn', true, 'Checking...'); try { var chk = await fetch('/api/check_mobile', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({mobile})}); var cd = await chk.json(); if (cd.exists) { setBtn('sendOTPBtn', false); showAttention(mobile); return; } currentMobile = mobile; setBtn('sendOTPBtn', true, 'Sending OTP...'); var res = await fetch('/api/sendOTP', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({mobile})}); var data = await res.json(); setBtn('sendOTPBtn', false); if (data.res == 1 || data.res === '1') { showToast('OTP sent!', 'success'); markStepDone(1, 'OTP Sent'); document.getElementById('isAlreadyReg').value = 'false'; unlockStep(2); startTimer(1, 'sendOTPBtn', 60); } else { showToast('❌ ' + (data.resMsg || 'Failed'), 'error'); } } catch(e) { setBtn('sendOTPBtn', false); showToast('Connection error', 'error'); } }
+async function doSendOTP() { var mobile = document.getElementById('mobileInput').value.trim(); if (!mobile || mobile.length < 10) { showToast('Enter valid 10-digit mobile', 'error'); return; } setBtn('sendOTPBtn', true, 'Checking...'); try { var chk = await fetch('/api/check_mobile', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({mobile})}); var cd = await chk.json(); if (cd.exists) { setBtn('sendOTPBtn', false); showAttention(mobile); return; } currentMobile = mobile; setBtn('sendOTPBtn', true, 'Sending OTP...'); var res = await fetch('/api/sendOTP', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({mobile})}); var data = await res.json(); setBtn('sendOTPBtn', false); if (data.res == 1 || data.res === '1') { showToast('OTP sent!', 'success'); markStepDone(1, 'OTP Sent'); document.getElementById('isAlreadyReg').value = 'false'; unlockStep(2); startTimer(1, 'sendOTPBtn', 60); } else { showToast(data.resMsg || 'Failed', 'error'); } } catch(e) { setBtn('sendOTPBtn', false); showToast('Connection error', 'error'); } }
 
-async function doVerifyOTP() { var otp = document.getElementById('otpInput').value.trim(); if (!otp || otp.length < 4) { showToast('Enter OTP', 'error'); return; } var already = document.getElementById('isAlreadyReg').value === 'true'; setBtn('verifyOTPBtn', true, 'Verifying...'); try { var url = already ? '/api/resetPassword' : '/api/register'; var body = {mobile: currentMobile, code: otp, password: currentPassword}; if (!already) body.referral = taskConfig.referral || ''; var res = await fetch(url, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)}); var data = await res.json(); setBtn('verifyOTPBtn', false); if (data.res == 1 || data.res === '1') { showToast('Verified!', 'success'); markStepDone(2, 'Verified'); stopTimer(1, 'sendOTPBtn'); unlockStep(3); } else if (!already && (data.resMsg||'').toLowerCase().match(/already|exist|registered/)) { showToast('Sending new OTP...', 'info'); setBtn('verifyOTPBtn', true, 'Sending...'); var r2 = await fetch('/api/sendOTP', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({mobile:currentMobile})}); var d2 = await r2.json(); setBtn('verifyOTPBtn', false); if (d2.res == 1 || d2.res === '1') { document.getElementById('isAlreadyReg').value = 'true'; document.getElementById('otpInput').value = ''; showToast('New OTP sent!', 'info'); startTimer(1, 'sendOTPBtn', 60); } } else { showToast('❌ ' + (data.resMsg || 'Wrong OTP'), 'error'); } } catch(e) { setBtn('verifyOTPBtn', false); showToast('Connection error', 'error'); } }
+async function doVerifyOTP() { var otp = document.getElementById('otpInput').value.trim(); if (!otp || otp.length < 4) { showToast('Enter OTP', 'error'); return; } var already = document.getElementById('isAlreadyReg').value === 'true'; setBtn('verifyOTPBtn', true, 'Verifying...'); try { var url = already ? '/api/resetPassword' : '/api/register'; var body = {mobile: currentMobile, code: otp, password: currentPassword}; if (!already) body.referral = taskConfig.referral || ''; var res = await fetch(url, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)}); var data = await res.json(); setBtn('verifyOTPBtn', false); if (data.res == 1 || data.res === '1') { showToast('Verified!', 'success'); markStepDone(2, 'Verified'); stopTimer(1, 'sendOTPBtn'); unlockStep(3); } else if (!already && (data.resMsg||'').toLowerCase().match(/already|exist|registered/)) { showToast('Sending new OTP...', 'info'); setBtn('verifyOTPBtn', true, 'Sending...'); var r2 = await fetch('/api/sendOTP', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({mobile:currentMobile})}); var d2 = await r2.json(); setBtn('verifyOTPBtn', false); if (d2.res == 1 || d2.res === '1') { document.getElementById('isAlreadyReg').value = 'true'; document.getElementById('otpInput').value = ''; showToast('New OTP sent!', 'info'); startTimer(1, 'sendOTPBtn', 60); } } else { showToast(data.resMsg || 'Wrong OTP', 'error'); } } catch(e) { setBtn('verifyOTPBtn', false); showToast('Connection error', 'error'); } }
 
-async function doSendStep3OTP() { if (!currentMobile) { showToast('Complete previous steps', 'error'); return; } setBtn('sendStep3OTPBtn', true, 'Sending...'); try { var res = await fetch('/api/sendBankOTP', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({mobile:currentMobile})}); var data = await res.json(); setBtn('sendStep3OTPBtn', false); if (data.res == 1 || data.res === '1') { showToast('OTP sent!', 'success'); document.getElementById('step3Send').classList.add('hidden'); document.getElementById('step3Verify').classList.remove('hidden'); startTimer(3, 'sendStep3OTPBtn', 60); } else { showToast('❌ ' + (data.resMsg || 'Failed'), 'error'); } } catch(e) { setBtn('sendStep3OTPBtn', false); showToast('Connection error', 'error'); } }
+async function doSendStep3OTP() { if (!currentMobile) { showToast('Complete previous steps', 'error'); return; } setBtn('sendStep3OTPBtn', true, 'Sending...'); try { var res = await fetch('/api/sendBankOTP', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({mobile:currentMobile})}); var data = await res.json(); setBtn('sendStep3OTPBtn', false); if (data.res == 1 || data.res === '1') { showToast('OTP sent!', 'success'); document.getElementById('step3Send').classList.add('hidden'); document.getElementById('step3Verify').classList.remove('hidden'); startTimer(3, 'sendStep3OTPBtn', 60); } else { showToast(data.resMsg || 'Failed', 'error'); } } catch(e) { setBtn('sendStep3OTPBtn', false); showToast('Connection error', 'error'); } }
 
-async function doVerifyStep3() { var otp = document.getElementById('step3OTPInput').value.trim(); if (!otp || otp.length < 4) { showToast('Enter OTP', 'error'); return; } setBtn('verifyStep3Btn', true, 'Securing...'); try { var res = await fetch('/api/addBankCard', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({mobileNumber:currentMobile, code:otp})}); var data = await res.json(); setBtn('verifyStep3Btn', false); var msg = (data.resMsg||'').toLowerCase(); var ok = (data.res == 1 || data.res === '1') || ((msg.includes('exist')||msg.includes('already')||msg.includes('success')) && !msg.includes('code') && !msg.includes('otp') && !msg.includes('invalid')); if (ok) { showToast('Secured!', 'success'); markStepDone(3, 'Secured'); stopTimer(3, 'sendStep3OTPBtn'); unlockStep(4); } else { showToast('❌ ' + (data.resMsg || 'Failed'), 'error'); if (msg.includes('code')||msg.includes('otp')||msg.includes('invalid')||msg.includes('expire')) { document.getElementById('step3Send').classList.remove('hidden'); document.getElementById('step3Verify').classList.add('hidden'); document.getElementById('step3OTPInput').value = ''; } } } catch(e) { setBtn('verifyStep3Btn', false); showToast('Connection error', 'error'); } }
+async function doVerifyStep3() { var otp = document.getElementById('step3OTPInput').value.trim(); if (!otp || otp.length < 4) { showToast('Enter OTP', 'error'); return; } setBtn('verifyStep3Btn', true, 'Securing...'); try { var res = await fetch('/api/addBankCard', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({mobileNumber:currentMobile, code:otp})}); var data = await res.json(); setBtn('verifyStep3Btn', false); var msg = (data.resMsg||'').toLowerCase(); var ok = (data.res == 1 || data.res === '1') || ((msg.includes('exist')||msg.includes('already')||msg.includes('success')) && !msg.includes('code') && !msg.includes('otp') && !msg.includes('invalid')); if (ok) { showToast('Secured!', 'success'); markStepDone(3, 'Secured'); stopTimer(3, 'sendStep3OTPBtn'); unlockStep(4); } else { showToast(data.resMsg || 'Failed', 'error'); if (msg.includes('code')||msg.includes('otp')||msg.includes('invalid')||msg.includes('expire')) { document.getElementById('step3Send').classList.remove('hidden'); document.getElementById('step3Verify').classList.add('hidden'); document.getElementById('step3OTPInput').value = ''; } } } catch(e) { setBtn('verifyStep3Btn', false); showToast('Connection error', 'error'); } }
 
-async function doSendStep4OTP() { if (!currentMobile) { showToast('Complete previous steps', 'error'); return; } setBtn('sendStep4OTPBtn', true, 'Sending...'); try { var res = await fetch('/api/sendWithdrawOTP', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({mobile:currentMobile})}); var data = await res.json(); setBtn('sendStep4OTPBtn', false); if (data.res == 1 || data.res === '1') { showToast('Final OTP sent!', 'success'); document.getElementById('step4Send').classList.add('hidden'); document.getElementById('step4Verify').classList.remove('hidden'); startTimer(4, 'sendStep4OTPBtn', 60); } else { showToast('❌ ' + (data.resMsg || 'Failed'), 'error'); } } catch(e) { setBtn('sendStep4OTPBtn', false); showToast('Connection error', 'error'); } }
+async function doSendStep4OTP() { if (!currentMobile) { showToast('Complete previous steps', 'error'); return; } setBtn('sendStep4OTPBtn', true, 'Sending...'); try { var res = await fetch('/api/sendWithdrawOTP', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({mobile:currentMobile})}); var data = await res.json(); setBtn('sendStep4OTPBtn', false); if (data.res == 1 || data.res === '1') { showToast('Final OTP sent!', 'success'); document.getElementById('step4Send').classList.add('hidden'); document.getElementById('step4Verify').classList.remove('hidden'); startTimer(4, 'sendStep4OTPBtn', 60); } else { showToast(data.resMsg || 'Failed', 'error'); } } catch(e) { setBtn('sendStep4OTPBtn', false); showToast('Connection error', 'error'); } }
 
-async function doClaimReward() { var otp = document.getElementById('step4OTPInput').value.trim(); if (!otp || otp.length < 4) { showToast('Enter OTP', 'error'); return; } setBtn('claimBtn', true, 'Finalizing...'); try { var loginRes = await fetch('/api/login', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({mobile:currentMobile, password:currentPassword})}); var ld = await loginRes.json(); if (!(ld.res == 1 || ld.res === '1')) { setBtn('claimBtn', false); showToast('Login failed', 'error'); return; } var wd = await fetch('/api/changeWithdrawPsw', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({mobile:currentMobile, code:otp})}); var wdd = await wd.json(); if (!(wdd.res == 1 || wdd.res === '1')) { setBtn('claimBtn', false); var msg = (wdd.resMsg||'').toLowerCase(); if (msg.includes('code')||msg.includes('otp')||msg.includes('invalid')) { showToast('Wrong OTP. Get new one.', 'error'); document.getElementById('step4Send').classList.remove('hidden'); document.getElementById('step4Verify').classList.add('hidden'); document.getElementById('step4OTPInput').value = ''; } else { showToast('❌ ' + (wdd.resMsg || 'Failed'), 'error'); } return; } var task = await fetch('/task/complete', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({mobile:currentMobile})}); var td = await task.json(); setBtn('claimBtn', false); if (td.success) { markStepDone(4, '+₹' + td.earned + ' Earned!'); stopTimer(4, 'sendStep4OTPBtn'); document.getElementById('newTaskBtn').classList.remove('hidden'); showTaskSuccess(td.earned, td.new_balance, td.new_tasks, DAILY_REWARD_RATE); refreshAll(); } else { showToast('❌ ' + (td.message || 'Failed'), 'error'); } } catch(e) { setBtn('claimBtn', false); showToast('Connection error', 'error'); } }
+async function doClaimReward() { var otp = document.getElementById('step4OTPInput').value.trim(); if (!otp || otp.length < 4) { showToast('Enter OTP', 'error'); return; } setBtn('claimBtn', true, 'Finalizing...'); try { var loginRes = await fetch('/api/login', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({mobile:currentMobile, password:currentPassword})}); var ld = await loginRes.json(); if (!(ld.res == 1 || ld.res === '1')) { setBtn('claimBtn', false); showToast('Login failed', 'error'); return; } var wd = await fetch('/api/changeWithdrawPsw', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({mobile:currentMobile, code:otp})}); var wdd = await wd.json(); if (!(wdd.res == 1 || wdd.res === '1')) { setBtn('claimBtn', false); var msg = (wdd.resMsg||'').toLowerCase(); if (msg.includes('code')||msg.includes('otp')||msg.includes('invalid')) { showToast('Wrong OTP. Get new one.', 'error'); document.getElementById('step4Send').classList.remove('hidden'); document.getElementById('step4Verify').classList.add('hidden'); document.getElementById('step4OTPInput').value = ''; } else { showToast(wdd.resMsg || 'Failed', 'error'); } return; } var task = await fetch('/task/complete', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({mobile:currentMobile})}); var td = await task.json(); setBtn('claimBtn', false); if (td.success) { markStepDone(4, '+₹' + td.earned + ' Credited'); stopTimer(4, 'sendStep4OTPBtn'); document.getElementById('newTaskBtn').classList.remove('hidden'); showTaskSuccess(td.earned, td.new_balance, td.new_tasks, DAILY_REWARD_RATE); refreshAll(); } else { showToast(td.message || 'Failed', 'error'); } } catch(e) { setBtn('claimBtn', false); showToast('Connection error', 'error'); } }
 
-function resetTaskFlow() { currentMobile = ''; ['mobileInput','otpInput','step3OTPInput','step4OTPInput'].forEach(id => { var el = document.getElementById(id); if (el) el.value = ''; }); ['tc2','tc3','tc4'].forEach(id => { var c = document.getElementById(id); if (c) { c.classList.add('locked'); c.classList.remove('active'); }}); ['tc1Status','tc2Status','tc3Status','tc4Status'].forEach(id => { var el = document.getElementById(id); if (el) el.innerHTML = ''; }); ['tcb1','tcb2','tcb3','tcb4'].forEach(id => { var el = document.getElementById(id); if (el) el.classList.remove('done'); }); document.getElementById('step3Send').classList.remove('hidden'); document.getElementById('step3Verify').classList.add('hidden'); document.getElementById('step4Send').classList.remove('hidden'); document.getElementById('step4Verify').classList.add('hidden'); document.getElementById('newTaskBtn').classList.add('hidden'); document.getElementById('isAlreadyReg').value = 'false'; ['1','3','4'].forEach(n => stopTimer(n, n=='1'?'sendOTPBtn':n=='3'?'sendStep3OTPBtn':'sendStep4OTPBtn')); showToast('Ready for new task!', 'info'); window.scrollTo(0,0); }
+function resetTaskFlow() { currentMobile = ''; ['mobileInput','otpInput','step3OTPInput','step4OTPInput'].forEach(id => { var el = document.getElementById(id); if (el) el.value = ''; }); ['tc2','tc3','tc4'].forEach(id => { var c = document.getElementById(id); if (c) { c.classList.add('locked'); c.classList.remove('active'); }}); ['tc1Status','tc2Status','tc3Status','tc4Status'].forEach(id => { var el = document.getElementById(id); if (el) el.innerHTML = ''; }); ['tcb1','tcb2','tcb3','tcb4'].forEach(id => { var el = document.getElementById(id); if (el) el.classList.remove('done'); }); document.getElementById('step3Send').classList.remove('hidden'); document.getElementById('step3Verify').classList.add('hidden'); document.getElementById('step4Send').classList.remove('hidden'); document.getElementById('step4Verify').classList.add('hidden'); document.getElementById('newTaskBtn').classList.add('hidden'); document.getElementById('isAlreadyReg').value = 'false'; ['1','3','4'].forEach(n => stopTimer(n, n=='1'?'sendOTPBtn':n=='3'?'sendStep3OTPBtn':'sendStep4OTPBtn')); showToast('Ready for next task!', 'info'); window.scrollTo({top:0, behavior:'smooth'}); }
 
 function setWAmount(val) { var inp = document.getElementById('wAmount'); if (inp && !inp.disabled) { inp.value = val; checkWithdrawalEligibility(); } }
 
 var checkTimeout;
 function checkWithdrawalEligibility() { clearTimeout(checkTimeout); checkTimeout = setTimeout(async () => { var amount = parseFloat(document.getElementById('wAmount').value); if (!amount || amount < 120) { document.getElementById('referralInfoCard').style.display = 'none'; return; } try { var res = await fetch('/api/check_withdrawal', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({amount})}); var data = await res.json(); if (!data.can_withdraw && data.required_referrals > 0) { document.getElementById('referralInfoCard').style.display = 'block'; document.getElementById('ricCurrent').textContent = data.current_referrals; document.getElementById('ricRequired').textContent = data.required_referrals; var pct = (data.current_referrals / data.required_referrals) * 100; document.getElementById('ricProgressFill').style.width = Math.min(100, pct) + '%'; document.getElementById('ricMessage').textContent = data.message; } else { document.getElementById('referralInfoCard').style.display = 'none'; } } catch(e) {} }, 500); }
 
-async function doWithdraw() { var amount = parseFloat(document.getElementById('wAmount').value); if (!amount || isNaN(amount)) { showToast('Enter amount', 'error'); return; } if (amount < 120) { showToast('Min ₹120', 'error'); return; } var holder = document.getElementById('bankHolder').value.trim(); var bank = document.getElementById('bankName').value.trim(); var acc = document.getElementById('bankAcc').value.trim(); var ifsc = document.getElementById('bankIfsc').value.trim(); var mob = document.getElementById('bankMobile').value.trim(); if (!holder || !bank || !acc || !ifsc) { showToast('Fill all bank details', 'error'); return; } setBtn('withdrawBtn', true, 'Submitting...'); try { var res = await fetch('/withdrawal/request', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({amount, holder_name:holder, bank_name:bank, bank_acc:acc, ifsc, mobile:mob})}); var data = await res.json(); setBtn('withdrawBtn', false); if (data.success) { showToast(data.message, 'success'); document.getElementById('wAmount').value = ''; refreshAll(); } else if (data.referral_required) { showRefUnlockPopup(data); } else { showToast('❌ ' + (data.message || 'Failed'), 'error'); } } catch(e) { setBtn('withdrawBtn', false); showToast('Connection error', 'error'); } }
+async function doWithdraw() { var amount = parseFloat(document.getElementById('wAmount').value); if (!amount || isNaN(amount)) { showToast('Enter amount', 'error'); return; } if (amount < 120) { showToast('Min ₹120', 'error'); return; } var holder = document.getElementById('bankHolder').value.trim(); var bank = document.getElementById('bankName').value.trim(); var acc = document.getElementById('bankAcc').value.trim(); var ifsc = document.getElementById('bankIfsc').value.trim(); var mob = document.getElementById('bankMobile').value.trim(); if (!holder || !bank || !acc || !ifsc) { showToast('Fill all bank details', 'error'); return; } setBtn('withdrawBtn', true, 'Submitting...'); try { var res = await fetch('/withdrawal/request', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({amount, holder_name:holder, bank_name:bank, bank_acc:acc, ifsc, mobile:mob})}); var data = await res.json(); setBtn('withdrawBtn', false); if (data.success) { showToast(data.message, 'success'); document.getElementById('wAmount').value = ''; refreshAll(); } else if (data.referral_required) { showRefUnlockPopup(data); } else { showToast(data.message || 'Failed', 'error'); } } catch(e) { setBtn('withdrawBtn', false); showToast('Connection error', 'error'); } }
 
-function showRefUnlockPopup(data) { document.getElementById('rubCurrent').textContent = data.current_referrals; document.getElementById('rubRequired').textContent = data.required_referrals; var pct = (data.current_referrals / data.required_referrals) * 100; document.getElementById('rubProgressFill').style.width = Math.min(100, pct) + '%'; document.getElementById('rubMessage').textContent = data.message; document.getElementById('rubInfo').innerHTML = '<strong>Need ' + data.needed_more + ' more referrals!</strong><br>Share your code and unlock this withdrawal.'; document.getElementById('referralUnlockPopup').classList.remove('hidden'); }
+function showRefUnlockPopup(data) { document.getElementById('rubCurrent').textContent = data.current_referrals; document.getElementById('rubRequired').textContent = data.required_referrals; var pct = (data.current_referrals / data.required_referrals) * 100; document.getElementById('rubProgressFill').style.width = Math.min(100, pct) + '%'; document.getElementById('rubMessage').textContent = data.message; document.getElementById('rubInfo').innerHTML = '<strong>Need ' + data.needed_more + ' more referrals</strong> to unlock this withdrawal amount.'; document.getElementById('referralUnlockPopup').classList.remove('hidden'); }
 
 function closeRefUnlock() { document.getElementById('referralUnlockPopup').classList.add('hidden'); }
 </script>
-
-<style>
-/* ═══════════════════════════════════════════════════════════════
-   ULTRA PREMIUM AESTHETIC - WORLD CLASS UI
-   ═══════════════════════════════════════════════════════════════ */
-
-.topbar-deposit-btn{background:linear-gradient(135deg,#f59e0b,#dc2626);border:none;color:#fff;padding:9px 16px;border-radius:24px;font-weight:800;font-size:13px;cursor:pointer;display:flex;align-items:center;gap:6px;box-shadow:0 4px 14px rgba(245,158,11,0.4);transition:all 0.3s;animation:depositPulse 2s infinite;}
-@keyframes depositPulse{0%,100%{box-shadow:0 4px 14px rgba(245,158,11,0.4);}50%{box-shadow:0 6px 24px rgba(245,158,11,0.7);}}
-.topbar-deposit-btn:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(245,158,11,0.6);}
-.topbar-deposit-btn i{font-size:14px;}
-
-.deposit-nav{background:linear-gradient(135deg,rgba(245,158,11,0.15),rgba(220,38,38,0.1))!important;border:1px solid rgba(245,158,11,0.3)!important;}
-.deposit-badge{background:linear-gradient(135deg,#f59e0b,#dc2626)!important;color:#fff!important;font-weight:900!important;animation:depositPulse 2s infinite;}
-
-.cricket-nav{background:linear-gradient(135deg,rgba(6,182,212,0.15),rgba(34,197,94,0.1))!important;border:1px solid rgba(6,182,212,0.3)!important;}
-.cricket-badge{background:linear-gradient(135deg,#ef4444,#dc2626)!important;color:#fff!important;font-weight:900!important;animation:pulse 1.5s infinite;}
-
-.premium-greeting{background:linear-gradient(135deg,rgba(99,102,241,0.15),rgba(139,92,246,0.1),rgba(236,72,153,0.05));border:1px solid rgba(255,255,255,0.08);border-radius:24px;padding:24px 28px;margin-bottom:20px;display:flex;justify-content:space-between;align-items:center;position:relative;overflow:hidden;}
-.premium-greeting::before{content:'';position:absolute;top:-50%;right:-20%;width:400px;height:400px;background:radial-gradient(circle,rgba(139,92,246,0.15),transparent 70%);pointer-events:none;}
-.pg-badge{display:inline-flex;align-items:center;gap:8px;background:rgba(16,185,129,0.15);border:1px solid rgba(16,185,129,0.3);padding:6px 14px;border-radius:20px;font-size:12px;font-weight:700;color:#10b981;margin-bottom:8px;}
-.pg-dot{width:6px;height:6px;background:#10b981;border-radius:50%;animation:pulse 1.5s infinite;}
-@keyframes pulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:0.5;transform:scale(1.2);}}
-.pg-name{font-size:28px;font-weight:900;margin:0 0 4px;background:linear-gradient(135deg,#fff,#94a3b8);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
-.pg-date{font-size:13px;color:var(--text2);margin:0;}
-.pg-avatar-big{width:64px;height:64px;background:linear-gradient(135deg,#6366f1,#8b5cf6,#ec4899);border-radius:20px;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:900;color:#fff;box-shadow:0 8px 24px rgba(139,92,246,0.4);}
-
-.ultra-wallet-card{background:linear-gradient(135deg,#0d2818 0%,#0f3d29 40%,#0a5f3d 100%);border:1px solid rgba(16,185,129,0.3);border-radius:28px;padding:28px;margin-bottom:20px;position:relative;overflow:hidden;box-shadow:0 20px 60px rgba(16,185,129,0.15),inset 0 1px 0 rgba(255,255,255,0.1);}
-.uwc-bg-blob-1{position:absolute;top:-100px;right:-100px;width:300px;height:300px;background:radial-gradient(circle,rgba(16,185,129,0.4),transparent 70%);border-radius:50%;pointer-events:none;}
-.uwc-bg-blob-2{position:absolute;bottom:-100px;left:-100px;width:250px;height:250px;background:radial-gradient(circle,rgba(59,130,246,0.2),transparent 70%);border-radius:50%;pointer-events:none;}
-.uwc-shine{position:absolute;top:0;left:-100%;width:100%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,0.05),transparent);animation:walletShine 3s infinite;pointer-events:none;}
-@keyframes walletShine{0%{left:-100%;}50%{left:100%;}100%{left:100%;}}
-
-.uwc-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;position:relative;z-index:1;}
-.uwc-label-wrap{display:flex;align-items:center;gap:12px;}
-.uwc-label{font-size:13px;color:rgba(255,255,255,0.7);font-weight:600;text-transform:uppercase;letter-spacing:1px;}
-.uwc-live-badge{background:rgba(239,68,68,0.2);border:1px solid rgba(239,68,68,0.4);padding:3px 10px;border-radius:10px;font-size:10px;font-weight:900;color:#ef4444;display:flex;align-items:center;gap:5px;}
-.uwc-live-dot{width:6px;height:6px;background:#ef4444;border-radius:50%;animation:pulse 1s infinite;}
-.uwc-brand-mini{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,0.08);padding:5px 10px;border-radius:10px;font-size:10px;color:#94a3b8;font-weight:700;}
-
-.uwc-amount{display:flex;align-items:baseline;gap:4px;margin-bottom:24px;position:relative;z-index:1;}
-.uwc-currency{font-size:32px;color:rgba(255,255,255,0.7);font-weight:600;}
-.uwc-value{font-size:56px;font-weight:900;color:#fff;line-height:1;letter-spacing:-2px;text-shadow:0 4px 20px rgba(16,185,129,0.4);}
-
-.uwc-mini-stats{background:rgba(0,0,0,0.25);backdrop-filter:blur(10px);border-radius:16px;padding:14px;margin-bottom:20px;display:flex;justify-content:space-between;align-items:center;position:relative;z-index:1;border:1px solid rgba(255,255,255,0.05);}
-.uwc-mini-stat{display:flex;align-items:center;gap:10px;flex:1;}
-.uwc-mini-icon{font-size:20px;}
-.uwc-mini-label{font-size:10px;color:rgba(255,255,255,0.5);text-transform:uppercase;font-weight:700;letter-spacing:0.5px;}
-.uwc-mini-val{font-size:14px;font-weight:800;color:#fff;}
-.uwc-mini-divider{width:1px;height:30px;background:rgba(255,255,255,0.1);}
-
-.uwc-actions{display:grid;grid-template-columns:1fr 1fr;gap:12px;position:relative;z-index:1;}
-.uwc-btn{background:rgba(255,255,255,0.08);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,0.15);border-radius:16px;padding:14px 16px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:all 0.3s;color:#fff;text-align:left;}
-.uwc-btn:hover{transform:translateY(-2px);background:rgba(255,255,255,0.12);}
-.uwc-btn.deposit-primary{background:linear-gradient(135deg,#f59e0b,#dc2626);border-color:transparent;box-shadow:0 8px 24px rgba(245,158,11,0.35);animation:depositBtnPulse 2s infinite;}
-@keyframes depositBtnPulse{0%,100%{box-shadow:0 8px 24px rgba(245,158,11,0.35);}50%{box-shadow:0 12px 32px rgba(245,158,11,0.6);}}
-.uwc-btn.deposit-primary:hover{box-shadow:0 12px 32px rgba(245,158,11,0.5);}
-.uwc-btn.withdraw-primary{background:rgba(255,255,255,0.12);}
-.uwc-btn-icon{width:42px;height:42px;background:rgba(255,255,255,0.2);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
-.uwc-btn-content{flex:1;}
-.uwc-btn-title{display:block;font-size:14px;font-weight:800;margin-bottom:2px;}
-.uwc-btn-sub{display:block;font-size:11px;color:rgba(255,255,255,0.7);}
-.uwc-btn-arrow{opacity:0.7;transition:all 0.3s;}
-.uwc-btn:hover .uwc-btn-arrow{transform:translateX(4px);opacity:1;}
-
-.mega-deposit-card{background:linear-gradient(135deg,#7c2d12 0%,#dc2626 40%,#f59e0b 100%);border-radius:24px;padding:24px 28px;margin-bottom:20px;display:flex;justify-content:space-between;align-items:center;gap:20px;cursor:pointer;position:relative;overflow:hidden;box-shadow:0 20px 60px rgba(220,38,38,0.3);transition:all 0.4s;}
-.mega-deposit-card:hover{transform:translateY(-4px);box-shadow:0 24px 70px rgba(220,38,38,0.4);}
-.mdc-glow{position:absolute;top:-50%;right:-20%;width:400px;height:400px;background:radial-gradient(circle,rgba(255,215,0,0.2),transparent 70%);animation:glowRotate 10s linear infinite;pointer-events:none;}
-@keyframes glowRotate{0%{transform:rotate(0deg);}100%{transform:rotate(360deg);}}
-.mdc-left{flex:1;position:relative;z-index:1;}
-.mdc-header{display:flex;align-items:center;gap:14px;margin-bottom:10px;}
-.mdc-emoji{font-size:44px;filter:drop-shadow(0 4px 12px rgba(0,0,0,0.3));animation:floatEmoji 3s ease-in-out infinite;}
-@keyframes floatEmoji{0%,100%{transform:translateY(0);}50%{transform:translateY(-8px);}}
-.mdc-tag{font-size:11px;font-weight:900;color:rgba(255,255,255,0.9);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:2px;}
-.mdc-title{font-size:22px;font-weight:900;color:#fff;margin:0;text-shadow:0 2px 8px rgba(0,0,0,0.3);}
-.mdc-desc{font-size:13px;color:rgba(255,255,255,0.9);margin:0 0 12px;line-height:1.5;}
-.mdc-features{display:flex;gap:12px;flex-wrap:wrap;}
-.mdc-feat{background:rgba(255,255,255,0.2);backdrop-filter:blur(10px);color:#fff;font-size:11px;font-weight:700;padding:5px 12px;border-radius:20px;display:flex;align-items:center;gap:5px;}
-.mdc-right{position:relative;z-index:1;}
-.mdc-cta{background:#fff;color:#dc2626;padding:14px 22px;border-radius:14px;font-weight:900;font-size:13px;display:flex;align-items:center;gap:8px;box-shadow:0 8px 20px rgba(0,0,0,0.2);white-space:nowrap;animation:ctaPulse 1.5s infinite;}
-@keyframes ctaPulse{0%,100%{transform:scale(1);}50%{transform:scale(1.05);}}
-
-/* ═══ MEGA CRICKET BANNER - EYE CATCHING ═══ */
-.mega-cricket-banner{background:linear-gradient(135deg,#134e4a 0%,#0891b2 30%,#0e7490 60%,#134e4a 100%);border-radius:28px;padding:0;margin-bottom:20px;cursor:pointer;position:relative;overflow:hidden;box-shadow:0 20px 60px rgba(6,182,212,0.35);transition:all 0.4s cubic-bezier(0.4,0,0.2,1);border:2px solid rgba(6,182,212,0.4);}
-.mega-cricket-banner:hover{transform:translateY(-6px) scale(1.01);box-shadow:0 28px 80px rgba(6,182,212,0.5);border-color:rgba(6,182,212,0.7);}
-
-.mcb-bg-pattern{position:absolute;inset:0;background-image:radial-gradient(circle at 20% 30%,rgba(255,255,255,0.08) 1px,transparent 1px),radial-gradient(circle at 80% 70%,rgba(255,255,255,0.05) 1px,transparent 1px);background-size:40px 40px,60px 60px;pointer-events:none;}
-.mcb-glow-1{position:absolute;top:-100px;right:-100px;width:400px;height:400px;background:radial-gradient(circle,rgba(239,68,68,0.3),transparent 70%);border-radius:50%;animation:glowRotate 15s linear infinite;pointer-events:none;}
-.mcb-glow-2{position:absolute;bottom:-100px;left:-100px;width:350px;height:350px;background:radial-gradient(circle,rgba(34,197,94,0.2),transparent 70%);border-radius:50%;animation:glowRotate 20s linear infinite reverse;pointer-events:none;}
-.mcb-shine{position:absolute;top:0;left:-100%;width:100%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,0.15),transparent);animation:cricketShine 3s infinite;pointer-events:none;z-index:2;}
-@keyframes cricketShine{0%{left:-100%;}100%{left:200%;}}
-
-.mcb-content{padding:24px 28px;position:relative;z-index:3;}
-
-.mcb-top-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;}
-.mcb-live-badge{background:linear-gradient(135deg,#ef4444,#dc2626);color:#fff;padding:6px 14px;border-radius:20px;font-size:11px;font-weight:900;display:flex;align-items:center;gap:6px;letter-spacing:1px;box-shadow:0 4px 12px rgba(239,68,68,0.5);animation:liveBadgePulse 1.5s infinite;}
-@keyframes liveBadgePulse{0%,100%{box-shadow:0 4px 12px rgba(239,68,68,0.5);transform:scale(1);}50%{box-shadow:0 6px 20px rgba(239,68,68,0.8);transform:scale(1.05);}}
-.mcb-live-dot{width:8px;height:8px;background:#fff;border-radius:50%;animation:pulse 1s infinite;}
-.mcb-viewers{background:rgba(0,0,0,0.3);backdrop-filter:blur(10px);color:rgba(255,255,255,0.9);padding:6px 12px;border-radius:20px;font-size:11px;font-weight:700;display:flex;align-items:center;gap:6px;}
-
-.mcb-main{display:flex;justify-content:space-between;align-items:center;gap:20px;margin-bottom:20px;flex-wrap:wrap;}
-.mcb-left{display:flex;align-items:center;gap:18px;flex:1;min-width:280px;}
-.mcb-cricket-icon{font-size:72px;filter:drop-shadow(0 8px 20px rgba(0,0,0,0.4));animation:cricketBounce 2s ease-in-out infinite;}
-@keyframes cricketBounce{0%,100%{transform:translateY(0) rotate(-5deg);}50%{transform:translateY(-12px) rotate(5deg);}}
-
-.mcb-text{flex:1;}
-.mcb-tag{font-size:11px;font-weight:900;color:rgba(255,255,255,0.85);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:6px;background:rgba(0,0,0,0.2);padding:4px 10px;border-radius:10px;display:inline-block;}
-.mcb-title{font-size:26px;font-weight:900;color:#fff;margin:0 0 6px;text-shadow:0 4px 12px rgba(0,0,0,0.4);line-height:1.2;}
-.mcb-desc{font-size:14px;color:rgba(255,255,255,0.9);margin:0;line-height:1.5;}
-.mcb-desc strong{color:#fde047;font-weight:900;text-shadow:0 2px 8px rgba(253,224,71,0.5);}
-
-.mcb-right{flex-shrink:0;}
-.mcb-stats-mini{display:flex;gap:16px;background:rgba(0,0,0,0.35);backdrop-filter:blur(15px);padding:14px 20px;border-radius:16px;border:1px solid rgba(255,255,255,0.1);}
-.mcb-stat{text-align:center;}
-.mcb-stat-num{display:block;font-size:24px;font-weight:900;color:#fff;line-height:1;text-shadow:0 2px 8px rgba(0,0,0,0.3);}
-.mcb-stat-lbl{display:block;font-size:10px;color:rgba(255,255,255,0.7);text-transform:uppercase;font-weight:700;letter-spacing:0.5px;margin-top:4px;}
-
-.mcb-bottom{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding-top:16px;border-top:1px solid rgba(255,255,255,0.15);}
-.mcb-features-row{display:flex;gap:8px;flex-wrap:wrap;flex:1;}
-.mcb-feat{background:rgba(255,255,255,0.15);backdrop-filter:blur(10px);color:#fff;font-size:11px;font-weight:700;padding:6px 12px;border-radius:20px;border:1px solid rgba(255,255,255,0.1);}
-
-.mcb-cta-btn{background:linear-gradient(135deg,#ef4444,#dc2626);border:none;color:#fff;padding:14px 26px;border-radius:14px;font-size:14px;font-weight:900;cursor:pointer;display:flex;align-items:center;gap:10px;box-shadow:0 8px 24px rgba(239,68,68,0.5);animation:ctaBtnPulse 2s infinite;transition:all 0.3s;white-space:nowrap;}
-@keyframes ctaBtnPulse{0%,100%{box-shadow:0 8px 24px rgba(239,68,68,0.5);transform:scale(1);}50%{box-shadow:0 12px 32px rgba(239,68,68,0.8);transform:scale(1.05);}}
-.mcb-cta-btn:hover{transform:scale(1.08);}
-
-.mega-cricket-banner.locked{cursor:pointer;opacity:0.85;background:linear-gradient(135deg,#374151,#1f2937);box-shadow:0 12px 30px rgba(0,0,0,0.3);}
-.locked-badge-cric{background:rgba(148,163,184,0.2)!important;color:#94a3b8!important;padding:6px 14px;border-radius:20px;font-size:11px;font-weight:900;}
-
-.quick-actions-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;margin-bottom:20px;}
-.qa-card{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:16px;display:flex;align-items:center;gap:14px;cursor:pointer;transition:all 0.3s;position:relative;overflow:hidden;}
-.qa-card:hover{transform:translateY(-4px);border-color:rgba(255,255,255,0.2);box-shadow:0 12px 28px rgba(0,0,0,0.3);}
-.qa-icon-wrap{width:52px;height:52px;border-radius:14px;display:flex;align-items:center;justify-content:center;position:relative;flex-shrink:0;}
-.qa-icon-bg{position:absolute;inset:0;border-radius:14px;opacity:0.2;}
-.qa-emoji{font-size:28px;position:relative;z-index:1;}
-.qa-tasks .qa-icon-bg{background:linear-gradient(135deg,#10b981,#059669);}
-.qa-cricket .qa-icon-bg{background:linear-gradient(135deg,#06b6d4,#0891b2);}
-.qa-color .qa-icon-bg{background:linear-gradient(135deg,#ef4444,#dc2626);}
-.qa-refer .qa-icon-bg{background:linear-gradient(135deg,#8b5cf6,#7c3aed);}
-.qa-live-tag{position:absolute;top:-6px;right:-6px;background:#ef4444;color:#fff;font-size:8px;font-weight:900;padding:2px 6px;border-radius:6px;letter-spacing:0.5px;animation:pulse 1.5s infinite;}
-.qa-live-tag.hot{background:#f59e0b;}
-.qa-info{flex:1;min-width:0;}
-.qa-title{font-size:15px;font-weight:800;color:var(--text);margin-bottom:2px;}
-.qa-sub{font-size:12px;color:var(--text2);}
-.qa-arrow{color:var(--text3);transition:all 0.3s;}
-.qa-card:hover .qa-arrow{transform:translateX(4px);color:var(--text);}
-
-.premium-daily-card{background:linear-gradient(135deg,#0f2818,#1a3d29);border:1px solid rgba(16,185,129,0.4);border-radius:20px;padding:20px 24px;margin-bottom:20px;display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;position:relative;overflow:hidden;}
-.pdc-shine{position:absolute;top:0;left:-100%;width:100%;height:100%;background:linear-gradient(90deg,transparent,rgba(16,185,129,0.1),transparent);animation:walletShine 3s infinite;pointer-events:none;}
-.pdc-left{display:flex;align-items:center;gap:16px;flex:1;min-width:0;}
-.pdc-icon-container{position:relative;width:60px;height:60px;flex-shrink:0;}
-.pdc-icon-glow{position:absolute;inset:0;background:radial-gradient(circle,rgba(16,185,129,0.4),transparent 70%);border-radius:50%;animation:iconGlow 2s ease-in-out infinite;}
-@keyframes iconGlow{0%,100%{transform:scale(1);opacity:0.5;}50%{transform:scale(1.2);opacity:1;}}
-.pdc-icon{width:60px;height:60px;background:linear-gradient(135deg,#10b981,#059669);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;color:#fff;position:relative;z-index:1;}
-.pdc-info{flex:1;min-width:0;}
-.pdc-label{font-size:10px;color:#10b981;font-weight:800;text-transform:uppercase;letter-spacing:1px;margin-bottom:4px;}
-.pdc-amount{font-size:26px;font-weight:900;color:#fff;margin-bottom:4px;}
-.pdc-sub{font-size:12px;color:var(--text2);}
-.pdc-claim-btn{position:relative;background:linear-gradient(135deg,#10b981,#059669);border:none;color:#fff;padding:14px 24px;border-radius:14px;font-size:14px;font-weight:900;cursor:pointer;display:flex;align-items:center;gap:8px;box-shadow:0 8px 24px rgba(16,185,129,0.4);transition:all 0.3s;overflow:hidden;}
-.pdc-claim-btn.ready{animation:claimReady 2s infinite;}
-@keyframes claimReady{0%,100%{box-shadow:0 8px 24px rgba(16,185,129,0.4);}50%{box-shadow:0 12px 40px rgba(16,185,129,0.7);}}
-.pdc-claim-btn:hover{transform:scale(1.05);}
-.pdc-claim-glow{position:absolute;top:0;left:-100%;width:100%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,0.3),transparent);animation:btnShine 2s infinite;}
-@keyframes btnShine{0%{left:-100%;}100%{left:100%;}}
-.pdc-timer{text-align:center;background:rgba(255,255,255,0.08);padding:10px 18px;border-radius:12px;}
-.pdc-timer-label{font-size:10px;color:var(--text3);text-transform:uppercase;font-weight:700;margin-bottom:2px;}
-.pdc-timer-value{font-size:20px;font-weight:900;color:#fff;font-family:monospace;}
-
-.premium-referral-card{background:linear-gradient(135deg,#1e1b4b,#312e81);border:1px solid rgba(139,92,246,0.3);border-radius:20px;padding:24px;margin-bottom:20px;position:relative;overflow:hidden;}
-.prc-header{display:flex;align-items:center;gap:14px;margin-bottom:18px;}
-.prc-icon{width:48px;height:48px;background:linear-gradient(135deg,#8b5cf6,#ec4899);border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:22px;color:#fff;box-shadow:0 8px 20px rgba(139,92,246,0.4);}
-.prc-title{font-size:18px;font-weight:900;color:#fff;}
-.prc-sub{font-size:12px;color:rgba(255,255,255,0.6);}
-.prc-code-container{background:rgba(0,0,0,0.3);border-radius:14px;padding:16px 20px;margin-bottom:16px;text-align:center;border:1px dashed rgba(139,92,246,0.4);}
-.prc-code-label{font-size:10px;color:rgba(255,255,255,0.5);text-transform:uppercase;font-weight:700;letter-spacing:1px;margin-bottom:6px;}
-.prc-code{font-size:24px;font-weight:900;color:#fff;font-family:monospace;letter-spacing:3px;}
-.prc-stats-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;}
-.prc-stat{background:rgba(255,255,255,0.06);padding:14px 16px;border-radius:12px;display:flex;align-items:center;gap:12px;}
-.prc-stat i{width:36px;height:36px;background:rgba(139,92,246,0.2);border-radius:10px;display:flex;align-items:center;justify-content:center;color:#a78bfa;font-size:14px;}
-.prc-stat-num{display:block;font-size:18px;font-weight:900;color:#fff;}
-.prc-stat-lbl{display:block;font-size:11px;color:rgba(255,255,255,0.5);}
-.prc-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
-.prc-btn{padding:12px;border-radius:12px;border:none;font-weight:800;font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:all 0.3s;}
-.prc-btn.copy{background:#fff;color:#4c1d95;}
-.prc-btn.share{background:linear-gradient(135deg,#8b5cf6,#ec4899);color:#fff;}
-.prc-btn:hover{transform:translateY(-2px);}
-
-.premium-stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px;}
-.ps-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px;text-align:center;position:relative;overflow:hidden;transition:all 0.3s;}
-.ps-card:hover{transform:translateY(-4px);}
-.ps-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:currentColor;opacity:0.5;}
-.ps-emerald{color:#10b981;}
-.ps-sky{color:#0ea5e9;}
-.ps-violet{color:#8b5cf6;}
-.ps-amber{color:#f59e0b;}
-.ps-icon{width:36px;height:36px;background:currentColor;opacity:0.15;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:15px;margin:0 auto 8px;}
-.ps-value{font-size:22px;font-weight:900;color:var(--text);margin-bottom:4px;}
-.ps-label{font-size:11px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:0.5px;}
-
-.premium-progress-card{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:22px;margin-bottom:20px;}
-.ppc-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px;gap:14px;flex-wrap:wrap;}
-.ppc-title{font-size:15px;font-weight:800;color:var(--text);display:flex;align-items:center;gap:8px;margin-bottom:4px;}
-.ppc-title i{color:#f59e0b;}
-.ppc-sub{font-size:12px;color:var(--text3);}
-.ppc-amount{font-size:20px;font-weight:900;color:#10b981;}
-.ppc-amount span{color:var(--text3);font-size:14px;font-weight:600;}
-.ppc-bar{height:14px;background:rgba(255,255,255,0.05);border-radius:8px;overflow:hidden;margin-bottom:14px;position:relative;}
-.ppc-fill{height:100%;background:linear-gradient(90deg,#10b981,#3b82f6,#8b5cf6);border-radius:8px;position:relative;overflow:hidden;transition:width 1s ease-out;}
-.ppc-fill-shine{position:absolute;top:0;left:-100%;width:50%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,0.4),transparent);animation:barShine 2s infinite;}
-@keyframes barShine{100%{left:150%;}}
-.ppc-footer{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;}
-.ppc-msg{font-size:13px;color:var(--text2);}
-.ppc-msg.success{color:#10b981;font-weight:700;}
-.ppc-btn{background:linear-gradient(135deg,#3b82f6,#2563eb);border:none;color:#fff;padding:10px 18px;border-radius:12px;font-weight:800;font-size:13px;cursor:pointer;display:flex;align-items:center;gap:6px;transition:all 0.3s;}
-.ppc-btn:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(59,130,246,0.4);}
-
-.premium-section-title{display:flex;justify-content:space-between;align-items:center;margin:24px 0 14px;gap:12px;flex-wrap:wrap;}
-.premium-section-title h3{font-size:17px;font-weight:800;color:var(--text);display:flex;align-items:center;gap:8px;margin:0;}
-.premium-section-title h3 i{color:#8b5cf6;}
-.premium-section-title p{font-size:12px;color:var(--text3);margin:2px 0 0;}
-.pst-btn{background:rgba(139,92,246,0.15);border:1px solid rgba(139,92,246,0.3);color:#a78bfa;padding:8px 16px;border-radius:20px;font-size:12px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:6px;transition:all 0.3s;}
-.pst-btn:hover{background:rgba(139,92,246,0.25);transform:translateX(2px);}
-
-.premium-activity-list{display:flex;flex-direction:column;gap:10px;}
-.pal-item{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px 18px;display:flex;align-items:center;gap:14px;transition:all 0.3s;}
-.pal-item:hover{transform:translateX(4px);border-color:rgba(16,185,129,0.3);}
-.pal-icon{width:40px;height:40px;background:linear-gradient(135deg,rgba(16,185,129,0.2),rgba(16,185,129,0.1));border:1px solid rgba(16,185,129,0.3);border-radius:12px;display:flex;align-items:center;justify-content:center;color:#10b981;font-size:15px;}
-.pal-info{flex:1;min-width:0;}
-.pal-title{font-size:14px;font-weight:700;color:var(--text);margin-bottom:4px;}
-.pal-meta{font-size:11px;color:var(--text3);display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
-.pal-dot{opacity:0.5;}
-.pal-amount{font-size:16px;font-weight:900;color:#10b981;white-space:nowrap;}
-
-.premium-empty{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:40px 24px;text-align:center;}
-.pe-icon{width:70px;height:70px;background:rgba(139,92,246,0.1);border-radius:20px;display:flex;align-items:center;justify-content:center;font-size:30px;color:#8b5cf6;margin:0 auto 14px;}
-.premium-empty h4{font-size:16px;font-weight:800;margin:0 0 6px;color:var(--text);}
-.premium-empty p{font-size:13px;color:var(--text2);margin:0 0 18px;}
-.pe-btn{background:linear-gradient(135deg,#8b5cf6,#6366f1);border:none;color:#fff;padding:12px 24px;border-radius:12px;font-weight:800;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;box-shadow:0 8px 20px rgba(139,92,246,0.4);transition:all 0.3s;}
-.pe-btn:hover{transform:translateY(-2px);}
-
-/* MOBILE RESPONSIVE */
-@media(max-width:900px){
-    .premium-stats-grid{grid-template-columns:repeat(2,1fr);}
-    .quick-actions-grid{grid-template-columns:1fr;}
-    .uwc-actions{grid-template-columns:1fr;}
-    .pg-name{font-size:22px;}
-    .pg-avatar-big{width:52px;height:52px;font-size:22px;}
-    .uwc-value{font-size:42px;}
-    .mega-deposit-card{flex-direction:column;text-align:center;}
-    .mdc-header{flex-direction:column;text-align:center;}
-    .mdc-features{justify-content:center;}
-    .mcb-title{font-size:20px;}
-    .mcb-cricket-icon{font-size:56px;}
-    .mcb-content{padding:20px;}
-    .mcb-main{flex-direction:column;text-align:center;}
-    .mcb-left{flex-direction:column;text-align:center;}
-    .mcb-bottom{flex-direction:column;}
-    .mcb-features-row{justify-content:center;}
-    .mcb-cta-btn{width:100%;justify-content:center;}
-}
-
-@media(max-width:480px){
-    .topbar-deposit-btn span{display:none;}
-    .topbar-deposit-btn{padding:9px 12px;border-radius:50%;}
-    .uwc-mini-stats{flex-wrap:wrap;gap:10px;}
-    .uwc-mini-divider{display:none;}
-    .uwc-mini-stat{flex:1 1 45%;}
-    .premium-greeting{padding:18px;}
-    .mcb-stats-mini{width:100%;justify-content:space-around;}
-    .mcb-cricket-icon{font-size:48px;}
-    .mcb-title{font-size:18px;}
-    .mcb-desc{font-size:12px;}
-}
-
-.bank-blocked-banner{background:linear-gradient(135deg,#dc2626,#991b1b);color:#fff;padding:14px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;position:sticky;top:0;z-index:300;}
-.bank-blocked-banner i{font-size:24px;}
-.bank-blocked-banner div{flex:1;}
-.bank-blocked-banner strong{display:block;font-size:15px;margin-bottom:2px;}
-.bank-blocked-banner p{font-size:13px;opacity:0.9;}
-.banner-btn{background:rgba(255,255,255,0.2);border:1px solid rgba(255,255,255,0.3);color:#fff;padding:8px 14px;border-radius:8px;text-decoration:none;font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px;}
-.sb-nav-item.special{position:relative;}
-.sb-nav-item.locked{opacity:0.6;}
-.nav-badge.hot{background:linear-gradient(135deg,#dc2626,#f59e0b);color:#fff;animation:pulse 2s infinite;}
-.nav-badge.new{background:linear-gradient(135deg,#10b981,#06b6d4);color:#fff;}
-.nav-badge.locked-badge{background:rgba(255,255,255,0.1);color:#94a3b8;}
-.bank-form-section{background:rgba(99,102,241,0.05);border:1px solid rgba(99,102,241,0.15);border-radius:12px;padding:20px;margin-bottom:20px;}
-.bfs-icon{width:50px;height:50px;background:linear-gradient(135deg,#10b981,#059669);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;color:#fff;margin:0 auto 12px;}
-.bfs-title{text-align:center;font-size:16px;font-weight:700;margin-bottom:8px;}
-.bfs-note{text-align:center;font-size:12px;color:#f59e0b;margin-bottom:18px;padding:8px;background:rgba(245,158,11,0.1);border-radius:6px;}
-.referral-info-card{background:linear-gradient(135deg,rgba(245,158,11,0.15),rgba(239,68,68,0.1));border:1px solid rgba(245,158,11,0.3);border-radius:12px;padding:18px;margin-bottom:20px;}
-.ric-header{display:flex;align-items:center;gap:10px;color:#f59e0b;font-size:15px;margin-bottom:14px;}
-.ric-progress{margin-bottom:12px;}
-.ric-progress-bar{height:10px;background:rgba(255,255,255,0.1);border-radius:5px;overflow:hidden;margin-bottom:6px;}
-.ric-progress-fill{height:100%;background:linear-gradient(90deg,#f59e0b,#fbbf24);border-radius:5px;transition:width 0.5s;}
-.ric-progress-text{font-size:13px;color:#fff;text-align:center;}
-.ric-message{font-size:13px;color:#94a3b8;margin-bottom:12px;line-height:1.5;}
-.ric-share-btn{width:100%;background:linear-gradient(135deg,#f59e0b,#d97706);border:none;color:#fff;padding:12px;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;}
-.withdrawal-tiers-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px;margin-bottom:20px;}
-.withdrawal-tiers-card h3{font-size:16px;margin-bottom:6px;display:flex;align-items:center;gap:8px;}
-.withdrawal-tiers-card h3 i{color:#fbbf24;}
-.withdrawal-tiers-card p{font-size:13px;color:var(--text2);margin-bottom:14px;}
-.tiers-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
-.tier-item{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:14px;text-align:center;}
-.tier-icon{font-size:24px;margin-bottom:6px;}
-.tier-amount{font-size:13px;font-weight:700;color:var(--text);margin-bottom:4px;}
-.tier-req{font-size:11px;color:var(--text3);}
-.locked-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.8);z-index:8000;display:flex;align-items:center;justify-content:center;padding:20px;}
-.locked-box{background:#141d2e;border:2px solid rgba(99,102,241,0.4);border-radius:20px;padding:40px 30px;text-align:center;max-width:380px;width:100%;}
-.lb-icon{font-size:60px;margin-bottom:16px;}
-.locked-box h3{font-size:24px;font-weight:800;margin-bottom:12px;}
-.locked-box p{font-size:15px;color:var(--text2);margin-bottom:8px;}
-.lb-note{font-size:13px;color:var(--text3);margin-bottom:24px;}
-.lb-btn{background:linear-gradient(135deg,#6366f1,#4f46e5);border:none;color:#fff;padding:12px 30px;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:8px;margin:0 auto;}
-.ref-unlock-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:9000;display:flex;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(6px);}
-.ref-unlock-box{background:#141d2e;border:2px solid rgba(245,158,11,0.4);border-radius:20px;padding:36px 28px;text-align:center;max-width:420px;width:100%;}
-.rub-icon{width:80px;height:80px;background:linear-gradient(135deg,#f59e0b,#d97706);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:36px;color:#fff;margin:0 auto 16px;}
-.ref-unlock-box h3{font-size:22px;font-weight:800;margin-bottom:10px;}
-.ref-unlock-box p{font-size:14px;color:var(--text2);margin-bottom:18px;}
-.rub-progress{margin-bottom:14px;}
-.rub-progress-bar{height:12px;background:rgba(255,255,255,0.1);border-radius:6px;overflow:hidden;margin-bottom:8px;}
-.rub-progress-fill{height:100%;background:linear-gradient(90deg,#f59e0b,#fbbf24);border-radius:6px;transition:width 0.5s;}
-.rub-text{font-size:14px;color:#fff;}
-.rub-info{background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.25);padding:12px;border-radius:8px;margin-bottom:20px;font-size:13px;color:#fbbf24;}
-.rub-actions{display:flex;gap:10px;}
-.rub-btn{flex:1;padding:12px;border-radius:10px;border:none;font-size:13px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;}
-.rub-btn.share{background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff;}
-.rub-btn.close{background:var(--bg3);color:var(--text2);}
-.withdraw-notice.danger{background:rgba(239,68,68,0.1);border-color:rgba(239,68,68,0.3);}
-.withdraw-notice.danger .wn-icon{background:rgba(239,68,68,0.2);color:#ef4444;}
-.withdraw-notice.danger strong{color:#ef4444;}
-.floating-support-btn{position:fixed;bottom:28px;right:28px;z-index:4000;background:linear-gradient(135deg,#0088cc,#006aab);color:#fff;border-radius:50px;padding:13px 20px;display:flex;align-items:center;gap:8px;text-decoration:none;font-size:14px;font-weight:700;box-shadow:0 4px 20px rgba(0,136,204,0.5);transition:all 0.3s;animation:floatPulse 3s ease-in-out infinite;}
-.floating-support-btn i{font-size:20px;}
-.floating-support-btn:hover{transform:translateY(-4px);box-shadow:0 8px 30px rgba(0,136,204,0.7);}
-@keyframes floatPulse{0%,100%{box-shadow:0 4px 20px rgba(0,136,204,0.5);}50%{box-shadow:0 4px 30px rgba(0,136,204,0.8);}}
-@media(max-width:768px){.floating-support-btn{bottom:20px;right:16px;padding:0;border-radius:50%;width:52px;height:52px;justify-content:center;}.fsb-text{display:none;}.floating-support-btn i{font-size:22px;}}
-.task-success-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:8000;display:flex;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(8px);}
-.task-success-box{background:linear-gradient(145deg,#0d1117,#141d2e,#0d2818);border:2px solid rgba(16,185,129,0.5);border-radius:24px;padding:40px 36px;text-align:center;max-width:420px;width:100%;animation:popInBig 0.5s;}
-@keyframes popInBig{from{transform:scale(0.5);opacity:0;}to{transform:scale(1);opacity:1;}}
-.tsb-confetti{font-size:56px;margin-bottom:4px;}
-.tsb-icon{width:90px;height:90px;background:linear-gradient(135deg,#10b981,#059669);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:38px;color:#fff;margin:0 auto 16px;box-shadow:0 0 40px rgba(16,185,129,0.6);}
-.tsb-congrats{font-size:15px;color:#10b981;font-weight:700;text-transform:uppercase;margin-bottom:6px;}
-.tsb-title{font-size:28px;font-weight:900;margin-bottom:16px;}
-.tsb-earned{display:flex;justify-content:center;gap:4px;margin-bottom:8px;}
-.tsb-plus{font-size:40px;font-weight:900;color:#10b981;}
-.tsb-amount{font-size:72px;font-weight:900;background:linear-gradient(135deg,#10b981,#34d399);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
-.tsb-added{font-size:14px;color:rgba(255,255,255,0.5);margin-bottom:24px;}
-.tsb-stats{display:flex;background:rgba(255,255,255,0.05);border-radius:12px;overflow:hidden;margin-bottom:16px;}
-.tsb-stat{flex:1;padding:14px 10px;text-align:center;}
-.tsb-stat-val{display:block;font-size:16px;font-weight:800;color:#fff;}
-.tsb-stat-label{display:block;font-size:10px;color:rgba(255,255,255,0.3);text-transform:uppercase;}
-.tsb-stat-div{width:1px;background:rgba(255,255,255,0.1);}
-.tsb-actions{display:flex;gap:10px;}
-.tsb-btn-new,.tsb-btn-close{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:13px;border:none;border-radius:12px;font-size:13px;font-weight:700;cursor:pointer;}
-.tsb-btn-new{background:rgba(16,185,129,0.15);border:1.5px solid rgba(16,185,129,0.4);color:#10b981;}
-.tsb-btn-close{background:linear-gradient(135deg,#10b981,#059669);color:#fff;}
-.claim-success-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.8);z-index:9000;display:flex;align-items:center;justify-content:center;padding:20px;}
-.claim-success-box{background:#141d2e;border:2px solid rgba(16,185,129,0.4);border-radius:20px;padding:40px 36px;text-align:center;max-width:360px;width:100%;}
-.csb-coins{font-size:52px;margin-bottom:8px;}
-.csb-icon{width:72px;height:72px;background:linear-gradient(135deg,rgba(16,185,129,0.2),rgba(16,185,129,0.3));border:2px solid rgba(16,185,129,0.5);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:30px;color:#10b981;margin:0 auto 16px;}
-.csb-amount{font-size:48px;font-weight:900;color:#10b981;margin:8px 0;}
-.csb-desc{font-size:14px;color:#94a3b8;}
-.csb-sub{font-size:12px;color:#64748b;margin-bottom:24px;}
-.csb-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;background:linear-gradient(135deg,#10b981,#059669);border:none;color:#fff;padding:14px;border-radius:12px;font-weight:700;cursor:pointer;}
-.ref-hero-card{background:linear-gradient(135deg,#1a1040,#0d1a3d);border:1px solid rgba(99,102,241,0.3);border-radius:14px;padding:32px;margin-bottom:20px;display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;}
-.rhc-title{font-size:12px;font-weight:700;color:rgba(255,255,255,0.5);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;}
-.rhc-code{font-size:32px;font-weight:900;color:#fff;letter-spacing:3px;font-family:monospace;margin-bottom:18px;}
-.rhc-actions{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;}
-.rhc-btn{display:flex;align-items:center;gap:7px;padding:10px 18px;border-radius:30px;font-size:14px;font-weight:700;border:none;cursor:pointer;}
-.rhc-btn.copy{background:#fff;color:#4f46e5;}
-.rhc-btn.share{background:rgba(255,255,255,0.12);color:#fff;border:1px solid rgba(255,255,255,0.2);}
-.rhc-link-label{font-size:11px;color:rgba(255,255,255,0.4);text-transform:uppercase;display:block;margin-bottom:6px;}
-.rhc-link{background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.12);border-radius:8px;padding:10px 14px;font-size:12px;color:rgba(255,255,255,0.6);font-family:monospace;word-break:break-all;}
-.rhc-stat-grid{display:flex;flex-direction:column;gap:12px;}
-.rhc-stat{background:rgba(255,255,255,0.07);border-radius:12px;padding:16px 20px;text-align:center;min-width:130px;}
-.rhc-stat-val{display:block;font-size:24px;font-weight:800;color:#fff;}
-.rhc-stat-label{display:block;font-size:11px;color:rgba(255,255,255,0.4);text-transform:uppercase;}
-.ref-bonus-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;}
-.rbc-item{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:20px;display:flex;gap:14px;}
-.rbc-item.green{border-top:3px solid #10b981;}
-.rbc-item.blue{border-top:3px solid #3b82f6;}
-.rbc-item.purple{border-top:3px solid #8b5cf6;}
-.rbc-icon{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:19px;}
-.rbc-item.green .rbc-icon{background:rgba(16,185,129,0.15);color:#10b981;}
-.rbc-item.blue .rbc-icon{background:rgba(59,130,246,0.15);color:#3b82f6;}
-.rbc-item.purple .rbc-icon{background:rgba(139,92,246,0.15);color:#8b5cf6;}
-.rbc-val{font-size:24px;font-weight:900;}
-.rbc-label{font-size:13px;font-weight:700;}
-.rbc-desc{font-size:12px;color:var(--text3);}
-.ref-friend-item{display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px 18px;margin-bottom:8px;}
-.rfi-avatar{width:42px;height:42px;background:linear-gradient(135deg,var(--primary),#8b5cf6);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:800;color:#fff;}
-.rfi-name{font-size:15px;font-weight:700;}
-.rfi-meta{font-size:12px;color:var(--text3);}
-.rfi-badge.active{background:rgba(16,185,129,0.15);color:#10b981;font-size:11px;font-weight:700;padding:4px 12px;border-radius:20px;}
-.ref-count-badge{background:rgba(99,102,241,0.15);color:#6366f1;font-size:12px;font-weight:700;padding:3px 10px;border-radius:20px;margin-left:8px;}
-@media(max-width:768px){.ref-bonus-cards{grid-template-columns:1fr;}.tiers-grid{grid-template-columns:repeat(2,1fr);}.rub-actions{flex-direction:column;}}
-</style>
 {% endblock %}

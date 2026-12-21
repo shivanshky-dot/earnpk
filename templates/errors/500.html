@@ -1,42 +1,19 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Something Went Wrong — EarnPK Pro</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-    <style>
-        *{box-sizing:border-box;margin:0;padding:0}
-        body{font-family:'Inter',sans-serif;background:#0a0f1e;color:#f1f5f9;
-             min-height:100vh;display:flex;align-items:center;
-             justify-content:center;padding:20px}
-        .box{text-align:center;max-width:480px}
-        .icon{font-size:80px;margin-bottom:24px;color:#f59e0b;opacity:0.6}
-        h1{font-size:36px;font-weight:800;margin-bottom:12px}
-        p{font-size:16px;color:#94a3b8;margin-bottom:32px;line-height:1.6}
-        .btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
-        a{display:inline-flex;align-items:center;gap:8px;
-          background:linear-gradient(135deg,#6366f1,#4f46e5);
-          color:#fff;padding:13px 28px;border-radius:10px;
-          font-size:15px;font-weight:700;text-decoration:none;transition:all 0.2s}
-        a:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(99,102,241,0.4)}
-        a.outline{background:transparent;border:2px solid rgba(255,255,255,0.15);color:#94a3b8}
-        a.outline:hover{box-shadow:none;background:rgba(255,255,255,0.05)}
-    </style>
-</head>
-<body>
-    <div class="box">
-        <div class="icon"><i class="fas fa-exclamation-triangle"></i></div>
-        <h1>Something Went Wrong</h1>
-        <p>We're working on fixing this. Please try again in a moment.
-           Your data is safe.</p>
-        <div class="btns">
-            <a href="/"><i class="fas fa-home"></i> Go Home</a>
-            <a href="javascript:history.back()" class="outline">
+{% extends 'base.html' %}
+{% block title %}Something Went Wrong — EarnPK Pro{% endblock %}
+{% block content %}
+<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;position:relative;z-index:1;">
+    <div class="epk-stagger" style="text-align:center;max-width:440px;width:100%;background:var(--bg-surface);border:1px solid var(--hairline);border-radius:var(--r-xl);padding:40px 28px;box-shadow:var(--shadow-float);">
+        <div style="width:64px;height:64px;margin:0 auto 20px;border-radius:50%;background:var(--amber-soft);border:1px solid rgba(245,158,11,0.3);color:var(--amber);display:flex;align-items:center;justify-content:center;font-size:26px;">
+            <i class="fas fa-exclamation-triangle"></i>
+        </div>
+        <h1 style="font-size:28px;font-weight:800;letter-spacing:-0.02em;margin-bottom:10px;">Temporary Issue</h1>
+        <p style="font-size:14px;color:var(--ink-muted);margin-bottom:26px;line-height:1.6;">Your wallet data is intact. Retry in a moment or return home.</p>
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+            <a href="/" class="btn-main sm"><i class="fas fa-home"></i> Go Home</a>
+            <a href="javascript:history.back()" style="display:inline-flex;align-items:center;gap:8px;padding:9px 18px;border-radius:var(--r-md);border:1px solid var(--hairline-strong);color:var(--ink-muted);font-size:13px;font-weight:700;">
                 <i class="fas fa-arrow-left"></i> Go Back
             </a>
         </div>
     </div>
-</body>
-</html>
+</div>
+{% endblock %}
