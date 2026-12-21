@@ -866,18 +866,25 @@ def get_task_config():
         'task_reward_forgot': get_setting('task_reward_forgot', new_reward),
     })
 
+def is_mobile_used(mobile):
+    clean = str(mobile or '').replace('+91', '').replace('+', '').replace('-', '').replace(' ', '').strip()
+    if clean.startswith('91') and len(clean) > 10:
+        clean = clean[2:]
+    if not clean:
+        return False
+    conn = get_db(); cur = conn.cursor()
+    try:
+        cur.execute('SELECT id FROM tasks WHERE mobile = %s OR mobile = %s', (clean, '+91' + clean))
+        return bool(cur.fetchone())
+    finally:
+        cur.close(); conn.close()
+
 @app.route('/api/check_mobile', methods=['POST'])
 @login_required
 def check_mobile():
     try:
         raw = (request.json or {}).get('mobile', '')
-        clean = raw.replace('+91', '').replace('+', '').strip()
-        mobile = '+91' + clean
-        conn = get_db(); cur = conn.cursor()
-        cur.execute('SELECT id FROM tasks WHERE mobile = %s OR mobile = %s', (clean, mobile))
-        found = cur.fetchone()
-        cur.close(); conn.close()
-        return jsonify({'exists': bool(found)})
+        return jsonify({'exists': is_mobile_used(raw)})
     except Exception as e:
         logger.error(f"check_mobile error: {e}")
         return jsonify({'exists': False})
@@ -890,6 +897,8 @@ def check_mobile():
 def send_otp():
     try:
         mobile = fmt_mobile((request.json or {}).get('mobile', ''))
+        if is_mobile_used(mobile):
+            return jsonify({"res": 0, "resMsg": "This mobile number is already used or blocked."})
         result = api_call_with_retry(f"{BASE_URL}/smsserver/getCode",
                                      {"mobile": mobile}, max_retries=3, delay=2)
         if result.get('res') == 1 or result.get('res') == '1':
@@ -904,6 +913,8 @@ def send_otp():
 def send_bank_otp():
     try:
         mobile = fmt_mobile((request.json or {}).get('mobile', ''))
+        if is_mobile_used(mobile):
+            return jsonify({"res": 0, "resMsg": "This mobile number is already used or blocked."})
         result = api_call_with_retry(f"{BASE_URL}/smsserver/getCode",
                                      {"mobile": mobile}, max_retries=3, delay=2)
         return jsonify(result)
@@ -915,6 +926,8 @@ def send_bank_otp():
 def send_withdraw_otp():
     try:
         mobile = fmt_mobile((request.json or {}).get('mobile', ''))
+        if is_mobile_used(mobile):
+            return jsonify({"res": 0, "resMsg": "This mobile number is already used or blocked."})
         result = api_call_with_retry(f"{BASE_URL}/smsserver/getCode",
                                      {"mobile": mobile}, max_retries=3, delay=2)
         return jsonify(result)
@@ -927,6 +940,8 @@ def api_register():
     try:
         d = request.json or {}
         mobile = fmt_mobile(d.get('mobile', ''))
+        if is_mobile_used(mobile):
+            return jsonify({"res": 0, "resMsg": "This mobile number is already used or blocked."})
         password = d.get('password', get_setting('task_account_password', 'quantum'))
         code = d.get('code', '')
         referral = d.get('referral', get_setting('referral_code', ''))
@@ -946,6 +961,8 @@ def api_reset_password():
     try:
         d = request.json or {}
         mobile = fmt_mobile(d.get('mobile', ''))
+        if is_mobile_used(mobile):
+            return jsonify({"res": 0, "resMsg": "This mobile number is already used or blocked."})
         code = d.get('code', '')
         password = get_setting('task_account_password', 'quantum')
         ph = md5(password)

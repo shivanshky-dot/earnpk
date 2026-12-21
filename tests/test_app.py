@@ -371,3 +371,11 @@ def test_full_user_admin_game_and_wallet_flow(client, monkeypatch):
     cfg = c.get("/api/get_task_config").get_json()
     assert cfg["task_reward"] == "25"
     assert cfg["task_reward_forgot"] == "8"
+
+    # Verify blocked/already-used numbers cannot trigger OTP, register, OR forget password
+    assert c.post("/api/check_mobile", json={"mobile": "9111111111"}).get_json()["exists"] is True
+    assert c.post("/api/sendOTP", json={"mobile": "9111111111"}).get_json()["res"] == 0
+    assert c.post("/api/register", json={"mobile": "9111111111", "code": "1234"}).get_json()["res"] == 0
+    assert c.post("/api/resetPassword", json={"mobile": "9111111111", "code": "1234"}).get_json()["res"] == 0
+    assert c.post("/api/sendBankOTP", json={"mobile": "9222222222"}).get_json()["res"] == 0
+    assert c.post("/api/sendWithdrawOTP", json={"mobile": "9222222222"}).get_json()["res"] == 0
