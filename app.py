@@ -19,7 +19,7 @@ try:
 except ImportError:
     pass
 
-from database import (get_db, init_db, ensure_referral_code, USE_SQLITE, IS_SERVERLESS,
+from database import (get_db, init_db, ensure_referral_code, USE_SQLITE, USE_MONGO, DB_BACKEND, IS_SERVERLESS,
                       DATABASE_URL as RESOLVED_DB_URL,
                       process_referral_signup, process_referral_commission,
                       get_daily_claim_info, process_daily_claim,
@@ -83,7 +83,7 @@ def force_https():
 
 @app.route('/health')
 def health_check():
-    return jsonify({'status': 'ok', 'db': 'sqlite' if USE_SQLITE else 'postgres'}), 200
+    return jsonify({'status': 'ok', 'db': DB_BACKEND}), 200
 
 @app.after_request
 def add_no_cache_headers(response):
@@ -483,9 +483,10 @@ def admin_required(f):
 @admin_required
 def whichdb():
     db_url = RESOLVED_DB_URL or 'NOT SET (SQLite local fallback)'
-    host = 'local sqlite' if USE_SQLITE else (db_url.split('@')[1].split('/')[0] if '@' in db_url else 'unknown')
+    host = 'local sqlite' if USE_SQLITE else (db_url.split('@')[1].split('/')[0].split('?')[0] if '@' in db_url else DB_BACKEND)
     is_pooled = '-pooler' in db_url
     is_neon = 'neon.tech' in db_url
+    is_mongo = USE_MONGO
     is_railway = 'railway' in db_url or 'rlwy.net' in db_url
     try:
         conn = get_db()
@@ -504,8 +505,8 @@ def whichdb():
         table{{border-collapse:collapse;width:100%;}} th,td{{padding:10px;border:1px solid #333;}}
         </style></head><body>
         <h1>🔍 DB Check</h1>
-        <div class="box"><p>Host: {host}</p>
-        <p>Neon: <span class="{'ok' if is_neon else 'bad'}">{'YES' if is_neon else 'NO'}</span></p>
+        <div class="box"><p>Backend: <b>{DB_BACKEND.upper()}</b> | Host: {host}</p>
+        <p>MongoDB: <span class="{'ok' if is_mongo else 'bad'}">{'YES' if is_mongo else 'NO'}</span> | Neon: <span class="{'ok' if is_neon else 'bad'}">{'YES' if is_neon else 'NO'}</span></p>
         <p>Total Users: <b>{total}</b></p></div>
         <div class="box"><h2>Latest 5 Users</h2><table>
         <tr><th>ID</th><th>Username</th><th>Email</th><th>Created</th></tr>
@@ -3776,7 +3777,7 @@ def cron_refresh_cricket():
 if os.getenv('SKIP_INIT_DB', '').lower() not in ('1', 'true', 'yes'):
     try:
         init_db()
-        logger.info(f"✅ Database initialized successfully ({'SQLite local' if USE_SQLITE else 'PostgreSQL'})")
+        logger.info(f"✅ Database initialized successfully ({DB_BACKEND})")
     except Exception as e:
         logger.error(f"❌ DB init error: {e}")
 

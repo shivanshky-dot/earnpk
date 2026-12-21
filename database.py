@@ -23,6 +23,9 @@ except ImportError:
     RealDictCursor = None
     pool = None
 
+MONGODB_URI = (os.getenv('MONGODB_URI') or os.getenv('MONGO_URL') or '').strip()
+MONGODB_DB_NAME = (os.getenv('MONGODB_DB_NAME') or '').strip()
+
 _raw_db_url = (
     os.getenv('DATABASE_URL_POOLED')
     or os.getenv('POSTGRES_URL')
@@ -33,14 +36,16 @@ _raw_db_url = (
 if _raw_db_url.startswith('postgres://'):
     _raw_db_url = 'postgresql://' + _raw_db_url[len('postgres://'):]
 
-USE_SQLITE = (not _raw_db_url) or _raw_db_url.startswith('sqlite:///')
+USE_MONGO = bool(MONGODB_URI)
+USE_SQLITE = (not USE_MONGO) and ((not _raw_db_url) or _raw_db_url.startswith('sqlite:///'))
+DB_BACKEND = 'mongodb' if USE_MONGO else ('sqlite' if USE_SQLITE else 'postgres')
 IS_SERVERLESS = bool(
     os.getenv('VERCEL')
     or os.getenv('AWS_LAMBDA_FUNCTION_NAME')
     or os.getenv('SERVERLESS', '').lower() in ('1', 'true', 'yes')
 )
-DATABASE_URL = _raw_db_url
-if DATABASE_URL and not USE_SQLITE and 'sslmode=' not in DATABASE_URL:
+DATABASE_URL = MONGODB_URI if USE_MONGO else _raw_db_url
+if DATABASE_URL and (not USE_MONGO) and (not USE_SQLITE) and 'sslmode=' not in DATABASE_URL:
     _is_local_pg = any(h in DATABASE_URL for h in ('@localhost', '@127.0.0.1', '@postgres:', '@db:'))
     if not _is_local_pg:
         DATABASE_URL += ('&' if '?' in DATABASE_URL else '?') + 'sslmode=require'
@@ -270,8 +275,28 @@ def _is_pg_conn_alive(conn):
         return False
 
 
+_mongo_client = None
+_mongo_pid = None
+_mongo_lock = threading.Lock()
+
+
+def _get_mongo_database():
+    global _mongo_client, _mongo_pid
+    from mongo_adapter import create_mongo_client, get_mongo_db
+    pid = os.getpid()
+    if _mongo_client is None or _mongo_pid != pid:
+        with _mongo_lock:
+            if _mongo_client is None or _mongo_pid != pid:
+                _mongo_client = create_mongo_client(MONGODB_URI, is_serverless=IS_SERVERLESS)
+                _mongo_pid = pid
+    return get_mongo_db(_mongo_client, MONGODB_DB_NAME)
+
+
 def get_db():
-    """Get database connection (PostgreSQL pool when DATABASE_URL is set, else local SQLite)."""
+    """Get database connection (MongoDB Atlas if MONGODB_URI set, else Postgres or local SQLite)."""
+    if USE_MONGO:
+        from mongo_adapter import MongoConnectionWrapper
+        return MongoConnectionWrapper(_get_mongo_database())
     if USE_SQLITE:
         return SQLiteConnectionWrapper(SQLITE_DB_PATH)
     if psycopg2 is None:
@@ -322,7 +347,7 @@ def get_db():
 
 def _exec_safe(cur, sql, params=None):
     """Execute optional migration/index SQL without poisoning the PostgreSQL transaction."""
-    if USE_SQLITE:
+    if USE_MONGO or USE_SQLITE:
         try:
             cur.execute(sql, params)
         except Exception:
@@ -344,6 +369,10 @@ def _exec_safe(cur, sql, params=None):
 
 
 def init_db():
+    if USE_MONGO:
+        from mongo_adapter import ensure_mongo_indexes
+        ensure_mongo_indexes(_get_mongo_database())
+
     conn = get_db()
     cur = conn.cursor()
 
