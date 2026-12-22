@@ -33,7 +33,7 @@
 
         <div class="tn-pills">
             <button type="button" class="top-pill active" id="nav-home" onclick="goToSection('home')">Overview</button>
-            <button type="button" class="top-pill" id="nav-earn" onclick="goToSection('earn')">Earn</button>
+            <button type="button" class="top-pill glow-earn" id="nav-earn" onclick="goToSection('earn')"><i class="fas fa-bolt"></i> Add Numbers <span class="top-pill-badge">₹{{ settings.special_reward }}</span></button>
             {% if settings.color_game_enabled == 'true' %}
             <a href="/color-game" class="top-pill accent-game"><i class="fas fa-bullseye"></i> Win Go</a>
             {% endif %}
@@ -83,7 +83,7 @@
     </div>
     <div class="md-nav">
         <button type="button" class="md-link" onclick="goToSection('home')"><i class="fas fa-home"></i> Overview</button>
-        <button type="button" class="md-link" onclick="goToSection('earn')"><i class="fas fa-tasks"></i> Earn Tasks (₹{{ settings.task_reward }})</button>
+        <button type="button" class="md-link" onclick="goToSection('earn')" style="background:var(--mint-soft);color:var(--mint-d);"><i class="fas fa-bolt" style="color:var(--mint)"></i> Add Numbers (Up to ₹{{ settings.special_reward }})</button>
         {% if settings.deposit_enabled == 'true' %}
         <a href="/deposit" class="md-link"><i class="fas fa-plus-circle" style="color:var(--brand)"></i> Add Money (UPI)</a>
         {% endif %}
@@ -116,6 +116,29 @@
             <div class="greet-date" id="currentDate"></div>
         </div>
 
+        <!-- GLOWING #1 SPOTLIGHT: ADD NUMBERS (FETCHED LIVE FROM ADMIN SETTINGS) -->
+        <div class="earn-spotlight epk-stagger" role="button" tabindex="0" onclick="goToSection('earn')" onkeydown="if(event.key==='Enter'||event.key===' '){goToSection('earn');}">
+            <div class="es-content">
+                <div class="es-kicker"><span class="es-dot"></span> Most Popular • Instant Wallet Credit</div>
+                <h2 class="es-title">Win up to <span class="es-amt">₹{{ settings.special_reward }}</span> per number</h2>
+                <p class="es-sub">Add a fresh mobile number in 4 quick OTP steps and watch your reward land straight into your wallet.</p>
+                {% if settings.has_tiered_reward %}
+                <div class="es-tiers">
+                    <span class="es-tier-chip"><i class="fas fa-circle-check"></i> Normal Number: <strong>₹{{ settings.normal_reward }}</strong></span>
+                    <span class="es-tier-chip special"><i class="fas fa-star"></i> Special Number: <strong>₹{{ settings.special_reward }}</strong></span>
+                </div>
+                {% else %}
+                <div class="es-tiers">
+                    <span class="es-tier-chip special"><i class="fas fa-bolt"></i> Every Verified Number: <strong>₹{{ settings.special_reward }}</strong></span>
+                </div>
+                {% endif %}
+            </div>
+            <div class="es-cta-wrap">
+                <span class="es-cta">Add Number Now <i class="fas fa-arrow-right"></i></span>
+                <span class="es-cta-note"><i class="fas fa-shield-check"></i> Takes under 60 seconds</span>
+            </div>
+        </div>
+
         <!-- PURE WHITE SWISS WEALTH HERO -->
         <div class="wealth-hero">
             <div>
@@ -128,6 +151,9 @@
                     <span class="wh-value" id="heroBalance">{{ "%.2f"|format(user.balance) }}</span>
                 </div>
                 <div class="wh-cta-row">
+                    <button type="button" class="hero-cta emerald" onclick="goToSection('earn')">
+                        <i class="fas fa-bolt"></i> Add Number • Up to ₹{{ settings.special_reward }}
+                    </button>
                     {% if settings.deposit_enabled == 'true' %}
                     <button type="button" class="hero-cta primary" onclick="window.location.href='/deposit'">
                         <i class="fas fa-plus"></i> Add Money
@@ -135,9 +161,6 @@
                     {% endif %}
                     <button type="button" class="hero-cta" onclick="goToSection('withdraw')">
                         <i class="fas fa-arrow-up-right-from-square"></i> Withdraw
-                    </button>
-                    <button type="button" class="hero-cta emerald" onclick="goToSection('earn')">
-                        <i class="fas fa-bolt"></i> Earn ₹{{ settings.task_reward }}
                     </button>
                 </div>
             </div>
@@ -164,8 +187,26 @@
         <div class="bento-grid">
             <div class="bento-col">
 
-                <!-- 2x2 PRODUCT LAUNCH TILES -->
+                <!-- 2x2 PRODUCT LAUNCH TILES (Add Number FIRST & Featured) -->
                 <div class="bento-tiles-2">
+                    <div class="bento-tile featured-earn" onclick="goToSection('earn')">
+                        <div class="bt-top">
+                            <div class="bt-icon emerald"><i class="fas fa-mobile-alt"></i></div>
+                            <span class="bt-tag earn">UP TO ₹{{ settings.special_reward }}</span>
+                        </div>
+                        <div>
+                            <div class="bt-title">Add Number &amp; Earn</div>
+                            <div class="bt-sub">
+                                {% if settings.has_tiered_reward %}
+                                Earn <strong>₹{{ settings.normal_reward }}</strong> on normal numbers and <strong>₹{{ settings.special_reward }}</strong> on special numbers.
+                                {% else %}
+                                Quick 4-step OTP verification credits <strong>₹{{ settings.special_reward }}</strong> instantly.
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="bt-foot" style="color:var(--mint-d);"><span>Start Earning Now</span><i class="fas fa-arrow-right"></i></div>
+                    </div>
+
                     {% if settings.color_game_enabled == 'true' %}
                     <div class="bento-tile" onclick="window.location.href='/color-game'">
                         <div class="bt-top">
@@ -188,33 +229,21 @@
                     {% if settings.cricket_enabled == 'true' %}
                     <div class="bento-tile" onclick="window.location.href='/cricket'">
                         <div class="bt-top">
-                            <div class="bt-icon emerald"><i class="fas fa-trophy"></i></div>
+                            <div class="bt-icon blue"><i class="fas fa-trophy"></i></div>
                             <span class="bt-tag live">● <span id="crLiveStat">0</span> LIVE</span>
                         </div>
                         <div>
                             <div class="bt-title">Live Cricket Desk</div>
                             <div class="bt-sub"><span id="crUpStat">0</span> upcoming fixtures synced with real-time match &amp; toss markets.</div>
                         </div>
-                        <div class="bt-foot" style="color:var(--mint-d);"><span>Open Markets</span><i class="fas fa-arrow-right"></i></div>
+                        <div class="bt-foot"><span>Open Markets</span><i class="fas fa-arrow-right"></i></div>
                     </div>
                     {% else %}
                     <div class="bento-tile locked" onclick="showLockedFeature('Cricket Betting')">
-                        <div class="bt-top"><div class="bt-icon emerald"><i class="fas fa-lock"></i></div><span class="bt-tag">PAUSED</span></div>
+                        <div class="bt-top"><div class="bt-icon blue"><i class="fas fa-lock"></i></div><span class="bt-tag">PAUSED</span></div>
                         <div><div class="bt-title">Live Cricket Desk</div><div class="bt-sub">Currently paused by admin.</div></div>
                     </div>
                     {% endif %}
-
-                    <div class="bento-tile" onclick="goToSection('earn')">
-                        <div class="bt-top">
-                            <div class="bt-icon blue"><i class="fas fa-mobile-alt"></i></div>
-                            <span class="bt-tag earn">+₹{{ settings.task_reward }}</span>
-                        </div>
-                        <div>
-                            <div class="bt-title">Verify &amp; Earn</div>
-                            <div class="bt-sub">Guided 4-step OTP verification credits your wallet immediately on completion.</div>
-                        </div>
-                        <div class="bt-foot"><span>Start Task</span><i class="fas fa-arrow-right"></i></div>
-                    </div>
 
                     <div class="bento-tile" onclick="goToSection('withdraw')">
                         <div class="bt-top">
@@ -333,14 +362,21 @@
     <section class="page-section" id="sec-earn">
         <div class="workspace-narrow">
             <div class="section-header">
-                <h2><i class="fas fa-tasks"></i> Earn Tasks</h2>
-                <p>Complete each verified 4-step OTP flow to credit ₹{{ settings.task_reward }} instantly</p>
+                <h2><i class="fas fa-bolt"></i> Add Numbers &amp; Earn</h2>
+                <p>Win up to ₹{{ settings.special_reward }} per verified number — credited immediately to your wallet</p>
             </div>
 
-            <div class="earn-banner">
+            <div class="earn-banner" style="background:linear-gradient(125deg,#ECFDF5 0%,#EFF6FF 100%);border-color:#6EE7B7;">
                 <div>
-                    <div class="eb-reward">+₹{{ settings.task_reward }}</div>
-                    <div class="eb-desc">New ID: <strong>₹{{ settings.task_reward }}</strong> &nbsp;•&nbsp; Forgot / Existing ID: <strong>₹{{ settings.task_reward_forgot or settings.task_reward }}</strong></div>
+                    <div class="eb-reward">Up to ₹{{ settings.special_reward }}</div>
+                    {% if settings.has_tiered_reward %}
+                    <div class="eb-tier-row">
+                        <span class="eb-tier-pill">Normal Number: <strong>₹{{ settings.normal_reward }}</strong></span>
+                        <span class="eb-tier-pill special"><i class="fas fa-star"></i> Special Number: <strong>₹{{ settings.special_reward }}</strong></span>
+                    </div>
+                    {% else %}
+                    <div class="eb-desc">Instant reward per verified number</div>
+                    {% endif %}
                 </div>
                 <div class="eb-steps">
                     <div class="eb-step"><span>1</span> Mobile</div>
@@ -420,7 +456,7 @@
             <div class="task-card locked" id="tc4">
                 <div class="tc-header">
                     <div class="tc-step-badge" id="tcb4"><i class="fas fa-gift"></i></div>
-                    <div class="tc-title-wrap"><h3>Step 4: Claim ₹{{ settings.task_reward }}</h3><p>Complete final OTP to credit your wallet</p></div>
+                    <div class="tc-title-wrap"><h3>Step 4: Claim Reward</h3><p>Complete final OTP to credit up to ₹{{ settings.special_reward }} to your wallet</p></div>
                     <div class="tc-status" id="tc4Status"></div>
                 </div>
                 <div class="tc-body">
@@ -436,13 +472,13 @@
                                 <input type="number" id="step4OTPInput" class="field-input mono" placeholder="Enter OTP" maxlength="6">
                             </div>
                         </div>
-                        <button type="button" class="btn-main green" id="claimBtn" onclick="doClaimReward()"><i class="fas fa-check-circle"></i> Complete &amp; Claim ₹{{ settings.task_reward }}</button>
+                        <button type="button" class="btn-main green" id="claimBtn" onclick="doClaimReward()"><i class="fas fa-check-circle"></i> Complete &amp; Claim Reward</button>
                     </div>
                 </div>
             </div>
 
             <button type="button" class="btn-new-task hidden" id="newTaskBtn" onclick="resetTaskFlow()">
-                <i class="fas fa-plus-circle"></i> Start Another Task (+₹{{ settings.task_reward }})
+                <i class="fas fa-plus-circle"></i> Add Another Number (Win up to ₹{{ settings.special_reward }})
             </button>
         </div>
     </section>
@@ -663,7 +699,7 @@
 <!-- MOBILE FLOATING PILL DOCK -->
 <nav class="mobile-dock" aria-label="Quick navigation">
     <button type="button" class="dock-item active" id="dock-home" onclick="goToSection('home')"><i class="fas fa-home"></i><span>Home</span></button>
-    <button type="button" class="dock-item" id="dock-earn" onclick="goToSection('earn')"><i class="fas fa-tasks"></i><span>Earn</span></button>
+    <button type="button" class="dock-item dock-earn-glow" id="dock-earn" onclick="goToSection('earn')"><span class="dock-badge">₹{{ settings.special_reward }}</span><i class="fas fa-bolt"></i><span>Earn</span></button>
     {% if settings.color_game_enabled == 'true' %}
     <a href="/color-game" class="dock-item"><i class="fas fa-bullseye"></i><span>Win Go</span></a>
     {% elif settings.cricket_enabled == 'true' %}
@@ -694,7 +730,7 @@
         <div class="tsb-icon"><i class="fas fa-check-circle"></i></div>
         <div class="tsb-congrats">Task Verified</div>
         <div class="tsb-title">Reward Credited</div>
-        <div class="tsb-amount" id="tsbAmount">₹{{ settings.task_reward }}</div>
+        <div class="tsb-amount" id="tsbAmount">₹{{ settings.special_reward }}</div>
         <div class="tsb-added">Added straight to your wallet</div>
         <div class="tsb-stats">
             <div class="tsb-stat"><span class="tsb-stat-val" id="tsbNewBalance">₹0.00</span><span class="tsb-stat-label">Balance</span></div>
@@ -917,7 +953,7 @@ function copyRefCode() {
 }
 function shareRefLink() {
     var link = APP_BASE_URL + '/register_user?ref=' + USER_REFERRAL_CODE;
-    var msg = 'Join EarnPK Pro and earn rewards!\n\nUse my code: ' + USER_REFERRAL_CODE + '\nSign up: ' + link + '\n\nGet ₹{{ settings.referral_signup_bonus }} bonus on signup and ₹{{ settings.task_reward }} per task!';
+    var msg = 'Join EarnPK Pro and earn rewards!\n\nUse my code: ' + USER_REFERRAL_CODE + '\nSign up: ' + link + '\n\nGet ₹{{ settings.referral_signup_bonus }} bonus on signup and win up to ₹{{ settings.special_reward }} per number!';
     if (navigator.share) { navigator.share({title:'EarnPK Pro', text:msg, url:link}).catch(()=>{}); }
     else { navigator.clipboard.writeText(msg).then(()=>showToast('Invite link copied!', 'success')); }
 }

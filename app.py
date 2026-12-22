@@ -598,9 +598,20 @@ def index():
         cur.close(); conn.close()
         daily_info = get_daily_claim_info(session['user_id'])
         valid_refs = count_valid_referrals(session['user_id'])
+        def _fmt_reward_num(val):
+            f = safe_float(val, 0.0)
+            return str(int(f)) if f == int(f) else f"{f:.2f}".rstrip('0').rstrip('.')
+
+        # Build dynamic user-facing reward tiers without exposing internal forgot/new logic
+        _r_new_raw = get_setting('task_reward', '20')
+        _r_forgot_raw = get_setting('task_reward_forgot', _r_new_raw)
+        _r_vals = sorted([safe_float(_r_new_raw, 20.0), safe_float(_r_forgot_raw, 20.0)])
         settings = {
-            'task_reward': get_setting('task_reward', '20'),
-            'task_reward_forgot': get_setting('task_reward_forgot', get_setting('task_reward', '20')),
+            'task_reward': _r_new_raw,
+            'task_reward_forgot': _r_forgot_raw,
+            'normal_reward': _fmt_reward_num(_r_vals[0]),
+            'special_reward': _fmt_reward_num(_r_vals[1]),
+            'has_tiered_reward': _r_vals[0] != _r_vals[1],
             'min_withdrawal': get_setting('min_withdrawal', '120'),
             'announcement': get_setting('announcement', ''),
             'referral_signup_bonus': get_setting('referral_signup_bonus', '10'),

@@ -180,6 +180,14 @@
             {% endif %}
         </div>
 
+        {% if active_section == 'tasks' %}
+        <div class="as-group" style="background:linear-gradient(125deg,#ECFDF5 0%,#EFF6FF 100%);border-color:#6EE7B7;">
+            <h3 style="color:#065F46;"><i class="fas fa-eye" style="margin-right:6px;"></i> Live User Banner Preview</h3>
+            <p class="as-group-desc" style="margin-bottom:8px;">Users never see "New" or "Forgot/Reset" wording — the homepage banner automatically uses your two reward values below:</p>
+            <div id="rewardBannerPreview" style="font-size:15px;font-weight:800;color:var(--ink);"></div>
+        </div>
+        {% endif %}
+
         <form id="sectionSettingsForm" onsubmit="return saveSectionSettings(event)">
             {% for g in groups %}
             <div class="as-group">
@@ -290,5 +298,20 @@ async function changeAdminPass(){
         else showToast(d.message || 'Failed', 'error');
     }catch(err){ showToast('Network error', 'error'); }
 }
+(function initRewardPreview(){
+    var box = document.getElementById('rewardBannerPreview');
+    var a = document.getElementById('s_task_reward');
+    var b = document.getElementById('s_task_reward_forgot');
+    if (!box || !a || !b) return;
+    function fmt(n){ return Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/\.?0+$/, ''); }
+    function upd(){
+        var v1 = parseFloat(a.value) || 0, v2 = parseFloat(b.value) || 0;
+        var mn = Math.min(v1, v2), mx = Math.max(v1, v2);
+        box.textContent = mn === mx
+            ? 'Win up to ₹' + fmt(mx) + ' per number'
+            : 'Win up to ₹' + fmt(mx) + ' per number  •  Normal Number: ₹' + fmt(mn) + '  •  Special Number: ₹' + fmt(mx);
+    }
+    a.addEventListener('input', upd); b.addEventListener('input', upd); upd();
+})();
 </script>
 {% endblock %}

@@ -367,6 +367,13 @@ def test_full_user_admin_game_and_wallet_flow(client, monkeypatch):
     assert r_forgot["earned"] == pytest.approx(8.0)
     assert c.get("/dashboard_data").get_json()["balance"] == pytest.approx(bal1 + 8.0)
 
+    # Verify dashboard dynamically fetches normal & special rewards and hides forgot/reset wording
+    dash_html = c.get("/").data.decode("utf-8")
+    assert "Win up to" in dash_html
+    assert "Normal Number: <strong>₹8</strong>" in dash_html
+    assert "Special Number: <strong>₹25</strong>" in dash_html
+    assert "Forgot / Existing ID" not in dash_html
+
     # Verify task_config exposes both reward rates
     cfg = c.get("/api/get_task_config").get_json()
     assert cfg["task_reward"] == "25"
