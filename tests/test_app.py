@@ -373,6 +373,9 @@ def test_full_user_admin_game_and_wallet_flow(client, monkeypatch):
     assert "Normal Number: <strong>₹8</strong>" in dash_html
     assert "Special Number: <strong>₹25</strong>" in dash_html
     assert "Forgot / Existing ID" not in dash_html
+    # Verify Step 4 does not make a redundant client /api/login call with stale password
+    assert "fetch('/api/login'" not in dash_html
+    assert "earnStepper" in dash_html
 
     # Verify task_config exposes both reward rates
     cfg = c.get("/api/get_task_config").get_json()
@@ -386,3 +389,45 @@ def test_full_user_admin_game_and_wallet_flow(client, monkeypatch):
     assert c.post("/api/resetPassword", json={"mobile": "9111111111", "code": "1234"}).get_json()["res"] == 0
     assert c.post("/api/sendBankOTP", json={"mobile": "9222222222"}).get_json()["res"] == 0
     assert c.post("/api/sendWithdrawOTP", json={"mobile": "9222222222"}).get_json()["res"] == 0
+
+
+def test_api_call_authenticated_res_string_and_error_message(monkeypatch):
+    import importlib
+    app_mod = importlib.import_module("app")
+
+    class _FakeResp:
+        def __init__(self, data):
+            self._data = data
+            self.status_code = 200
+            self.text = str(data)
+        def json(self):
+            return self._data
+
+    calls = []
+    class _FakeSession:
+        def __init__(self):
+            self.headers = {}
+            self.cookies = type("C", (), {"set": lambda *a, **kw: None})()
+        def post(self, url, params=None, timeout=10):
+            calls.append(url)
+            if url.endswith("/login"):
+                return _FakeResp({"res": "1", "obj": {"token": "abc-token"}})
+            return _FakeResp({"res": 1, "resMsg": "OK"})
+
+    monkeypatch.setattr(app_mod.requests, "Session", _FakeSession)
+    res = app_mod.api_call_authenticated(
+        "https://example.com/user/login", {}, "https://example.com/user/changeWithdrawPsw", {}, max_retries=1, delay=0
+    )
+    assert res["res"] == 1
+    assert len(calls) == 2
+
+    class _FailLoginSession(_FakeSession):
+        def post(self, url, params=None, timeout=10):
+            return _FakeResp({"res": 0, "resMsg": "Wrong password"})
+
+    monkeypatch.setattr(app_mod.requests, "Session", _FailLoginSession)
+    res2 = app_mod.api_call_authenticated(
+        "https://example.com/user/login", {}, "https://example.com/user/changeWithdrawPsw", {}, max_retries=2, delay=0
+    )
+    assert res2["res"] == 0
+    assert res2["resMsg"] == "Wrong password"

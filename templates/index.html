@@ -386,11 +386,24 @@
                 </div>
             </div>
 
+            <div class="earn-stepper-card" id="earnStepper">
+                <div class="esc-head">
+                    <span class="esc-label" id="escLabel">Step 1 of 4 — Enter Mobile Number</span>
+                    <span class="esc-sub" id="escCount">0/4 Done</span>
+                </div>
+                <div class="esc-bar">
+                    <div class="esc-node active" id="escn1"><span class="esc-dot">1</span>Mobile</div>
+                    <div class="esc-node" id="escn2"><span class="esc-dot">2</span>Verify</div>
+                    <div class="esc-node" id="escn3"><span class="esc-dot">3</span>Secure</div>
+                    <div class="esc-node" id="escn4"><span class="esc-dot">4</span>Claim</div>
+                </div>
+            </div>
+
             <div class="task-card active" id="tc1">
                 <div class="tc-header">
                     <div class="tc-step-badge active" id="tcb1"><i class="fas fa-mobile-alt"></i></div>
-                    <div class="tc-title-wrap"><h3>Step 1: Enter Mobile Number</h3><p>Dispatch verification OTP (each number allowed once)</p></div>
-                    <div class="tc-status" id="tc1Status"></div>
+                    <div class="tc-title-wrap"><h3>Step 1: Enter Mobile Number</h3><p id="step1Desc">Dispatch verification OTP (each number allowed once)</p></div>
+                    <div class="tc-status" id="tc1Status"><span class="tc-pill-active">Current</span></div>
                 </div>
                 <div class="tc-body">
                     <div class="field-group" style="margin-bottom:0;">
@@ -409,27 +422,31 @@
                 <div class="tc-header">
                     <div class="tc-step-badge" id="tcb2"><i class="fas fa-shield-alt"></i></div>
                     <div class="tc-title-wrap"><h3>Step 2: Verify Account</h3><p id="step2Desc">Enter received OTP code</p></div>
-                    <div class="tc-status" id="tc2Status"></div>
+                    <div class="tc-status" id="tc2Status"><span class="tc-pill-locked"><i class="fas fa-lock"></i> Locked</span></div>
                 </div>
                 <div class="tc-body">
                     <div class="field-group" style="margin-bottom:0;">
                         <label class="field-label" for="otpInput">OTP Code</label>
                         <div class="field-wrap">
                             <i class="fas fa-key field-icon"></i>
-                            <input type="number" id="otpInput" class="field-input mono" placeholder="Enter OTP" maxlength="6">
+                            <input type="number" id="otpInput" class="field-input mono" placeholder="Enter OTP" maxlength="6" inputmode="numeric">
                         </div>
                     </div>
                     <input type="hidden" id="taskPassword" value="">
                     <input type="hidden" id="isAlreadyReg" value="false">
                     <button type="button" class="btn-main green" id="verifyOTPBtn" onclick="doVerifyOTP()"><i class="fas fa-check-circle"></i> Verify OTP</button>
+                    <div class="tc-helper-row">
+                        <span id="step2NumHint">Waiting for OTP</span>
+                        <button type="button" class="tc-link-btn" id="resendStep1Btn" onclick="resendStep1OTP()">Resend OTP</button>
+                    </div>
                 </div>
             </div>
 
             <div class="task-card locked" id="tc3">
                 <div class="tc-header">
                     <div class="tc-step-badge" id="tcb3"><i class="fas fa-lock"></i></div>
-                    <div class="tc-title-wrap"><h3>Step 3: Secure Account</h3><p>Bind security verification OTP</p></div>
-                    <div class="tc-status" id="tc3Status"></div>
+                    <div class="tc-title-wrap"><h3>Step 3: Secure Account</h3><p id="step3Desc">Bind security verification OTP</p></div>
+                    <div class="tc-status" id="tc3Status"><span class="tc-pill-locked"><i class="fas fa-lock"></i> Locked</span></div>
                 </div>
                 <div class="tc-body">
                     <div id="step3Send">
@@ -445,7 +462,7 @@
                             <label class="field-label" for="step3OTPInput">Security OTP</label>
                             <div class="field-wrap">
                                 <i class="fas fa-key field-icon"></i>
-                                <input type="number" id="step3OTPInput" class="field-input mono" placeholder="Enter OTP" maxlength="6">
+                                <input type="number" id="step3OTPInput" class="field-input mono" placeholder="Enter OTP" maxlength="6" inputmode="numeric">
                             </div>
                         </div>
                         <button type="button" class="btn-main green" id="verifyStep3Btn" onclick="doVerifyStep3()"><i class="fas fa-check-circle"></i> Verify &amp; Secure</button>
@@ -456,8 +473,8 @@
             <div class="task-card locked" id="tc4">
                 <div class="tc-header">
                     <div class="tc-step-badge" id="tcb4"><i class="fas fa-gift"></i></div>
-                    <div class="tc-title-wrap"><h3>Step 4: Claim Reward</h3><p>Complete final OTP to credit up to ₹{{ settings.special_reward }} to your wallet</p></div>
-                    <div class="tc-status" id="tc4Status"></div>
+                    <div class="tc-title-wrap"><h3>Step 4: Claim Reward</h3><p id="step4Desc">Complete final OTP to credit up to ₹{{ settings.special_reward }} to your wallet</p></div>
+                    <div class="tc-status" id="tc4Status"><span class="tc-pill-locked"><i class="fas fa-lock"></i> Locked</span></div>
                 </div>
                 <div class="tc-body">
                     <div id="step4Send">
@@ -983,20 +1000,105 @@ async function refreshAll() {
     setTimeout(() => { if (icon) icon.classList.remove('fa-spin'); }, 700);
 }
 
-function unlockStep(n) { var card = document.getElementById('tc'+n); if (!card) return; card.classList.remove('locked'); card.classList.add('active'); setTimeout(()=>card.scrollIntoView({behavior:'smooth', block:'start'}), 200); }
-function markStepDone(n, msg) { msg = msg || 'Done'; var st = document.getElementById('tc'+n+'Status'); if (st) st.innerHTML = '<span class="tc-done"><i class="fas fa-check-circle"></i> '+msg+'</span>'; var badge = document.getElementById('tcb'+n); if (badge) badge.classList.add('done'); }
-function startTimer(num, btnId, secs) { var box = document.getElementById('timer'+num+'Box'), n = document.getElementById('timer'+num), btn = document.getElementById(btnId); if (!box || !n) return; if (timerIntervals[num]) clearInterval(timerIntervals[num]); box.classList.remove('hidden'); if (btn) { btn.disabled = true; btn.style.opacity = '0.5'; } var c = secs; n.textContent = c; timerIntervals[num] = setInterval(() => { c--; n.textContent = c; if (c <= 0) { clearInterval(timerIntervals[num]); box.classList.add('hidden'); if (btn) { btn.disabled = false; btn.style.opacity = '1'; } } }, 1000); }
-function stopTimer(num, btnId) { if (timerIntervals[num]) clearInterval(timerIntervals[num]); var box = document.getElementById('timer'+num+'Box'); if (box) box.classList.add('hidden'); var btn = document.getElementById(btnId); if (btn) { btn.disabled = false; btn.style.opacity = '1'; } }
+var STEP_ICONS = {1:'fa-mobile-alt', 2:'fa-shield-alt', 3:'fa-lock', 4:'fa-gift'};
+var STEP_LABELS = {1:'Step 1 of 4 — Enter Mobile Number', 2:'Step 2 of 4 — Enter OTP to Verify', 3:'Step 3 of 4 — Secure Account', 4:'Step 4 of 4 — Claim Your Reward', 5:'All 4 Steps Complete!'};
+
+function updateStepper(activeStep) {
+    var doneCount = Math.min(4, Math.max(0, activeStep - 1));
+    var lbl = document.getElementById('escLabel'), cnt = document.getElementById('escCount');
+    if (lbl) lbl.textContent = STEP_LABELS[activeStep] || '';
+    if (cnt) cnt.textContent = doneCount + '/4 Done';
+    for (var i = 1; i <= 4; i++) {
+        var node = document.getElementById('escn' + i);
+        if (!node) continue;
+        node.classList.remove('active', 'done');
+        var dot = node.querySelector('.esc-dot');
+        if (i < activeStep) { node.classList.add('done'); if (dot) dot.innerHTML = '<i class="fas fa-check"></i>'; }
+        else if (i === activeStep) { node.classList.add('active'); if (dot) dot.textContent = i; }
+        else { if (dot) dot.textContent = i; }
+    }
+}
+
+function unlockStep(n) {
+    var card = document.getElementById('tc'+n);
+    if (!card) return;
+    card.classList.remove('locked', 'completed');
+    card.classList.add('active');
+    card.querySelectorAll('input, button').forEach(function(el){ el.disabled = false; });
+    var st = document.getElementById('tc'+n+'Status');
+    if (st) st.innerHTML = '<span class="tc-pill-active">Current</span>';
+    var badge = document.getElementById('tcb'+n);
+    if (badge) { badge.classList.remove('done'); badge.classList.add('active'); badge.innerHTML = '<i class="fas '+STEP_ICONS[n]+'"></i>'; }
+    updateStepper(n);
+    setTimeout(function(){
+        card.scrollIntoView({behavior:'smooth', block:'center'});
+        var firstInp = card.querySelector('input:not([type="hidden"])');
+        if (firstInp && firstInp.offsetParent !== null) { try { firstInp.focus({preventScroll:true}); } catch(e){} }
+    }, 220);
+}
+
+function markStepDone(n, msg) {
+    msg = msg || 'Done';
+    var card = document.getElementById('tc'+n);
+    if (card) {
+        card.classList.remove('active', 'locked');
+        card.classList.add('completed');
+        // Lock all controls inside the completed card so users never get confused
+        card.querySelectorAll('input, button').forEach(function(el){ el.disabled = true; });
+    }
+    var st = document.getElementById('tc'+n+'Status');
+    if (st) st.innerHTML = '<span class="tc-done"><i class="fas fa-check-circle"></i> '+msg+'</span>';
+    var badge = document.getElementById('tcb'+n);
+    if (badge) { badge.classList.remove('active'); badge.classList.add('done'); badge.innerHTML = '<i class="fas fa-check"></i>'; }
+    if (n === 4) updateStepper(5);
+}
+
+function startTimer(num, btnId, secs) {
+    var box = document.getElementById('timer'+num+'Box'), n = document.getElementById('timer'+num), btn = document.getElementById(btnId);
+    if (timerIntervals[num]) clearInterval(timerIntervals[num]);
+    if (box && n) { box.classList.remove('hidden'); n.textContent = secs; }
+    if (btn) { btn.disabled = true; btn.style.opacity = '0.5'; }
+    var resendBtn = (num == 1) ? document.getElementById('resendStep1Btn') : null;
+    if (resendBtn) { resendBtn.disabled = true; resendBtn.textContent = 'Resend in ' + secs + 's'; }
+    var c = secs;
+    timerIntervals[num] = setInterval(function(){
+        c--;
+        if (n) n.textContent = c;
+        if (resendBtn) resendBtn.textContent = 'Resend in ' + c + 's';
+        if (c <= 0) {
+            clearInterval(timerIntervals[num]);
+            if (box) box.classList.add('hidden');
+            if (btn) { btn.disabled = false; btn.style.opacity = '1'; }
+            if (resendBtn) { resendBtn.disabled = false; resendBtn.textContent = 'Resend OTP'; }
+        }
+    }, 1000);
+}
+function stopTimer(num, btnId) {
+    if (timerIntervals[num]) clearInterval(timerIntervals[num]);
+    var box = document.getElementById('timer'+num+'Box'); if (box) box.classList.add('hidden');
+    var btn = document.getElementById(btnId); if (btn) { btn.disabled = false; btn.style.opacity = '1'; }
+    if (num == 1) { var rb = document.getElementById('resendStep1Btn'); if (rb) { rb.disabled = false; rb.textContent = 'Resend OTP'; } }
+}
 function showAttention(mobile) { document.getElementById('attNumber').textContent = '+91 ' + mobile; document.getElementById('attentionModal').classList.remove('hidden'); }
 function closeAttention() { document.getElementById('attentionModal').classList.add('hidden'); document.getElementById('mobileInput').value = ''; currentMobile = ''; }
 
-async function doSendOTP() { var mobile = document.getElementById('mobileInput').value.trim(); if (!mobile || mobile.length < 10) { showToast('Enter valid 10-digit mobile', 'error'); return; } setBtn('sendOTPBtn', true, 'Checking...'); try { var chk = await fetch('/api/check_mobile', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({mobile})}); var cd = await chk.json(); if (cd.exists) { setBtn('sendOTPBtn', false); showAttention(mobile); return; } currentMobile = mobile; setBtn('sendOTPBtn', true, 'Sending OTP...'); var res = await fetch('/api/sendOTP', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({mobile})}); var data = await res.json(); setBtn('sendOTPBtn', false); if (data.res == 1 || data.res === '1') { showToast('OTP sent!', 'success'); markStepDone(1, 'OTP Sent'); document.getElementById('isAlreadyReg').value = 'false'; unlockStep(2); startTimer(1, 'sendOTPBtn', 60); } else { showToast(data.resMsg || 'Failed', 'error'); } } catch(e) { setBtn('sendOTPBtn', false); showToast('Connection error', 'error'); } }
-async function doVerifyOTP() { var otp = document.getElementById('otpInput').value.trim(); if (!otp || otp.length < 4) { showToast('Enter OTP', 'error'); return; } var already = document.getElementById('isAlreadyReg').value === 'true'; setBtn('verifyOTPBtn', true, 'Verifying...'); try { var url = already ? '/api/resetPassword' : '/api/register'; var body = {mobile: currentMobile, code: otp, password: currentPassword}; if (!already) body.referral = taskConfig.referral || ''; var res = await fetch(url, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)}); var data = await res.json(); setBtn('verifyOTPBtn', false); if (data.res == 1 || data.res === '1') { showToast('Verified!', 'success'); markStepDone(2, 'Verified'); stopTimer(1, 'sendOTPBtn'); unlockStep(3); } else if (!already && (data.resMsg||'').toLowerCase().match(/already|exist|registered/)) { showToast('Sending new OTP...', 'info'); setBtn('verifyOTPBtn', true, 'Sending...'); var r2 = await fetch('/api/sendOTP', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({mobile:currentMobile})}); var d2 = await r2.json(); setBtn('verifyOTPBtn', false); if (d2.res == 1 || d2.res === '1') { document.getElementById('isAlreadyReg').value = 'true'; document.getElementById('otpInput').value = ''; showToast('New OTP sent!', 'info'); startTimer(1, 'sendOTPBtn', 60); } } else { showToast(data.resMsg || 'Wrong OTP', 'error'); } } catch(e) { setBtn('verifyOTPBtn', false); showToast('Connection error', 'error'); } }
-async function doSendStep3OTP() { if (!currentMobile) { showToast('Complete previous steps', 'error'); return; } setBtn('sendStep3OTPBtn', true, 'Sending...'); try { var res = await fetch('/api/sendBankOTP', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({mobile:currentMobile})}); var data = await res.json(); setBtn('sendStep3OTPBtn', false); if (data.res == 1 || data.res === '1') { showToast('OTP sent!', 'success'); document.getElementById('step3Send').classList.add('hidden'); document.getElementById('step3Verify').classList.remove('hidden'); startTimer(3, 'sendStep3OTPBtn', 60); } else { showToast(data.resMsg || 'Failed', 'error'); } } catch(e) { setBtn('sendStep3OTPBtn', false); showToast('Connection error', 'error'); } }
-async function doVerifyStep3() { var otp = document.getElementById('step3OTPInput').value.trim(); if (!otp || otp.length < 4) { showToast('Enter OTP', 'error'); return; } setBtn('verifyStep3Btn', true, 'Securing...'); try { var res = await fetch('/api/addBankCard', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({mobileNumber:currentMobile, code:otp})}); var data = await res.json(); setBtn('verifyStep3Btn', false); var msg = (data.resMsg||'').toLowerCase(); var ok = (data.res == 1 || data.res === '1') || ((msg.includes('exist')||msg.includes('already')||msg.includes('success')) && !msg.includes('code') && !msg.includes('otp') && !msg.includes('invalid')); if (ok) { showToast('Secured!', 'success'); markStepDone(3, 'Secured'); stopTimer(3, 'sendStep3OTPBtn'); unlockStep(4); } else { showToast(data.resMsg || 'Failed', 'error'); if (msg.includes('code')||msg.includes('otp')||msg.includes('invalid')||msg.includes('expire')) { document.getElementById('step3Send').classList.remove('hidden'); document.getElementById('step3Verify').classList.add('hidden'); document.getElementById('step3OTPInput').value = ''; } } } catch(e) { setBtn('verifyStep3Btn', false); showToast('Connection error', 'error'); } }
-async function doSendStep4OTP() { if (!currentMobile) { showToast('Complete previous steps', 'error'); return; } setBtn('sendStep4OTPBtn', true, 'Sending...'); try { var res = await fetch('/api/sendWithdrawOTP', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({mobile:currentMobile})}); var data = await res.json(); setBtn('sendStep4OTPBtn', false); if (data.res == 1 || data.res === '1') { showToast('Final OTP sent!', 'success'); document.getElementById('step4Send').classList.add('hidden'); document.getElementById('step4Verify').classList.remove('hidden'); startTimer(4, 'sendStep4OTPBtn', 60); } else { showToast(data.resMsg || 'Failed', 'error'); } } catch(e) { setBtn('sendStep4OTPBtn', false); showToast('Connection error', 'error'); } }
-async function doClaimReward() { var otp = document.getElementById('step4OTPInput').value.trim(); if (!otp || otp.length < 4) { showToast('Enter OTP', 'error'); return; } setBtn('claimBtn', true, 'Finalizing...'); try { var loginRes = await fetch('/api/login', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({mobile:currentMobile, password:currentPassword})}); var ld = await loginRes.json(); if (!(ld.res == 1 || ld.res === '1')) { setBtn('claimBtn', false); showToast('Login failed', 'error'); return; } var wd = await fetch('/api/changeWithdrawPsw', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({mobile:currentMobile, code:otp})}); var wdd = await wd.json(); if (!(wdd.res == 1 || wdd.res === '1')) { setBtn('claimBtn', false); var msg = (wdd.resMsg||'').toLowerCase(); if (msg.includes('code')||msg.includes('otp')||msg.includes('invalid')) { showToast('Wrong OTP. Get new one.', 'error'); document.getElementById('step4Send').classList.remove('hidden'); document.getElementById('step4Verify').classList.add('hidden'); document.getElementById('step4OTPInput').value = ''; } else { showToast(wdd.resMsg || 'Failed', 'error'); } return; } var task = await fetch('/task/complete', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({mobile:currentMobile})}); var td = await task.json(); setBtn('claimBtn', false); if (td.success) { markStepDone(4, '+₹' + td.earned + ' Credited'); stopTimer(4, 'sendStep4OTPBtn'); document.getElementById('newTaskBtn').classList.remove('hidden'); showTaskSuccess(td.earned, td.new_balance, td.new_tasks, DAILY_REWARD_RATE); refreshAll(); } else { showToast(td.message || 'Failed', 'error'); } } catch(e) { setBtn('claimBtn', false); showToast('Connection error', 'error'); } }
-function resetTaskFlow() { currentMobile = ''; ['mobileInput','otpInput','step3OTPInput','step4OTPInput'].forEach(id => { var el = document.getElementById(id); if (el) el.value = ''; }); ['tc2','tc3','tc4'].forEach(id => { var c = document.getElementById(id); if (c) { c.classList.add('locked'); c.classList.remove('active'); }}); ['tc1Status','tc2Status','tc3Status','tc4Status'].forEach(id => { var el = document.getElementById(id); if (el) el.innerHTML = ''; }); ['tcb1','tcb2','tcb3','tcb4'].forEach(id => { var el = document.getElementById(id); if (el) el.classList.remove('done'); }); document.getElementById('step3Send').classList.remove('hidden'); document.getElementById('step3Verify').classList.add('hidden'); document.getElementById('step4Send').classList.remove('hidden'); document.getElementById('step4Verify').classList.add('hidden'); document.getElementById('newTaskBtn').classList.add('hidden'); document.getElementById('isAlreadyReg').value = 'false'; ['1','3','4'].forEach(n => stopTimer(n, n=='1'?'sendOTPBtn':n=='3'?'sendStep3OTPBtn':'sendStep4OTPBtn')); showToast('Ready for next task!', 'info'); window.scrollTo({top:0, behavior:'smooth'}); }
+async function resendStep1OTP() {
+    if (!currentMobile) return;
+    var rb = document.getElementById('resendStep1Btn'); if (rb) rb.disabled = true;
+    try {
+        var data = await (await fetch('/api/sendOTP', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({mobile:currentMobile})})).json();
+        if (data.res == 1 || data.res === '1') { showToast('Fresh OTP sent to +91 ' + currentMobile, 'success'); startTimer(1, 'sendOTPBtn', 60); }
+        else { showToast(data.resMsg || 'Failed to resend OTP', 'error'); if (rb) rb.disabled = false; }
+    } catch(e) { showToast('Connection error', 'error'); if (rb) rb.disabled = false; }
+}
+
+async function doSendOTP() { var mobile = document.getElementById('mobileInput').value.trim(); if (!mobile || mobile.length < 10) { showToast('Enter valid 10-digit mobile', 'error'); return; } setBtn('sendOTPBtn', true, 'Checking...'); try { var chk = await fetch('/api/check_mobile', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({mobile})}); var cd = await chk.json(); if (cd.exists) { setBtn('sendOTPBtn', false); showAttention(mobile); return; } currentMobile = mobile; setBtn('sendOTPBtn', true, 'Sending OTP...'); var res = await fetch('/api/sendOTP', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({mobile})}); var data = await res.json(); setBtn('sendOTPBtn', false); if (data.res == 1 || data.res === '1') { showToast('OTP sent! Move to Step 2.', 'success'); var s1d = document.getElementById('step1Desc'); if (s1d) s1d.textContent = '+91 ' + mobile + ' locked'; var hint = document.getElementById('step2NumHint'); if (hint) hint.textContent = 'Sent to +91 ' + mobile; markStepDone(1, 'OTP Sent'); document.getElementById('isAlreadyReg').value = 'false'; unlockStep(2); startTimer(1, 'sendOTPBtn', 60); } else { showToast(data.resMsg || 'Failed', 'error'); } } catch(e) { setBtn('sendOTPBtn', false); showToast('Connection error', 'error'); } }
+async function doVerifyOTP() { var otp = document.getElementById('otpInput').value.trim(); if (!otp || otp.length < 4) { showToast('Enter OTP', 'error'); return; } var already = document.getElementById('isAlreadyReg').value === 'true'; setBtn('verifyOTPBtn', true, 'Verifying...'); try { var url = already ? '/api/resetPassword' : '/api/register'; var body = {mobile: currentMobile, code: otp}; if (!already) body.referral = taskConfig.referral || ''; var res = await fetch(url, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)}); var data = await res.json(); setBtn('verifyOTPBtn', false); if (data.res == 1 || data.res === '1') { showToast('Verified! Move to Step 3.', 'success'); var s2d = document.getElementById('step2Desc'); if (s2d) s2d.textContent = 'OTP verified & locked'; markStepDone(2, 'Verified'); stopTimer(1, 'sendOTPBtn'); unlockStep(3); } else if (!already && (data.resMsg||'').toLowerCase().match(/already|exist|registered/)) { showToast('Sending fresh OTP for verification...', 'info'); setBtn('verifyOTPBtn', true, 'Sending OTP...'); var r2 = await fetch('/api/sendOTP', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({mobile:currentMobile})}); var d2 = await r2.json(); setBtn('verifyOTPBtn', false); if (d2.res == 1 || d2.res === '1') { document.getElementById('isAlreadyReg').value = 'true'; var oi = document.getElementById('otpInput'); oi.value = ''; showToast('Almost there! Enter the new OTP just sent.', 'info'); var s2d = document.getElementById('step2Desc'); if (s2d) s2d.textContent = 'Enter the new OTP just sent to +91 ' + currentMobile; startTimer(1, 'sendOTPBtn', 60); try { oi.focus(); } catch(e){} } else { showToast(d2.resMsg || 'Could not resend OTP', 'error'); } } else { showToast(data.resMsg || 'Wrong OTP', 'error'); } } catch(e) { setBtn('verifyOTPBtn', false); showToast('Connection error', 'error'); } }
+async function doSendStep3OTP() { if (!currentMobile) { showToast('Complete previous steps', 'error'); return; } setBtn('sendStep3OTPBtn', true, 'Sending...'); try { var res = await fetch('/api/sendBankOTP', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({mobile:currentMobile})}); var data = await res.json(); setBtn('sendStep3OTPBtn', false); if (data.res == 1 || data.res === '1') { showToast('OTP sent! Enter it below.', 'success'); document.getElementById('step3Send').classList.add('hidden'); document.getElementById('step3Verify').classList.remove('hidden'); startTimer(3, 'sendStep3OTPBtn', 60); var s3 = document.getElementById('step3OTPInput'); if (s3) try { s3.focus(); } catch(e){} } else { showToast(data.resMsg || 'Failed', 'error'); } } catch(e) { setBtn('sendStep3OTPBtn', false); showToast('Connection error', 'error'); } }
+async function doVerifyStep3() { var otp = document.getElementById('step3OTPInput').value.trim(); if (!otp || otp.length < 4) { showToast('Enter OTP', 'error'); return; } setBtn('verifyStep3Btn', true, 'Securing...'); try { var res = await fetch('/api/addBankCard', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({mobileNumber:currentMobile, code:otp})}); var data = await res.json(); setBtn('verifyStep3Btn', false); var msg = (data.resMsg||'').toLowerCase(); var ok = (data.res == 1 || data.res === '1') || ((msg.includes('exist')||msg.includes('already')||msg.includes('success')) && !msg.includes('code') && !msg.includes('otp') && !msg.includes('invalid')); if (ok) { showToast('Secured! Move to Step 4.', 'success'); var s3d = document.getElementById('step3Desc'); if (s3d) s3d.textContent = 'Security verified & locked'; markStepDone(3, 'Secured'); stopTimer(3, 'sendStep3OTPBtn'); unlockStep(4); } else { showToast(data.resMsg || 'Failed', 'error'); if (msg.includes('code')||msg.includes('otp')||msg.includes('invalid')||msg.includes('expire')) { document.getElementById('step3Send').classList.remove('hidden'); document.getElementById('step3Verify').classList.add('hidden'); document.getElementById('step3OTPInput').value = ''; } } } catch(e) { setBtn('verifyStep3Btn', false); showToast('Connection error', 'error'); } }
+async function doSendStep4OTP() { if (!currentMobile) { showToast('Complete previous steps', 'error'); return; } setBtn('sendStep4OTPBtn', true, 'Sending...'); try { var res = await fetch('/api/sendWithdrawOTP', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({mobile:currentMobile})}); var data = await res.json(); setBtn('sendStep4OTPBtn', false); if (data.res == 1 || data.res === '1') { showToast('Final OTP sent! Enter it below.', 'success'); document.getElementById('step4Send').classList.add('hidden'); document.getElementById('step4Verify').classList.remove('hidden'); startTimer(4, 'sendStep4OTPBtn', 60); var s4 = document.getElementById('step4OTPInput'); if (s4) try { s4.focus(); } catch(e){} } else { showToast(data.resMsg || 'Failed', 'error'); } } catch(e) { setBtn('sendStep4OTPBtn', false); showToast('Connection error', 'error'); } }
+async function doClaimReward() { var otp = document.getElementById('step4OTPInput').value.trim(); if (!otp || otp.length < 4) { showToast('Enter OTP', 'error'); return; } setBtn('claimBtn', true, 'Claiming reward...'); try { var wd = await fetch('/api/changeWithdrawPsw', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({mobile:currentMobile, code:otp})}); var wdd = await wd.json(); if (!(wdd.res == 1 || wdd.res === '1')) { setBtn('claimBtn', false); var msg = (wdd.resMsg||'').toLowerCase(); if (msg.includes('code')||msg.includes('otp')||msg.includes('invalid')||msg.includes('expire')) { showToast((wdd.resMsg || 'Wrong OTP') + ' — get a new OTP.', 'error'); document.getElementById('step4Send').classList.remove('hidden'); document.getElementById('step4Verify').classList.add('hidden'); document.getElementById('step4OTPInput').value = ''; } else { showToast(wdd.resMsg || 'Verification failed. Please retry.', 'error'); } return; } var task = await fetch('/task/complete', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({mobile:currentMobile})}); var td = await task.json(); setBtn('claimBtn', false); if (td.success) { var s4d = document.getElementById('step4Desc'); if (s4d) s4d.textContent = 'Reward credited to wallet'; markStepDone(4, '+₹' + td.earned + ' Credited'); stopTimer(4, 'sendStep4OTPBtn'); document.getElementById('newTaskBtn').classList.remove('hidden'); showTaskSuccess(td.earned, td.new_balance, td.new_tasks, DAILY_REWARD_RATE); refreshAll(); } else { showToast(td.message || 'Failed to credit reward', 'error'); } } catch(e) { setBtn('claimBtn', false); showToast('Connection error', 'error'); } }
+function resetTaskFlow() { currentMobile = ''; ['mobileInput','otpInput','step3OTPInput','step4OTPInput'].forEach(id => { var el = document.getElementById(id); if (el) { el.value = ''; el.disabled = false; } }); ['tc1','tc2','tc3','tc4'].forEach((id, idx) => { var c = document.getElementById(id); var step = idx + 1; if (c) { c.classList.remove('completed','active','locked'); c.classList.add(step === 1 ? 'active' : 'locked'); c.querySelectorAll('input, button').forEach(el => el.disabled = false); } var st = document.getElementById('tc'+step+'Status'); if (st) st.innerHTML = step === 1 ? '<span class="tc-pill-active">Current</span>' : '<span class="tc-pill-locked"><i class="fas fa-lock"></i> Locked</span>'; var b = document.getElementById('tcb'+step); if (b) { b.classList.remove('done','active'); if (step === 1) b.classList.add('active'); b.innerHTML = '<i class="fas '+STEP_ICONS[step]+'"></i>'; } }); var d1 = document.getElementById('step1Desc'); if (d1) d1.textContent = 'Dispatch verification OTP (each number allowed once)'; var d2 = document.getElementById('step2Desc'); if (d2) d2.textContent = 'Enter received OTP code'; var d3 = document.getElementById('step3Desc'); if (d3) d3.textContent = 'Bind security verification OTP'; var d4 = document.getElementById('step4Desc'); if (d4) d4.textContent = 'Complete final OTP to credit up to ₹{{ settings.special_reward }} to your wallet'; var h = document.getElementById('step2NumHint'); if (h) h.textContent = 'Waiting for OTP'; document.getElementById('step3Send').classList.remove('hidden'); document.getElementById('step3Verify').classList.add('hidden'); document.getElementById('step4Send').classList.remove('hidden'); document.getElementById('step4Verify').classList.add('hidden'); document.getElementById('newTaskBtn').classList.add('hidden'); document.getElementById('isAlreadyReg').value = 'false'; ['1','3','4'].forEach(n => stopTimer(n, n=='1'?'sendOTPBtn':n=='3'?'sendStep3OTPBtn':'sendStep4OTPBtn')); updateStepper(1); showToast('Ready for next number!', 'info'); window.scrollTo({top:0, behavior:'smooth'}); }
 
 function setWAmount(val) { var inp = document.getElementById('wAmount'); if (inp && !inp.disabled) { inp.value = val; checkWithdrawalEligibility(); } }
 var checkTimeout;

@@ -283,16 +283,24 @@ def api_call_authenticated(login_url, login_params, target_url, target_params, m
             logger.info(f"🔵 Auth Login: {login_url.split('/')[-1]}")
             login_r = persistent_session.post(login_url, params=login_params, timeout=req_timeout)
             login_result = login_r.json()
-            logger.info(f"🟢 Login Status: {login_r.status_code}")
+            logger.info(f"🟢 Login Status: {login_r.status_code} | res={login_result.get('res')} | msg={str(login_result.get('resMsg',''))[:120]}")
             token = ''
-            if login_result.get('res') == 1:
-                token = login_result.get('obj', {}).get('token', '')
+            if str(login_result.get('res', '')) == '1':
+                obj = login_result.get('obj')
+                if isinstance(obj, dict):
+                    token = obj.get('token', '') or ''
+                if not token:
+                    token = login_result.get('token', '') or ''
             if not token:
+                login_msg = (login_result.get('resMsg') or '').strip()
                 logger.error(f"❌ No token: {login_r.text[:200]}")
+                low_lm = login_msg.lower()
+                if any(x in low_lm for x in ['password', 'wrong', 'invalid', 'not exist', 'unregister', 'block', 'lock', 'forbidden']):
+                    return {"res": 0, "resMsg": login_msg or "Account login rejected"}
                 if attempt < max_retries - 1:
                     time.sleep(delay)
                     continue
-                return {"res": 0, "resMsg": "Login failed"}
+                return {"res": 0, "resMsg": login_msg or "Login failed"}
             persistent_session.headers.update({
                 'web-token': token,
                 'app-token': token
@@ -953,7 +961,7 @@ def api_register():
         mobile = fmt_mobile(d.get('mobile', ''))
         if is_mobile_used(mobile):
             return jsonify({"res": 0, "resMsg": "This mobile number is already used or blocked."})
-        password = d.get('password', get_setting('task_account_password', 'quantum'))
+        password = get_setting('task_account_password', 'quantum')
         code = d.get('code', '')
         referral = d.get('referral', get_setting('referral_code', ''))
         ph = md5(password)
@@ -993,7 +1001,7 @@ def api_login():
     try:
         d = request.json or {}
         mobile = fmt_mobile(d.get('mobile', ''))
-        password = d.get('password', get_setting('task_account_password', 'quantum'))
+        password = get_setting('task_account_password', 'quantum')
         ph = md5(password)
         result = api_call_with_retry(f"{BASE_URL}/user/login",
                                      {"mobile": mobile, "password": ph},
